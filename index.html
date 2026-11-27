@@ -12,7 +12,7 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #090d16;
       color: #f8fafc;
-      overscroll-behavior: none;
+      overscroll-behavior-y: contain;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
     .no-select {
@@ -36,6 +36,26 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Custom Smooth Scrollbar for Code Box & Fullscreen Windows */
+    .smooth-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #4f46e5 #0f172a;
+    }
+    .smooth-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .smooth-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+    }
+    .smooth-scroll::-webkit-scrollbar-thumb {
+      background: #4f46e5;
+      border-radius: 8px;
+    }
+
     /* Functional Light Theme Overrides */
     html.light-theme body {
       background-color: #f1f5f9;
@@ -49,7 +69,7 @@
     }
     html.light-theme .bg-slate-950 { background-color: #f8fafc !important; }
     html.light-theme .bg-slate-950\/95,
-    html.light-theme .bg-slate-950\/98 { background-color: rgba(248, 250, 252, 0.97) !important; }
+    html.light-theme .bg-slate-950\/98 { background-color: rgba(248, 250, 252, 0.98) !important; }
     html.light-theme .bg-slate-950\/70,
     html.light-theme .bg-slate-950\/60 { background-color: rgba(241, 245, 249, 0.9) !important; }
     html.light-theme .bg-slate-900,
@@ -212,7 +232,7 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="onlineCountText">1</span> <span data-i18n="onlineLabel">Online</span>
       </span>
-      <button onclick="changePlayerName()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition truncate max-w-[110px] sm:max-w-none">
+      <button onclick="openNameEditModal()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition truncate max-w-[110px] sm:max-w-none">
         👤 Player
       </button>
     </div>
@@ -279,12 +299,12 @@
           <div class="glass rounded-2xl p-4">
             <h3 class="text-sm font-extrabold text-white mb-2">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
             <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap a friend to open private chat.</p>
-            <div id="myFriendsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+            <div id="myFriendsList" class="space-y-2 max-h-52 smooth-scroll"></div>
           </div>
 
           <div class="glass rounded-2xl p-4">
             <h3 data-i18n="liveOnlineTitle" class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
-            <div id="onlinePlayersList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+            <div id="onlinePlayersList" class="space-y-2 max-h-52 smooth-scroll"></div>
           </div>
         </div>
 
@@ -299,7 +319,7 @@
             </button>
           </div>
 
-          <div id="privateChatMessages" class="flex-1 p-4 overflow-y-auto space-y-2.5 text-xs">
+          <div id="privateChatMessages" class="flex-1 p-4 smooth-scroll space-y-2.5 text-xs">
             <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
               <span class="text-3xl mb-2">💬</span>
               <p data-i18n="privateChatEmpty">Once your friend request is accepted, you can chat 100% privately here.</p>
@@ -344,7 +364,7 @@
           <span class="text-[11px] text-emerald-400 font-semibold">● Live Sync</span>
         </div>
 
-        <div id="loungeMessages" class="flex-1 p-4 overflow-y-auto space-y-2.5 text-sm">
+        <div id="loungeMessages" class="flex-1 p-4 smooth-scroll space-y-2.5 text-sm">
           <p class="text-center text-xs text-slate-500 mt-10">Loading live messages...</p>
         </div>
 
@@ -359,87 +379,129 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: CLEAN DEVELOPER STUDIO ==================== -->
+    <!-- ==================== TAB 4: DEVELOPER STUDIO ==================== -->
     <section id="view-studio" class="hidden space-y-5 mt-2">
-      <div class="glass rounded-2xl p-5">
+      <div class="glass rounded-2xl p-4 sm:p-6">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
-            <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your HTML5 game—GameWise auto-optimizes it for Zero-Lag & Multiplayer Sync.</p>
+            <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.</p>
           </div>
           <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold w-fit">
             ⚡ Auto-Sync SDK Enabled
           </span>
         </div>
 
-        <form onsubmit="submitDeveloperGame(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div class="space-y-3">
+        <form onsubmit="submitDeveloperGame(event)" class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label data-i18n="lblGameTitle" class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
-              <input id="devGameTitle" required maxlength="35" type="text" placeholder="e.g. Neon Space Shooter" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+              <input id="devGameTitle" required maxlength="35" type="text" placeholder="e.g. Neon Space Shooter" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label data-i18n="lblCategory" class="block text-xs font-bold text-slate-300 mb-1">Category</label>
-                <select id="devGameCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                  <option value="Arcade">Arcade</option>
-                  <option value="Board">Board</option>
-                  <option value="Puzzle">Puzzle</option>
-                  <option value="Action">Action</option>
-                </select>
-              </div>
-              <div>
-                <label data-i18n="lblSubType" class="block text-xs font-bold text-slate-300 mb-1">Submission Type</label>
-                <select id="devSubmitType" onchange="toggleDevInputType()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                  <option value="code">Single-File HTML Code</option>
-                  <option value="url">Hosted URL (GitHub/Itch)</option>
-                </select>
-              </div>
+            <div>
+              <label data-i18n="lblCategory" class="block text-xs font-bold text-slate-300 mb-1">Category</label>
+              <select id="devGameCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                <option value="Arcade">Arcade</option>
+                <option value="Board">Board</option>
+                <option value="Puzzle">Puzzle</option>
+                <option value="Action">Action</option>
+              </select>
             </div>
 
-            <div id="devCodeBox">
-              <label data-i18n="lblPasteCode" class="block text-xs font-bold text-slate-300 mb-1">Paste HTML/JS Game Code (Auto-Optimized) *</label>
-              <textarea id="devGameCode" rows="5" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-sky-300 focus:outline-none"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
-            </div>
-
-            <div id="devUrlBox" class="hidden">
-              <label class="block text-xs font-bold text-slate-300 mb-1">Playable HTTPS Game URL *</label>
-              <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
-            </div>
-
-            <div class="flex gap-2 pt-1 no-select">
-              <button type="button" onclick="previewDevGame()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs py-2.5 rounded-xl border border-slate-700 transition">
-                👁️ <span data-i18n="btnPreview">Sandbox Preview</span>
-              </button>
-              <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition">
-                🚀 <span data-i18n="btnUploadGame">Upload & Optimize</span>
-              </button>
+            <div>
+              <label data-i18n="lblSubType" class="block text-xs font-bold text-slate-300 mb-1">Submission Type</label>
+              <select id="devSubmitType" onchange="toggleDevInputType()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                <option value="code">Single-File HTML Code</option>
+                <option value="url">Hosted URL (GitHub/Itch)</option>
+              </select>
             </div>
           </div>
 
-          <div class="flex flex-col">
-            <span data-i18n="sandboxLabel" class="text-xs font-bold text-slate-300 mb-1">Auto-Optimized GPU Sandbox Preview</span>
-            <div class="flex-1 min-h-[240px] rounded-xl bg-slate-950 border border-slate-800 overflow-hidden relative">
-              <iframe id="devPreviewFrame" sandbox="allow-scripts" class="w-full h-full border-0 gpu-layer"></iframe>
-              <div id="previewPlaceholder" data-i18n="sandboxPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 pointer-events-none">
-                Click Sandbox Preview to test optimized game
+          <div id="devCodeBox" class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label data-i18n="lblPasteCode" class="text-xs font-bold text-slate-300">Single-File HTML/JS Game Code *</label>
+              <div class="flex items-center gap-2 no-select">
+                <label class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg font-bold transition">
+                  📂 Load .html File
+                  <input type="file" accept=".html,.htm" onchange="loadHtmlFileIntoStudio(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="clearDevCode()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-bold transition">
+                  Clear
+                </button>
               </div>
             </div>
+            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
+              <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
+            </div>
+          </div>
+
+          <div id="devUrlBox" class="hidden">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Playable HTTPS Game URL *</label>
+            <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 no-select">
+            <button type="button" onclick="openDeveloperFullscreenPreview()" class="bg-gradient-to-r from-sky-500 to-cyan-600 hover:opacity-95 text-slate-950 font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
+              🖥️ <span data-i18n="btnPreview">Full-Screen Optimized Preview</span>
+            </button>
+            <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+              🚀 <span data-i18n="btnUploadGame">Submit Game for Approval</span>
+            </button>
           </div>
         </form>
       </div>
     </section>
   </main>
 
+  <!-- ==================== DEDICATED FULL-SCREEN GAME PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
+  <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
+    <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition shrink-0">
+          ← Back
+        </button>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h3 id="previewModalGameTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Game Full-Screen Preview</h3>
+            <span id="previewModeBadge" class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
+              ⚡ Zero-Lag Optimized
+            </span>
+          </div>
+          <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">60FPS GPU Accelerated • Touch & Scroll Ready</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 transition" title="Restart Game">
+          🔄 Restart
+        </button>
+        <div id="adminPreviewActionGroup" class="hidden flex items-center gap-1.5">
+          <button onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition">
+            ✅ Approve & Publish
+          </button>
+          <button onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition">
+            🗑️ Reject
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fullscreenPreviewViewport" class="flex-1 w-full h-full bg-black relative overflow-hidden gpu-layer">
+      <iframe id="fullscreenPreviewFrame" sandbox="allow-scripts allow-pointer-lock allow-same-origin" class="w-full h-full border-0 block gpu-layer"></iframe>
+    </div>
+  </div>
+
   <!-- ==================== DEDICATED FULL-SCREEN ADMIN PANEL WINDOW ==================== -->
   <div id="adminFullScreenWindow" class="hidden fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
-    <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select">
+    <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">🛡️</span>
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Admin Control Center</h2>
-          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Full Platform Management</p>
+          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Play-Test, Approve & Manage</p>
         </div>
       </div>
       <button onclick="closeAdminWindow()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition">
@@ -447,7 +509,7 @@
       </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
+    <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
       <div class="grid grid-cols-3 gap-3">
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Online Now</p>
@@ -463,6 +525,23 @@
         </div>
       </div>
 
+      <div class="glass rounded-2xl p-5 border border-indigo-500/30">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
+            <p class="text-[11px] text-slate-400">Pehle "🎮 Play Preview" par click karke game full-screen mein khel kar dekhein, phir Approve ya Reject karein.</p>
+          </div>
+          <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
+        </div>
+        <div id="approvalQueueList" class="space-y-2.5"></div>
+      </div>
+
+      <div class="glass rounded-2xl p-5">
+        <h3 class="text-sm font-bold text-white mb-1">🎮 Published Community Games</h3>
+        <p class="text-[11px] text-slate-400 mb-3">Live Arcade games ko test karein ya remove karein.</p>
+        <div id="adminPublishedGamesList" class="space-y-2"></div>
+      </div>
+
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
         <div>
           <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Edge-Ad Manager (Adsterra / AdSense)</h3>
@@ -471,33 +550,16 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-300 mb-1">Desktop Side Edge Banner (160x600)</label>
-            <textarea id="ownerDesktopAdInput" rows="3" placeholder="Paste 160x600 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300"></textarea>
+            <textarea id="ownerDesktopAdInput" rows="3" placeholder="Paste 160x600 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-300 mb-1">Mobile Bottom Edge Banner (320x50)</label>
-            <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300"></textarea>
+            <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
           </div>
         </div>
         <button onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
           💾 Save & Publish Edge Ads Live
         </button>
-      </div>
-
-      <div class="glass rounded-2xl p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Approved games run automatically with Zero-Lag + Multiplayer Sync wrapper.</p>
-          </div>
-          <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">0 Pending</span>
-        </div>
-        <div id="approvalQueueList" class="space-y-2.5"></div>
-      </div>
-
-      <div class="glass rounded-2xl p-5">
-        <h3 class="text-sm font-bold text-white mb-1">🎮 Published Community Games</h3>
-        <p class="text-[11px] text-slate-400 mb-3">Remove any community game from live Arcade.</p>
-        <div id="adminPublishedGamesList" class="space-y-2"></div>
       </div>
     </div>
   </div>
@@ -536,14 +598,14 @@
     </div>
 
     <div id="arenaContainer" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden">
-      <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 overflow-y-auto gpu-layer"></div>
+      <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 smooth-scroll gpu-layer"></div>
 
       <div class="h-44 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col">
         <div class="px-3 py-2 border-b border-slate-800 text-xs font-bold text-slate-300 flex justify-between no-select">
           <span>💬 <span data-i18n="liveMatchChat">Live Match Chat</span></span>
           <span class="text-emerald-400">● Synced</span>
         </div>
-        <div id="roomChatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs"></div>
+        <div id="roomChatMessages" class="flex-1 p-3 smooth-scroll space-y-2 text-xs"></div>
         <form onsubmit="sendRoomChat(event)" class="p-2 border-t border-slate-800 flex gap-1.5">
           <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
           <button type="submit" data-i18n="btnSend" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
@@ -589,6 +651,39 @@
     </div>
   </div>
 
+  <!-- ==================== CUSTOM MODALS (ADMIN PIN, PLAYER NAME, TOAST NOTIFICATIONS) ==================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitAdminPinForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-amber-300">🔐 Owner Admin Access</h3>
+        <button type="button" onclick="closeAdminPinModal()" class="text-slate-400 hover:text-white text-lg">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400">Enter Owner PIN to unlock GameWise Admin Control Center:</p>
+      <input id="adminPinInput" type="password" maxlength="20" placeholder="Enter PIN..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      <div class="flex justify-end gap-2 pt-1 no-select">
+        <button type="button" onclick="closeAdminPinModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl">Unlock</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="playerNameModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitPlayerNameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-sky-500/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-sky-300">👤 Edit Player Name</h3>
+        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg">×</button>
+      </div>
+      <input id="playerNameInput" type="text" maxlength="12" placeholder="Max 12 characters" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+      <div class="flex justify-end gap-2 pt-1 no-select">
+        <button type="button" onclick="closeNameEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl">Save Name</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Non-blocking Toast Notification Banner -->
+  <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
+
   <!-- Firebase Modular SDK Integration -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -612,6 +707,19 @@
     const db = getDatabase(app);
 
     const OWNER_PIN = "arvind6200";
+
+    // Toast notification helper (replaces blocking browser alert popups)
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("gwToast");
+      if (!el) return;
+      el.innerText = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 3000);
+    }
 
     // Persistent Device ID so multiple tabs on the same phone never create ghost players
     let deviceId = localStorage.getItem("gw_device_id");
@@ -694,15 +802,13 @@
         btnPostStatus: "+ Post Status",
         btnChallengeNow: "⚔️ Challenge Now",
         studioTitle: "🛠️ GameWise Developer Studio",
-        studioSub: "Upload your HTML5 game—GameWise auto-optimizes it for Zero-Lag & Multiplayer Sync.",
+        studioSub: "Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.",
         lblGameTitle: "Game Title *",
         lblCategory: "Category",
         lblSubType: "Submission Type",
-        lblPasteCode: "Paste HTML/JS Game Code (Auto-Optimized) *",
-        btnPreview: "Sandbox Preview",
-        btnUploadGame: "Upload & Optimize",
-        sandboxLabel: "Auto-Optimized GPU Sandbox Preview",
-        sandboxPlaceholder: "Click Sandbox Preview to test optimized game",
+        lblPasteCode: "Single-File HTML/JS Game Code *",
+        btnPreview: "Full-Screen Optimized Preview",
+        btnUploadGame: "Submit Game for Approval",
         btnExit: "Exit",
         btnAddFriend: "Add Friend",
         searchingTitle: "Connecting Zero-Lag Match...",
@@ -758,15 +864,13 @@
         btnPostStatus: "+ स्टेटस डालें",
         btnChallengeNow: "⚔️ अभी चैलेंज करें",
         studioTitle: "🛠️ गेमवाइज़ डेवलपर स्टूडियो",
-        studioSub: "अपना HTML5 गेम अपलोड करें—यह अपने आप ज़ीरो-लैग और मल्टीप्लेयर सिंक हो जाएगा।",
+        studioSub: "अपना सिंगल-फाइल HTML5 गेम अपलोड करें और फुल-स्क्रीन प्रीव्यू में बिना लैग के चेक करें।",
         lblGameTitle: "गेम का नाम *",
         lblCategory: "कैटेगरी",
         lblSubType: "अपलोड का तरीका",
-        lblPasteCode: "HTML/JS गेम कोड पेस्ट करें *",
-        btnPreview: "प्रीव्यू देखें",
-        btnUploadGame: "अपलोड करें",
-        sandboxLabel: "ऑटो-ऑप्टिमाइज़्ड सैंडबॉक्स प्रीव्यू",
-        sandboxPlaceholder: "गेम टेस्ट करने के लिए प्रीव्यू दबाएं",
+        lblPasteCode: "सिंगल-फाइल HTML/JS गेम कोड *",
+        btnPreview: "फुल-स्क्रीन प्रीव्यू देखें",
+        btnUploadGame: "गेम अपलोड करें",
         btnExit: "बाहर निकलें",
         btnAddFriend: "फ्रेंड बनाएं",
         searchingTitle: "ज़ीरो-लैग मैच जुड़ रहा है...",
@@ -822,15 +926,13 @@
         btnPostStatus: "+ স্ট্যাটাস দিন",
         btnChallengeNow: "⚔️ চ্যালেঞ্জ করুন",
         studioTitle: "🛠️ ডেভেলপার স্টুডিও",
-        studioSub: "আপনার HTML5 গেম আপলোড করুন—অটোমেটিক জিরো-ল্যাগ সিঙ্ক হবে।",
+        studioSub: "আপনার HTML5 গেম আপলোড করুন এবং ফুল-স্ক্রিন প্রিভিউ দেখুন।",
         lblGameTitle: "গেমের নাম *",
         lblCategory: "ক্যাটাগরি",
         lblSubType: "আপলোডের ধরন",
         lblPasteCode: "HTML/JS কোড পেস্ট করুন *",
-        btnPreview: "প্রিভিউ দেখুন",
+        btnPreview: "ফুল-স্ক্রিন প্রিভিউ",
         btnUploadGame: "আপলোড করুন",
-        sandboxLabel: "অপ্টিমাইজড স্যান্ডবক্স প্রিভিউ",
-        sandboxPlaceholder: "গেম টেস্ট করতে প্রিভিউ ক্লিক করুন",
         btnExit: "বের হন",
         btnAddFriend: "বন্ধু করুন",
         searchingTitle: "লাইভ ম্যাচ খোঁজা হচ্ছে...",
@@ -886,15 +988,13 @@
         btnPostStatus: "+ Publicar Estado",
         btnChallengeNow: "⚔️ Retar Ahora",
         studioTitle: "🛠️ Estudio de Desarrolladores",
-        studioSub: "Sube tu juego HTML5—GameWise lo optimiza automáticamente sin lag.",
+        studioSub: "Sube tu juego HTML5 y pruébalo en pantalla completa sin lag.",
         lblGameTitle: "Título del Juego *",
         lblCategory: "Categoría",
         lblSubType: "Tipo de Envío",
         lblPasteCode: "Pega el Código HTML/JS *",
-        btnPreview: "Vista Previa",
+        btnPreview: "Vista Previa Pantalla Completa",
         btnUploadGame: "Subir y Optimizar",
-        sandboxLabel: "Vista Previa Optimizada",
-        sandboxPlaceholder: "Haz clic en Vista Previa para probar",
         btnExit: "Salir",
         btnAddFriend: "Agregar Amigo",
         searchingTitle: "Buscando Partida Sin Lag...",
@@ -983,8 +1083,12 @@
     let activePrivateChatRef = null;
     let isAdminUnlocked = false;
     let communityGamesList = [];
+    let pendingGamesList = [];
     let latestOnlineList = [];
     let latestStatusList = [];
+
+    // Dedicated Full-Screen Preview state
+    let activePreviewPayload = { type: "code", code: "", url: "", title: "", pendingKey: null };
 
     document.getElementById("playerTag").innerText = `👤 ${playerName}`;
 
@@ -1006,14 +1110,30 @@
       return escapeHTML(clean);
     }
 
-    // ==================== AUTO-OPTIMIZER & ZERO-LAG SYNC INJECTOR ====================
+    // ==================== HIGH-PERFORMANCE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function buildOptimizedGameSrcdoc(rawHtml) {
       const optimizerHeader = `
         <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
         <style>
           * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-          html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; transform: translateZ(0); }
-          canvas, img, div, button { will-change: transform; }
+          html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            transform: translateZ(0);
+          }
+          canvas {
+            display: block;
+            max-width: 100%;
+            touch-action: none;
+            will-change: transform;
+          }
+          button, a, input { touch-action: manipulation; }
         </style>
         <script>
           (function() {
@@ -1052,6 +1172,133 @@
       }
       return "<!DOCTYPE html><html><head>" + optimizerHeader + "</head><body>" + rawHtml + "</body></html>";
     }
+
+    // ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW LOGIC ====================
+    function launchFullscreenPreview({ title, type, code, url, pendingKey = null }) {
+      activePreviewPayload = { title, type, code, url, pendingKey };
+      const modal = document.getElementById("dedicatedFullscreenPreviewModal");
+      const frame = document.getElementById("fullscreenPreviewFrame");
+      const titleEl = document.getElementById("previewModalGameTitle");
+      const adminBtns = document.getElementById("adminPreviewActionGroup");
+
+      titleEl.innerText = title || "Game Full-Screen Preview";
+      if (pendingKey && isAdminUnlocked) {
+        adminBtns.classList.remove("hidden");
+      } else {
+        adminBtns.classList.add("hidden");
+      }
+
+      // Reset iframe completely so previous game state/loops don't lag
+      frame.src = "about:blank";
+      frame.removeAttribute("srcdoc");
+
+      modal.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+
+      requestAnimationFrame(() => {
+        if (type === "url") {
+          frame.src = url;
+        } else {
+          frame.srcdoc = buildOptimizedGameSrcdoc(code);
+        }
+      });
+    }
+
+    window.reloadDedicatedPreview = function() {
+      launchFullscreenPreview(activePreviewPayload);
+    };
+
+    window.closeDedicatedPreviewModal = function() {
+      const modal = document.getElementById("dedicatedFullscreenPreviewModal");
+      const frame = document.getElementById("fullscreenPreviewFrame");
+      modal.classList.add("hidden");
+      document.body.style.overflow = "";
+      // Stop running game loops/audio immediately on close
+      frame.removeAttribute("srcdoc");
+      frame.src = "about:blank";
+    };
+
+    window.openDeveloperFullscreenPreview = function() {
+      const title = document.getElementById("devGameTitle").value.trim() || "My HTML5 Game (Preview)";
+      const type = document.getElementById("devSubmitType").value;
+      if (type === "url") {
+        const url = document.getElementById("devGameUrl").value.trim();
+        if (!url.startsWith("https://")) {
+          showToast("⚠️ Please enter a valid HTTPS URL first!");
+          return;
+        }
+        launchFullscreenPreview({ title, type: "url", url, code: "", pendingKey: null });
+      } else {
+        const code = document.getElementById("devGameCode").value.trim();
+        if (!code) {
+          showToast("⚠️ Please paste your HTML game code first!");
+          return;
+        }
+        launchFullscreenPreview({ title, type: "code", code, url: "", pendingKey: null });
+      }
+    };
+
+    window.openAdminGamePreview = function(key, isPending) {
+      const list = isPending ? pendingGamesList : communityGamesList;
+      const item = list.find(g => (isPending ? g.key : g.id) === key);
+      if (!item) return;
+      launchFullscreenPreview({
+        title: `${item.title} (by @${item.author})`,
+        type: item.url ? "url" : "code",
+        code: item.code || "",
+        url: item.url || "",
+        pendingKey: isPending ? key : null
+      });
+    };
+
+    window.approveFromAdminPreview = async function() {
+      if (!isAdminUnlocked || !activePreviewPayload.pendingKey) return;
+      const key = activePreviewPayload.pendingKey;
+      closeDedicatedPreviewModal();
+      await window.approvePendingGame(key);
+      showToast("✅ Game Approved & Published Live!");
+    };
+
+    window.rejectFromAdminPreview = async function() {
+      if (!isAdminUnlocked || !activePreviewPayload.pendingKey) return;
+      const key = activePreviewPayload.pendingKey;
+      closeDedicatedPreviewModal();
+      await window.rejectPendingGame(key);
+      showToast("🗑️ Game Rejected & Removed.");
+    };
+
+    // ==================== STUDIO CODE SIZE COUNTER & FILE UPLOAD ====================
+    function updateCodeSizeCounter() {
+      const codeEl = document.getElementById("devGameCode");
+      const badge = document.getElementById("codeSizeCounter");
+      if (!codeEl || !badge) return;
+      const bytes = new Blob([codeEl.value]).size;
+      const kb = (bytes / 1024).toFixed(1);
+      badge.innerText = `${kb} KB`;
+      badge.className = bytes > 250000 ? "font-mono text-rose-400 font-bold" : "font-mono text-emerald-400";
+    }
+    document.getElementById("devGameCode").addEventListener("input", updateCodeSizeCounter);
+    updateCodeSizeCounter();
+
+    window.loadHtmlFileIntoStudio = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById("devGameCode").value = e.target.result || "";
+        if (!document.getElementById("devGameTitle").value.trim()) {
+          document.getElementById("devGameTitle").value = file.name.replace(/\.html?$/i, "").slice(0, 35);
+        }
+        updateCodeSizeCounter();
+        showToast("📂 HTML file loaded! Tap Full-Screen Preview to test.");
+      };
+      reader.readAsText(file);
+    };
+
+    window.clearDevCode = function() {
+      document.getElementById("devGameCode").value = "";
+      updateCodeSizeCounter();
+    };
 
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
@@ -1140,7 +1387,6 @@
         writeMyPresence();
         onDisconnect(userPresenceRef).remove();
 
-        // Live Heartbeat every 12 seconds so stale/closed tabs expire automatically
         clearInterval(heartbeatInterval);
         heartbeatInterval = setInterval(writeMyPresence, 12000);
 
@@ -1153,7 +1399,6 @@
     });
 
     function initRealtimeListeners() {
-      // Strict Live Presence Filter: excludes stale sessions (>35s old) & same-device ghost tabs
       onValue(ref(db, "presence"), (snap) => {
         const now = Date.now();
         const activeRealUsers = [];
@@ -1165,7 +1410,6 @@
             const uid = child.key;
             const lastPing = Number(p.ts) || 0;
 
-            // Clean up dead/ghost entries older than 35 seconds
             if (now - lastPing > 35000) {
               if (uid !== currentUserUid) {
                 remove(ref(db, `presence/${uid}`)).catch(() => {});
@@ -1173,13 +1417,11 @@
               return;
             }
 
-            // Exclude other stale sessions from the exact same browser/device
             if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
               remove(ref(db, `presence/${uid}`)).catch(() => {});
               return;
             }
 
-            // Deduplicate by deviceId if present
             if (p.deviceId) {
               if (seenDevices.has(p.deviceId) && uid !== currentUserUid) return;
               seenDevices.add(p.deviceId);
@@ -1193,7 +1435,6 @@
           });
         }
 
-        // Ensure current user is always counted once
         if (!activeRealUsers.some(u => u.uid === currentUserUid)) {
           activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
         }
@@ -1242,6 +1483,7 @@
             list.push({ key: child.key, ...child.val() });
           });
         }
+        pendingGamesList = list;
         document.getElementById("adminStatPending").innerText = list.length;
         renderApprovalQueue(list);
       });
@@ -1297,12 +1539,25 @@
         document.getElementById("adminFullScreenWindow").classList.remove("hidden");
         return;
       }
-      const pin = prompt("🔐 Enter Owner Admin PIN (Arvind):");
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("adminPinModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("adminPinInput").focus(), 50);
+    };
+
+    window.closeAdminPinModal = function() {
+      document.getElementById("adminPinModal").classList.add("hidden");
+    };
+
+    window.submitAdminPinForm = function(e) {
+      e.preventDefault();
+      const pin = document.getElementById("adminPinInput").value.trim();
       if (pin === OWNER_PIN) {
         isAdminUnlocked = true;
+        closeAdminPinModal();
         document.getElementById("adminFullScreenWindow").classList.remove("hidden");
-      } else if (pin !== null) {
-        alert("Wrong Admin PIN!");
+        showToast("🛡️ Admin Control Center Unlocked");
+      } else {
+        showToast("❌ Wrong Admin PIN!");
       }
     };
 
@@ -1315,7 +1570,7 @@
       const desktopAd = document.getElementById("ownerDesktopAdInput").value.trim();
       const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
       set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() });
-      alert("✅ Edge Ads saved & published live!");
+      showToast("✅ Edge Ads saved & published live!");
     };
 
     function renderApprovalQueue(list) {
@@ -1326,14 +1581,15 @@
         return;
       }
       box.innerHTML = list.map(g => `
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)} <span class="text-slate-400">(${escapeHTML(g.category)})</span></h4>
-            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • Auto-Optimized Ready</p>
+            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • ${g.url ? 'Hosted URL' : 'Single-File HTML'}</p>
           </div>
-          <div class="flex gap-1.5 no-select">
-            <button onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Approve</button>
-            <button onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Delete</button>
+          <div class="flex flex-wrap gap-1.5 no-select">
+            <button onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🎮 Play Preview</button>
+            <button onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">✅ Approve</button>
+            <button onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Reject</button>
           </div>
         </div>
       `).join("");
@@ -1351,7 +1607,10 @@
             <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
             <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)}</p>
           </div>
-          <button onclick="removePublishedGame('${escapeHTML(g.id)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Remove</button>
+          <div class="flex gap-1.5 no-select">
+            <button onclick="openAdminGamePreview('${escapeHTML(g.id)}', false)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Preview</button>
+            <button onclick="removePublishedGame('${escapeHTML(g.id)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Remove</button>
+          </div>
         </div>
       `).join("");
     }
@@ -1362,17 +1621,20 @@
       if (snap.exists()) {
         await push(ref(db, "approved_games"), { ...snap.val(), autoOptimized: true });
         await remove(ref(db, `pending_games/${key}`));
+        showToast("✅ Game Approved & Published!");
       }
     };
 
     window.rejectPendingGame = async function(key) {
       if (!isAdminUnlocked) return;
       await remove(ref(db, `pending_games/${key}`));
+      showToast("🗑️ Game Rejected.");
     };
 
     window.removePublishedGame = async function(id) {
       if (!isAdminUnlocked) return;
       await remove(ref(db, `approved_games/${id}`));
+      showToast("Game removed from Arcade.");
     };
 
     // ==================== NAVIGATION & PROFILE ====================
@@ -1389,30 +1651,43 @@
       activeBtn.classList.remove("text-slate-400");
     };
 
-    window.changePlayerName = function() {
-      const name = prompt("Enter Player Name (max 12 chars):", playerName);
-      if (name && name.trim()) {
-        playerName = name.trim().slice(0, 12);
+    window.openNameEditModal = function() {
+      document.getElementById("playerNameInput").value = playerName;
+      document.getElementById("playerNameModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("playerNameInput").focus(), 50);
+    };
+
+    window.closeNameEditModal = function() {
+      document.getElementById("playerNameModal").classList.add("hidden");
+    };
+
+    window.submitPlayerNameForm = function(e) {
+      e.preventDefault();
+      const name = document.getElementById("playerNameInput").value.trim();
+      if (name) {
+        playerName = name.slice(0, 12);
         localStorage.setItem("gw_player_name", playerName);
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
         if (currentUserUid) {
           update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() });
         }
+        showToast(`👤 Name updated to ${playerName}`);
       }
+      closeNameEditModal();
     };
 
     // ==================== FRIEND REQUEST & 1-ON-1 PRIVATE CHAT SYSTEM ====================
     window.sendFriendRequest = async function(targetUid, targetName) {
       if (!currentUserUid || !targetUid || targetUid === currentUserUid) return;
       if (myFriendsMap[targetUid]) {
-        alert(`${targetName} is already in your friends list!`);
+        showToast(`${targetName} is already in your friends list!`);
         return;
       }
       await set(ref(db, `friend_requests/${targetUid}/${currentUserUid}`), {
         fromName: playerName,
         ts: Date.now()
       });
-      alert(`✅ Friend request sent to ${targetName}!`);
+      showToast(`✅ Friend request sent to ${targetName}!`);
     };
 
     window.sendFriendReqFromMatch = function() {
@@ -1440,6 +1715,7 @@
       });
       await remove(ref(db, `friend_requests/${currentUserUid}/${fromUid}`));
       openPrivateChat(fromUid, fromName, chatId);
+      showToast(`🤝 You and ${fromName} are now friends!`);
     };
 
     window.rejectFriendRequest = async function(fromUid) {
@@ -1629,13 +1905,13 @@
     window.joinPrivateRoom = async function() {
       const rawCode = document.getElementById("joinCodeInput").value.trim().toUpperCase();
       if (rawCode.length < 4) {
-        alert("Enter 4-digit Room Code!");
+        showToast("⚠️ Enter 4-digit Room Code!");
         return;
       }
       const roomId = `GW_${rawCode}`;
       const roomSnap = await get(ref(db, `game_rooms/${roomId}`));
       if (!roomSnap.exists()) {
-        alert("Room not found!");
+        showToast("❌ Room not found!");
         return;
       }
       const rData = roomSnap.val();
@@ -1646,7 +1922,7 @@
 
     window.startMatchmaking = async function(gameId) {
       if (!currentUserUid) {
-        alert("Connecting to server... Try again in 2 seconds.");
+        showToast("⏳ Connecting to server... Try again in 2 seconds.");
         return;
       }
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
@@ -1825,6 +2101,11 @@
       if (currentRoomRef) off(currentRoomRef);
       if (currentGameStateRef) off(currentGameStateRef);
       if (currentCustomSyncRef) off(currentCustomSyncRef);
+      const customFrame = document.getElementById("customPlayFrame");
+      if (customFrame) {
+        customFrame.removeAttribute("srcdoc");
+        customFrame.src = "about:blank";
+      }
       document.getElementById("gameModal").classList.add("hidden");
     };
 
@@ -1842,7 +2123,7 @@
               <span class="text-[10px] text-sky-400 uppercase tracking-wider">⚡ Auto-Synced Live</span>
               <span class="text-pink-400">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
-            <iframe id="customPlayFrame" sandbox="allow-scripts" class="flex-1 w-full min-h-[320px] rounded-xl border border-slate-800 bg-black gpu-layer"></iframe>
+            <iframe id="customPlayFrame" sandbox="allow-scripts allow-pointer-lock" class="flex-1 w-full min-h-[340px] rounded-xl border border-slate-800 bg-black gpu-layer"></iframe>
           </div>
         `;
         const f = document.getElementById("customPlayFrame");
@@ -2145,6 +2426,7 @@
       });
       document.getElementById("statusInput").value = "";
       closeStatusModal();
+      showToast("✨ Status posted live!");
     };
 
     // ==================== CLEAN DEVELOPER STUDIO ====================
@@ -2152,24 +2434,6 @@
       const type = document.getElementById("devSubmitType").value;
       document.getElementById("devUrlBox").classList.toggle("hidden", type !== "url");
       document.getElementById("devCodeBox").classList.toggle("hidden", type !== "code");
-    };
-
-    window.previewDevGame = function() {
-      const type = document.getElementById("devSubmitType").value;
-      const frame = document.getElementById("devPreviewFrame");
-      document.getElementById("previewPlaceholder").classList.add("hidden");
-      if (type === "url") {
-        const url = document.getElementById("devGameUrl").value.trim();
-        if (!url.startsWith("https://")) {
-          alert("Please enter a valid HTTPS URL");
-          return;
-        }
-        frame.removeAttribute("srcdoc");
-        frame.src = url;
-      } else {
-        frame.removeAttribute("src");
-        frame.srcdoc = buildOptimizedGameSrcdoc(document.getElementById("devGameCode").value);
-      }
     };
 
     window.submitDeveloperGame = function(e) {
@@ -2182,11 +2446,11 @@
       const code = document.getElementById("devGameCode").value.trim();
 
       if (type === "url" && !url.startsWith("https://")) {
-        alert("Valid HTTPS URL required!");
+        showToast("⚠️ Valid HTTPS URL required!");
         return;
       }
-      if (type === "code" && (!code || code.length > 250000)) {
-        alert("Valid HTML code required (max 250KB).");
+      if (type === "code" && (!code || new Blob([code]).size > 250000)) {
+        showToast("⚠️ Valid HTML code required (max 250KB).");
         return;
       }
 
@@ -2201,7 +2465,7 @@
 
       document.getElementById("devGameTitle").value = "";
       document.getElementById("devGameUrl").value = "";
-      alert("✅ Game submitted! Admin approval ke baad yeh automatic Zero-Lag Sync ke saath live ho jayega.");
+      showToast("✅ Game submitted! Admin approval ke baad yeh live ho jayega.");
     };
 
     applyThemeMode(currentThemeMode);
