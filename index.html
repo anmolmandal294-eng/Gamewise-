@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameWise — Play, Chat & Publish</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 18l5 5 5-7 5 7 5-5-2 8H24l-2-8z' fill='%23fbbf24'/%3E%3Crect x='14' y='28' width='36' height='22' rx='11' fill='%230f172a'/%3E%3Cpath d='M23 35v8M19 39h8' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='37' r='2.3' fill='%23f472b6'/%3E%3Ccircle cx='45' cy='41' r='2.3' fill='%2334d399'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16 xl:pb-0">
+
+  <!-- Left Edge Non-Intrusive Ad (Desktop Only) -->
+  <aside id="leftEdgeAd" class="hidden xl:flex fixed left-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
+    <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
+    <div id="leftAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
+      Edge Ad 160x600
+    </div>
+  </aside>
+
+  <!-- Right Edge Non-Intrusive Ad (Desktop Only) -->
+  <aside id="rightEdgeAd" class="hidden xl:flex fixed right-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
+    <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
+    <div id="rightAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
+      Edge Ad 160x600
+    </div>
+  </aside>
+
+  <!-- Slim Bottom Edge Ad (Mobile/Tablet Non-Intrusive Bar) -->
+  <div id="mobileBottomAdBar" class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center">
+    <div id="mobileAdSlot" class="w-[320px] h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
+      GameWise Partner Banner (320x50)
+    </div>
+    <button onclick="document.getElementById('mobileBottomAdBar').classList.add('hidden')" class="ml-2 text-xs text-slate-500 hover:text-white px-2 py-1">×</button>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between no-select">
+    <div class="flex items-center gap-2.5">
+      <svg class="w-9 h-9 shrink-0 shadow-lg shadow-indigo-500/30 rounded-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gwGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="50%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#ec4899"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#gwGrad)"/>
+        <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#FBBF24"/>
+        <rect x="14" y="28" width="36" height="22" rx="11" fill="#0F172A"/>
+        <path d="M23 35V43M19 39H27" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="41" cy="37" r="2.3" fill="#F472B6"/>
+        <circle cx="45" cy="41" r="2.3" fill="#34D399"/>
+      </svg>
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
+        <p class="text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Connecting Live...</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="onlineCountText">1</span> Online
+      </span>
+      <button onclick="changePlayerName()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition">
+        👤 Player
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="px-4 pt-3 pb-2 max-w-4xl w-full mx-auto no-select">
+    <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+      <button onclick="switchTab('arcade')" id="tab-arcade" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
+        🎮 GameWise Arcade
+      </button>
+      <button onclick="switchTab('lounge')" id="tab-lounge" class="py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition">
+        💬 Live Lounge
+      </button>
+      <button onclick="switchTab('studio')" id="tab-studio" class="py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-400 hover:text-white transition">
+        🛠️ Dev Studio
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pb-10">
+
+    <!-- ==================== TAB 1: ARCADE ==================== -->
+    <section id="view-arcade" class="space-y-5 mt-2">
+      <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/80 via-slate-900 to-sky-900/70 border border-indigo-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">Live Multiplayer Arcade</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold mt-1.5">Welcome to GameWise</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">Instant browser games khelo, random online players se match lagao aur live chat karo.</p>
+        </div>
+        <button onclick="quickRandomGame()" class="shrink-0 bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-500/25 transition no-select">
+          ⚡ Quick Random Match
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-200">🔥 Featured & Community Games</h3>
+          <span id="gameCountLabel" class="text-xs text-slate-400">2 Games Live</span>
+        </div>
+        <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE LOUNGE ==================== -->
+    <section id="view-lounge" class="hidden space-y-5 mt-2">
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">✨ GameWise 24h Text Status</h3>
+            <p class="text-[11px] text-slate-400">Apna mood ya game challenge share karo (Live synced)</p>
+          </div>
+          <button onclick="openStatusModal()" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-1.5 rounded-lg transition no-select">
+            + Post Status
+          </button>
+        </div>
+        <div id="statusList" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="glass rounded-2xl overflow-hidden flex flex-col h-[430px]">
+        <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 no-select">
+          <div class="flex gap-2">
+            <button onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition">
+              🇮🇳 Hindi Lounge
+            </button>
+            <button onclick="switchChatRoom('global')" id="chat-btn-global" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition">
+              🌍 Global Chat
+            </button>
+          </div>
+          <span class="text-[11px] text-emerald-400 font-semibold">● Live Sync</span>
+        </div>
+
+        <div id="loungeMessages" class="flex-1 p-4 overflow-y-auto space-y-2.5 text-sm">
+          <p class="text-center text-xs text-slate-500 mt-10">Loading live messages...</p>
+        </div>
+
+        <div class="px-3 py-1.5 bg-slate-900/40 border-t border-slate-800/80 flex gap-2 overflow-x-auto no-scrollbar text-sm no-select">
+          <button onclick="sendQuickText('🔥')" class="hover:scale-125 transition">🔥</button>
+          <button onclick="sendQuickText('🎮')" class="hover:scale-125 transition">🎮</button>
+          <button onclick="sendQuickText('😂')" class="hover:scale-125 transition">😂</button>
+          <button onclick="sendQuickText('🏆')" class="hover:scale-125 transition">🏆</button>
+          <button onclick="sendQuickText('Aaja game khelte hain!')" class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 hover:text-white shrink-0">Aaja game khelte hain!</button>
+          <button onclick="sendQuickText('GG Well Played!')" class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 hover:text-white shrink-0">GG Well Played!</button>
+        </div>
+
+        <form onsubmit="sendLoungeMessage(event)" class="p-3 bg-slate-950/60 border-t border-slate-800 flex gap-2">
+          <input id="loungeInput" type="text" maxlength="140" placeholder="Type message in GameWise Lounge..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition no-select">
+            Send
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DEVELOPER STUDIO ==================== -->
+    <section id="view-studio" class="hidden space-y-5 mt-2">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
+            <p class="text-xs text-slate-400">Apna HTML5 game URL ya single-file code submit karo aur GameWise Arcade par publish karo.</p>
+          </div>
+          <button onclick="openOwnerLockModal()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-bold px-3 py-1.5 rounded-xl transition w-fit no-select">
+            🔐 Owner Panel (Arvind)
+          </button>
+        </div>
+
+        <form onsubmit="submitDeveloperGame(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
+              <input id="devGameTitle" required maxlength="35" type="text" placeholder="e.g. Space Dodger 2D" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Category</label>
+                <select id="devGameCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                  <option value="Arcade">Arcade</option>
+                  <option value="Board">Board</option>
+                  <option value="Puzzle">Puzzle</option>
+                  <option value="Action">Action</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Submission Type</label>
+                <select id="devSubmitType" onchange="toggleDevInputType()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                  <option value="url">Hosted URL (GitHub/Itch)</option>
+                  <option value="code">Single-File HTML Code</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="devUrlBox">
+              <label class="block text-xs font-bold text-slate-300 mb-1">Playable HTTPS Game URL *</label>
+              <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+            </div>
+
+            <div id="devCodeBox" class="hidden">
+              <label class="block text-xs font-bold text-slate-300 mb-1">Paste HTML/JS Game Code (Max 200KB) *</label>
+              <textarea id="devGameCode" rows="5" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-sky-300 focus:outline-none"><!DOCTYPE html><html><body style="margin:0;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h2>Tap the Coin!</h2><h1 id="s">0</h1><button onclick="document.getElementById('s').innerText++" style="font-size:32px;padding:16px 28px;border-radius:16px;border:none;background:#f59e0b;cursor:pointer">🪙 Tap</button></body></html></textarea>
+            </div>
+
+            <div class="flex gap-2 pt-1 no-select">
+              <button type="button" onclick="previewDevGame()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs py-2.5 rounded-xl border border-slate-700 transition">
+                👁️ Sandbox Preview
+              </button>
+              <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition">
+                🚀 Submit Game
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col">
+            <span class="text-xs font-bold text-slate-300 mb-1">Sandbox Test Frame (Isolated Security)</span>
+            <div class="flex-1 min-h-[240px] rounded-xl bg-slate-950 border border-slate-800 overflow-hidden relative">
+              <iframe id="devPreviewFrame" sandbox="allow-scripts" class="w-full h-full border-0"></iframe>
+              <div id="previewPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 pointer-events-none">
+                Click "Sandbox Preview" to test your game
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Owner-Only Unlocked Panel -->
+      <div id="ownerSecretPanel" class="hidden space-y-5">
+        <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Edge-Ad Manager (Only Arvind)</h3>
+              <p class="text-[11px] text-slate-400">Yahan apna Adsterra / AdSense script code dalein—yeh sirf किनारे-किनारे chalega aur Firebase mein save rahega.</p>
+            </div>
+            <button onclick="lockOwnerPanel()" class="text-xs bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">Lock 🔒</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Desktop Edge Banner HTML/Script (160x600)</label>
+              <textarea id="ownerDesktopAdInput" rows="3" placeholder="Paste Adsterra 160x600 banner code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-[11px] font-mono text-emerald-300"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Mobile Slim Bottom Banner HTML/Script (320x50)</label>
+              <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste Adsterra 320x50 banner code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-[11px] font-mono text-emerald-300"></textarea>
+            </div>
+          </div>
+          <button onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl">
+            💾 Save & Publish Edge Ads Live
+          </button>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">🛡️ Pending Game Approvals</h3>
+              <p class="text-[11px] text-slate-400">Approve karne ke baad hi game sabhi users ko Arcade mein dikhega</p>
+            </div>
+            <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">0 Pending</span>
+          </div>
+          <div id="approvalQueueList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== GAMEPLAY + REAL RANDOM MATCHMAKING MODAL ==================== -->
+  <div id="gameModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
+    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select">
+      <div class="flex items-center gap-2.5">
+        <button onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+          ← Exit
+        </button>
+        <div>
+          <h3 id="activeGameTitle" class="text-sm font-extrabold text-white">Game Title</h3>
+          <p id="matchStatusText" class="text-[11px] text-emerald-400">Connecting...</p>
+        </div>
+      </div>
+      <span id="opponentBadge" class="text-xs bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-3 py-1 rounded-full font-bold">
+        Searching...
+      </span>
+    </div>
+
+    <div id="matchmakingOverlay" class="flex-1 flex flex-col items-center justify-center p-6 text-center no-select">
+      <div class="w-16 h-16 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-4"></div>
+      <h3 class="text-lg font-extrabold text-white">Finding Online Player on GameWise...</h3>
+      <p class="text-xs text-slate-400 mt-1 max-w-xs">Live matchmaking lobby check ho rahi hai (Smart Bot fallback in 4s)</p>
+    </div>
+
+    <div id="arenaContainer" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 overflow-y-auto"></div>
+
+      <div class="h-48 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col">
+        <div class="px-3 py-2 border-b border-slate-800 text-xs font-bold text-slate-300 flex justify-between no-select">
+          <span>💬 Live Match Room Chat</span>
+          <span class="text-emerald-400">● Live</span>
+        </div>
+        <div id="roomChatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs"></div>
+        <form onsubmit="sendRoomChat(event)" class="p-2 border-t border-slate-800 flex gap-1.5">
+          <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi to opponent..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
+          <button type="submit" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POST STATUS MODAL ==================== -->
+  <div id="statusModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3">
+      <h3 class="text-base font-extrabold">Post 24h Text Status</h3>
+      <textarea id="statusInput" rows="3" maxlength="100" placeholder="e.g. Koi Tic-Tac-Toe mein hara sakta hai? Aa jao! 🔥" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2 no-select">
+        <button onclick="closeStatusModal()" class="text-xs font-bold text-slate-400 px-3 py-2">Cancel</button>
+        <button onclick="addNewStatus()" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Post Live</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase, ref, push, set, get, update, remove, onValue, off, onDisconnect, query, limitToLast
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBgs7Zju9Cf5RVtxFmam00FlpMKZ7yLEpU",
+      authDomain: "gamewise-5e33a.firebaseapp.com",
+      databaseURL: "https://gamewise-5e33a-default-rtdb.firebaseio.com",
+      projectId: "gamewise-5e33a",
+      storageBucket: "gamewise-5e33a.firebasestorage.app",
+      messagingSenderId: "207734072478",
+      appId: "1:207734072478:web:9fbf898256eb662547078f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const OWNER_PIN = "arvind6200";
+
+    let currentUserUid = null;
+    let playerName = localStorage.getItem("gw_player_name") || "Player_" + Math.floor(100 + Math.random() * 899);
+    let currentChatRoom = "hindi";
+    let activeGameObj = null;
+    let currentRoomRef = null;
+    let activeLobbyWaitRef = null;
+    let activeRoomWatchRef = null;
+    let matchTimeout = null;
+    let isOwnerUnlocked = false;
+
+    document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const bannedWords = ["gaali", "abuse", "spam", "idiot", "stupid"];
+    function cleanText(str) {
+      let clean = str;
+      bannedWords.forEach(w => {
+        clean = clean.replace(new RegExp(w, "gi"), "***");
+      });
+      return escapeHTML(clean);
+    }
+
+    function injectAdHTML(containerId, htmlStr) {
+      const el = document.getElementById(containerId);
+      if (!el || !htmlStr) return;
+      el.innerHTML = htmlStr;
+      el.querySelectorAll("script").forEach(oldScript => {
+        const newScript = document.createElement("script");
+        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+        newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+    }
+
+    const builtInGames = [
+      {
+        id: "tictactoe",
+        title: "Tic-Tac-Toe Neon",
+        category: "Board",
+        author: "GameWise Official",
+        color: "from-sky-500 to-indigo-600",
+        icon: "❌⭕",
+        type: "builtin"
+      },
+      {
+        id: "target",
+        title: "Target Reflex Blitz",
+        category: "Arcade",
+        author: "GameWise Official",
+        color: "from-emerald-500 to-teal-600",
+        icon: "🎯",
+        type: "builtin"
+      }
+    ];
+    let allLiveGames = [...builtInGames];
+
+    signInAnonymously(auth).catch(err => {
+      const statusEl = document.getElementById("dbConnectionStatus");
+      statusEl.innerText = "● Enable Anonymous Login in Firebase";
+      statusEl.className = "text-[10px] text-rose-400 font-semibold";
+      console.error(err);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUserUid = user.uid;
+        const statusEl = document.getElementById("dbConnectionStatus");
+        statusEl.innerText = "● Live Connected";
+        statusEl.className = "text-[10px] text-emerald-400 font-semibold";
+
+        const userPresenceRef = ref(db, `presence/${user.uid}`);
+        set(userPresenceRef, { name: playerName, online: true, ts: Date.now() });
+        onDisconnect(userPresenceRef).remove();
+
+        initRealtimeListeners();
+      }
+    });
+
+    function initRealtimeListeners() {
+      onValue(ref(db, "presence"), (snap) => {
+        const count = snap.exists() ? Object.keys(snap.val()).length : 1;
+        document.getElementById("onlineCountText").innerText = count;
+      });
+
+      onValue(ref(db, "approved_games"), (snap) => {
+        const community = [];
+        if (snap.exists()) {
+          snap.forEach(child => {
+            community.push({ id: child.key, ...child.val(), type: "custom", color: "from-fuchsia-600 to-purple-700", icon: "🕹️" });
+          });
+        }
+        allLiveGames = [...builtInGames, ...community];
+        renderGames();
+      });
+
+      onValue(ref(db, "pending_games"), (snap) => {
+        const list = [];
+        if (snap.exists()) {
+          snap.forEach(child => {
+            list.push({ key: child.key, ...child.val() });
+          });
+        }
+        renderApprovalQueue(list);
+      });
+
+      onValue(query(ref(db, "statuses"), limitToLast(15)), (snap) => {
+        const items = [];
+        const now = Date.now();
+        if (snap.exists()) {
+          snap.forEach(child => {
+            const val = child.val();
+            if (now - val.ts < 86400000) items.unshift(val);
+          });
+        }
+        renderStatuses(items);
+      });
+
+      onValue(ref(db, "owner_ads"), (snap) => {
+        if (snap.exists()) {
+          const ads = snap.val();
+          if (ads.desktopAd) {
+            injectAdHTML("leftAdSlot", ads.desktopAd);
+            injectAdHTML("rightAdSlot", ads.desktopAd);
+            document.getElementById("ownerDesktopAdInput").value = ads.desktopAd;
+          }
+          if (ads.mobileAd) {
+            injectAdHTML("mobileAdSlot", ads.mobileAd);
+            document.getElementById("ownerMobileAdInput").value = ads.mobileAd;
+          }
+        }
+      });
+
+      listenToLoungeChat();
+    }
+
+    window.switchTab = function(tab) {
+      ["arcade", "lounge", "studio"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add("hidden");
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove("bg-indigo-600", "text-white", "shadow");
+        btn.classList.add("text-slate-400");
+      });
+      document.getElementById(`view-${tab}`).classList.remove("hidden");
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.classList.add("bg-indigo-600", "text-white", "shadow");
+      activeBtn.classList.remove("text-slate-400");
+    };
+
+    window.changePlayerName = function() {
+      const name = prompt("Apna Player Name enter karein (max 12 chars):", playerName);
+      if (name && name.trim()) {
+        playerName = name.trim().slice(0, 12);
+        localStorage.setItem("gw_player_name", playerName);
+        document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+        if (currentUserUid) {
+          update(ref(db, `presence/${currentUserUid}`), { name: playerName });
+        }
+      }
+    };
+
+    function renderGames() {
+      const grid = document.getElementById("gamesGrid");
+      document.getElementById("gameCountLabel").innerText = `${allLiveGames.length} Games Live`;
+      grid.innerHTML = allLiveGames.map(g => `
+        <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition">
+          <div>
+            <div class="h-28 bg-gradient-to-br ${g.color} flex items-center justify-center text-4xl relative no-select">
+              ${g.icon}
+              <span class="absolute top-2.5 left-2.5 text-[10px] font-bold bg-black/40 backdrop-blur px-2 py-0.5 rounded-full text-white">
+                ${escapeHTML(g.category)}
+              </span>
+              <span class="absolute bottom-2.5 right-2.5 text-[10px] font-semibold bg-black/40 px-2 py-0.5 rounded-full text-emerald-300">
+                ● Live
+              </span>
+            </div>
+            <div class="p-4">
+              <h4 class="font-extrabold text-base text-white">${escapeHTML(g.title)}</h4>
+              <p class="text-[11px] text-slate-400 mt-0.5">By ${escapeHTML(g.author)}</p>
+            </div>
+          </div>
+          <div class="px-4 pb-4 no-select">
+            <button onclick="startMatchmaking('${escapeHTML(g.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20">
+              🎮 Play Now
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.quickRandomGame = function() {
+      const randomGame = allLiveGames[Math.floor(Math.random() * allLiveGames.length)];
+      startMatchmaking(randomGame.id);
+    };
+
+    let currentChatListenerRef = null;
+    function listenToLoungeChat() {
+      if (currentChatListenerRef) off(currentChatListenerRef);
+      currentChatListenerRef = query(ref(db, `lounge_chat/${currentChatRoom}`), limitToLast(40));
+      onValue(currentChatListenerRef, (snap) => {
+        const box = document.getElementById("loungeMessages");
+        if (!snap.exists()) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">No messages yet. Say Namaste! 👋</p>`;
+          return;
+        }
+        const html = [];
+        snap.forEach(child => {
+          const m = child.val();
+          const isMe = m.uid === currentUserUid;
+          html.push(`
+            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+              <span class="text-[10px] text-slate-400 mb-0.5">${escapeHTML(m.user)}</span>
+              <div class="px-3 py-2 rounded-2xl max-w-[80%] text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
+                ${cleanText(m.text)}
+              </div>
+            </div>
+          `);
+        });
+        box.innerHTML = html.join("");
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    window.switchChatRoom = function(room) {
+      currentChatRoom = room;
+      document.getElementById("chat-btn-hindi").className = room === "hindi"
+        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition"
+        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition";
+      document.getElementById("chat-btn-global").className = room === "global"
+        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 transition"
+        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition";
+      listenToLoungeChat();
+    };
+
+    window.sendLoungeMessage = function(e) {
+      e.preventDefault();
+      const input = document.getElementById("loungeInput");
+      const text = input.value.trim();
+      if (!text) return;
+      if (!currentUserUid) {
+        alert("Connecting to live server... Please wait 2 seconds.");
+        return;
+      }
+      push(ref(db, `lounge_chat/${currentChatRoom}`), {
+        uid: currentUserUid,
+        user: playerName,
+        text: text,
+        ts: Date.now()
+      });
+      input.value = "";
+    };
+
+    window.sendQuickText = function(txt) {
+      if (!currentUserUid) return;
+      push(ref(db, `lounge_chat/${currentChatRoom}`), {
+        uid: currentUserUid,
+        user: playerName,
+        text: txt,
+        ts: Date.now()
+      });
+    };
+
+    function renderStatuses(items) {
+      const container = document.getElementById("statusList");
+      const fallback = [
+        { user: "Arvind_Owner", text: "Welcome to GameWise! Challenge lagao 🔥", gameId: "tictactoe" }
+      ];
+      const displayList = items.length ? items : fallback;
+      const colors = ["from-pink-600 to-rose-600", "from-indigo-600 to-sky-600", "from-amber-600 to-orange-600"];
+      container.innerHTML = displayList.map((s, idx) => `
+        <div class="shrink-0 w-48 rounded-xl p-3 bg-gradient-to-br ${colors[idx % colors.length]} flex flex-col justify-between shadow">
+          <div>
+            <span class="text-[10px] font-extrabold bg-black/30 px-2 py-0.5 rounded-full">@${escapeHTML(s.user)}</span>
+            <p class="text-xs font-semibold text-white mt-2 leading-snug break-words">${cleanText(s.text)}</p>
+          </div>
+          <button onclick="startMatchmaking('${escapeHTML(s.gameId || 'tictactoe')}')" class="mt-3 w-full bg-black/35 hover:bg-black/50 text-white text-[11px] font-bold py-1.5 rounded-lg transition no-select">
+            ⚔️ Challenge Now
+          </button>
+        </div>
+      `).join("");
+    }
+
+    window.openStatusModal = () => document.getElementById("statusModal").classList.remove("hidden");
+    window.closeStatusModal = () => document.getElementById("statusModal").classList.add("hidden");
+
+    window.addNewStatus = function() {
+      const val = document.getElementById("statusInput").value.trim();
+      if (!val || !currentUserUid) return;
+      push(ref(db, "statuses"), {
+        user: playerName,
+        text: val,
+        gameId: "tictactoe",
+        ts: Date.now()
+      });
+      document.getElementById("statusInput").value = "";
+      closeStatusModal();
+    };
+
+    window.toggleDevInputType = function() {
+      const type = document.getElementById("devSubmitType").value;
+      document.getElementById("devUrlBox").classList.toggle("hidden", type !== "url");
+      document.getElementById("devCodeBox").classList.toggle("hidden", type !== "code");
+    };
+
+    window.previewDevGame = function() {
+      const type = document.getElementById("devSubmitType").value;
+      const frame = document.getElementById("devPreviewFrame");
+      document.getElementById("previewPlaceholder").classList.add("hidden");
+      if (type === "url") {
+        const url = document.getElementById("devGameUrl").value.trim();
+        if (!url.startsWith("https://")) {
+          alert("Please enter a valid HTTPS URL (e.g. https://...)");
+          return;
+        }
+        frame.removeAttribute("srcdoc");
+        frame.src = url;
+      } else {
+        frame.removeAttribute("src");
+        frame.srcdoc = document.getElementById("devGameCode").value;
+      }
+    };
+
+    window.submitDeveloperGame = function(e) {
+      e.preventDefault();
+      if (!currentUserUid) return;
+      const title = document.getElementById("devGameTitle").value.trim();
+      const category = document.getElementById("devGameCategory").value;
+      const type = document.getElementById("devSubmitType").value;
+      const url = document.getElementById("devGameUrl").value.trim();
+      const code = document.getElementById("devGameCode").value.trim();
+
+      if (type === "url" && !url.startsWith("https://")) {
+        alert("Valid HTTPS URL daalna zaroori hai!");
+        return;
+      }
+      if (type === "code" && (!code || code.length > 200000)) {
+        alert("Valid HTML code dalein (max 200KB).");
+        return;
+      }
+
+      push(ref(db, "pending_games"), {
+        title,
+        category,
+        author: playerName,
+        url: type === "url" ? url : "",
+        code: type === "code" ? code : "",
+        ts: Date.now()
+      });
+
+      document.getElementById("devGameTitle").value = "";
+      document.getElementById("devGameUrl").value = "";
+      alert("Game submitted! Owner approval ke baad yeh GameWise Arcade par live ho jayega.");
+    };
+
+    window.openOwnerLockModal = function() {
+      if (isOwnerUnlocked) {
+        document.getElementById("ownerSecretPanel").classList.remove("hidden");
+        return;
+      }
+      const pin = prompt("Enter Owner Secret PIN (Only for Arvind):");
+      if (pin === OWNER_PIN) {
+        isOwnerUnlocked = true;
+        document.getElementById("ownerSecretPanel").classList.remove("hidden");
+      } else if (pin !== null) {
+        alert("Wrong Owner PIN!");
+      }
+    };
+
+    window.lockOwnerPanel = function() {
+      isOwnerUnlocked = false;
+      document.getElementById("ownerSecretPanel").classList.add("hidden");
+    };
+
+    window.saveOwnerAdsToFirebase = function() {
+      if (!isOwnerUnlocked) return;
+      const desktopAd = document.getElementById("ownerDesktopAdInput").value.trim();
+      const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
+      set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() });
+      alert("Edge Ads saved & published live for all users!");
+    };
+
+    function renderApprovalQueue(list) {
+      const box = document.getElementById("approvalQueueList");
+      document.getElementById("pendingCount").innerText = `${list.length} Pending`;
+      if (!list.length) {
+        box.innerHTML = `<p class="text-xs text-slate-500">No pending games right now.</p>`;
+        return;
+      }
+      box.innerHTML = list.map(g => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)} <span class="text-slate-400">(${escapeHTML(g.category)})</span></h4>
+            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)}</p>
+          </div>
+          <div class="flex gap-1.5 no-select">
+            <button onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Approve</button>
+            <button onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.approvePendingGame = async function(key) {
+      if (!isOwnerUnlocked) return;
+      const snap = await get(ref(db, `pending_games/${key}`));
+      if (snap.exists()) {
+        await push(ref(db, "approved_games"), snap.val());
+        await remove(ref(db, `pending_games/${key}`));
+      }
+    };
+
+    window.rejectPendingGame = async function(key) {
+      if (!isOwnerUnlocked) return;
+      await remove(ref(db, `pending_games/${key}`));
+    };
+
+    window.startMatchmaking = async function(gameId) {
+      activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
+      document.getElementById("gameModal").classList.remove("hidden");
+      document.getElementById("matchmakingOverlay").classList.remove("hidden");
+      document.getElementById("arenaContainer").classList.add("hidden");
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+      document.getElementById("opponentBadge").innerText = "Searching...";
+
+      const lobbyRef = ref(db, `waiting_lobby/${activeGameObj.id}`);
+      const snap = await get(lobbyRef);
+      let matchedRoomId = null;
+      let opponentName = null;
+
+      if (snap.exists()) {
+        snap.forEach(child => {
+          const waiter = child.val();
+          if (!matchedRoomId && waiter.uid !== currentUserUid && Date.now() - waiter.ts < 20000) {
+            matchedRoomId = waiter.roomId;
+            opponentName = waiter.name;
+            remove(ref(db, `waiting_lobby/${activeGameObj.id}/${child.key}`));
+          }
+        });
+      }
+
+      if (matchedRoomId) {
+        update(ref(db, `game_rooms/${matchedRoomId}`), {
+          player2: playerName,
+          status: "matched"
+        });
+        enterGameRoom(matchedRoomId, opponentName);
+      } else {
+        const newRoomId = "GW_" + Math.floor(1000 + Math.random() * 9000);
+        activeLobbyWaitRef = push(lobbyRef);
+        await set(activeLobbyWaitRef, { uid: currentUserUid, name: playerName, roomId: newRoomId, ts: Date.now() });
+        onDisconnect(activeLobbyWaitRef).remove();
+
+        await set(ref(db, `game_rooms/${newRoomId}`), {
+          player1: playerName,
+          player2: "",
+          status: "waiting"
+        });
+        onDisconnect(ref(db, `game_rooms/${newRoomId}`)).remove();
+
+        activeRoomWatchRef = ref(db, `game_rooms/${newRoomId}`);
+        onValue(activeRoomWatchRef, (rSnap) => {
+          const rData = rSnap.val();
+          if (rData && rData.status === "matched" && rData.player2) {
+            clearTimeout(matchTimeout);
+            off(activeRoomWatchRef);
+            activeLobbyWaitRef = null;
+            enterGameRoom(newRoomId, rData.player2);
+          }
+        });
+
+        matchTimeout = setTimeout(() => {
+          if (activeLobbyWaitRef) {
+            remove(activeLobbyWaitRef);
+            activeLobbyWaitRef = null;
+          }
+          if (activeRoomWatchRef) off(activeRoomWatchRef);
+          const bots = ["Aarav_Bot", "Zoya_Pro", "Kabir_AI", "Mia_Gamer"];
+          const botName = bots[Math.floor(Math.random() * bots.length)];
+          enterGameRoom(newRoomId, botName);
+        }, 4000);
+      }
+    };
+
+    function enterGameRoom(roomId, opponentName) {
+      document.getElementById("matchmakingOverlay").classList.add("hidden");
+      document.getElementById("arenaContainer").classList.remove("hidden");
+      document.getElementById("opponentBadge").innerText = `${playerName} vs ${opponentName}`;
+      document.getElementById("matchStatusText").innerText = `Live • Room #${roomId}`;
+
+      currentRoomRef = ref(db, `game_rooms/${roomId}/chat`);
+      onValue(currentRoomRef, (snap) => {
+        const box = document.getElementById("roomChatMessages");
+        const msgs = [`<div class="text-center text-[11px] text-slate-400">Matched with <b>${escapeHTML(opponentName)}</b>!</div>`];
+        if (snap.exists()) {
+          snap.forEach(c => {
+            const m = c.val();
+            const isMe = m.uid === currentUserUid;
+            msgs.push(`<div class="${isMe ? 'bg-indigo-600 text-white ml-auto' : 'bg-slate-800 text-slate-200'} px-2.5 py-1.5 rounded-xl w-fit break-words">${isMe ? '' : `<b>${escapeHTML(m.user)}:</b> `}${cleanText(m.text)}</div>`);
+          });
+        }
+        box.innerHTML = msgs.join("");
+        box.scrollTop = box.scrollHeight;
+      });
+
+      loadPlayableGame(activeGameObj, opponentName);
+    }
+
+    window.sendRoomChat = function(e) {
+      e.preventDefault();
+      const inp = document.getElementById("roomChatInput");
+      const txt = inp.value.trim();
+      if (!txt || !currentRoomRef) return;
+      push(currentRoomRef, { uid: currentUserUid, user: playerName, text: txt });
+      inp.value = "";
+    };
+
+    window.closeGameModal = function() {
+      clearTimeout(matchTimeout);
+      if (activeLobbyWaitRef) {
+        remove(activeLobbyWaitRef);
+        activeLobbyWaitRef = null;
+      }
+      if (activeRoomWatchRef) off(activeRoomWatchRef);
+      if (currentRoomRef) off(currentRoomRef);
+      document.getElementById("gameModal").classList.add("hidden");
+    };
+
+    function loadPlayableGame(game, opponentName) {
+      const stage = document.getElementById("gameStage");
+
+      if (game.type === "custom") {
+        stage.innerHTML = `<iframe id="customPlayFrame" sandbox="allow-scripts" class="w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black"></iframe>`;
+        const f = document.getElementById("customPlayFrame");
+        if (game.url) f.src = game.url;
+        else f.srcdoc = game.code;
+        return;
+      }
+
+      if (game.id === "tictactoe") {
+        let board = Array(9).fill("");
+        let over = false;
+        let isBotThinking = false;
+        stage.innerHTML = `
+          <div class="text-center space-y-3 no-select">
+            <p id="tttStatus" class="text-sm font-bold text-sky-400">Your Turn (❌)</p>
+            <div id="tttGrid" class="grid grid-cols-3 gap-2.5 w-64 h-64 mx-auto"></div>
+            <button id="tttRestartBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-slate-300">Restart Board</button>
+          </div>
+        `;
+        document.getElementById("tttRestartBtn").onclick = () => loadPlayableGame(activeGameObj, opponentName);
+        const grid = document.getElementById("tttGrid");
+        function drawTTT() {
+          grid.innerHTML = board.map((cell, i) => `
+            <button onclick="playTTT(${i})" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-3xl font-extrabold flex items-center justify-center">${cell}</button>
+          `).join("");
+        }
+        window.playTTT = function(i) {
+          if (board[i] || over || isBotThinking) return;
+          board[i] = "❌";
+          drawTTT();
+          if (checkWin("❌")) { document.getElementById("tttStatus").innerText = "🎉 You Won!"; over = true; return; }
+          if (!board.includes("")) { document.getElementById("tttStatus").innerText = "🤝 Draw Match!"; over = true; return; }
+          isBotThinking = true;
+          document.getElementById("tttStatus").innerText = `${escapeHTML(opponentName)}'s Turn (⭕)...`;
+          setTimeout(() => {
+            const empty = board.map((v, idx) => v === "" ? idx : null).filter(v => v !== null);
+            if (empty.length) {
+              board[empty[Math.floor(Math.random() * empty.length)]] = "⭕";
+              drawTTT();
+              if (checkWin("⭕")) { document.getElementById("tttStatus").innerText = `${escapeHTML(opponentName)} Won!`; over = true; isBotThinking = false; return; }
+              document.getElementById("tttStatus").innerText = "Your Turn (❌)";
+            }
+            isBotThinking = false;
+          }, 450);
+        };
+        function checkWin(p) {
+          return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(w => w.every(idx => board[idx] === p));
+        }
+        drawTTT();
+      } else {
+        let score = 0;
+        stage.innerHTML = `
+          <div class="text-center space-y-3 w-full max-w-sm no-select">
+            <div class="flex justify-between text-xs font-bold bg-slate-900 px-4 py-2 rounded-xl">
+              <span class="text-emerald-400">You: <b id="tScore">0</b></span>
+              <span class="text-pink-400">${escapeHTML(opponentName)}: <b id="oppScore">0</b></span>
+            </div>
+            <div class="relative w-full h-64 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+              <button id="targetDot" onclick="hitTarget()" class="absolute w-11 h-11 rounded-full bg-emerald-500 shadow-lg font-bold text-slate-950 transition-all" style="top:40%;left:45%">🎯</button>
+            </div>
+          </div>
+        `;
+        window.hitTarget = function() {
+          score++;
+          document.getElementById("tScore").innerText = score;
+          document.getElementById("oppScore").innerText = Math.max(0, score - Math.floor(Math.random() * 2));
+          const dot = document.getElementById("targetDot");
+          dot.style.top = Math.floor(10 + Math.random() * 72) + "%";
+          dot.style.left = Math.floor(10 + Math.random() * 75) + "%";
+        };
+      }
+    }
+
+    renderGames();
+  </script>
+</body>
+</html>
