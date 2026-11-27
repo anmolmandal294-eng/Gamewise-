@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GameWise — Zero-Lag Multiplayer, Friends & Arcade</title>
+  <title>GameWise — Multi-Language Zero-Lag Multiplayer & Arcade</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 18l5 5 5-7 5 7 5-5-2 8H24l-2-8z' fill='%23fbbf24'/%3E%3Crect x='14' y='28' width='36' height='22' rx='11' fill='%230f172a'/%3E%3Cpath d='M23 35v8M19 39h8' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='37' r='2.3' fill='%23f472b6'/%3E%3Ccircle cx='45' cy='41' r='2.3' fill='%2334d399'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,6 +13,7 @@
       background-color: #090d16;
       color: #f8fafc;
       overscroll-behavior: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .no-select {
       user-select: none;
@@ -34,6 +35,60 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Functional Light Theme Overrides */
+    html.light-theme body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light-theme .glass {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    html.light-theme .bg-slate-950 { background-color: #f8fafc !important; }
+    html.light-theme .bg-slate-950\/95,
+    html.light-theme .bg-slate-950\/98 { background-color: rgba(248, 250, 252, 0.97) !important; }
+    html.light-theme .bg-slate-950\/70,
+    html.light-theme .bg-slate-950\/60 { background-color: rgba(241, 245, 249, 0.9) !important; }
+    html.light-theme .bg-slate-900,
+    html.light-theme .bg-slate-900\/90,
+    html.light-theme .bg-slate-900\/80,
+    html.light-theme .bg-slate-900\/60,
+    html.light-theme .bg-slate-900\/40 { background-color: #e2e8f0 !important; color: #0f172a !important; }
+    html.light-theme .bg-slate-800,
+    html.light-theme .bg-slate-800\/90 { background-color: #cbd5e1 !important; color: #0f172a !important; }
+    html.light-theme .hover\:bg-slate-700:hover,
+    html.light-theme .hover\:bg-slate-800:hover { background-color: #94a3b8 !important; }
+    html.light-theme .border-slate-800,
+    html.light-theme .border-slate-800\/80,
+    html.light-theme .border-slate-700,
+    html.light-theme .border-slate-700\/80 { border-color: rgba(15, 23, 42, 0.14) !important; }
+    html.light-theme .text-white { color: #0f172a !important; }
+    html.light-theme .text-slate-100,
+    html.light-theme .text-slate-200 { color: #1e293b !important; }
+    html.light-theme .text-slate-300 { color: #334155 !important; }
+    html.light-theme .text-slate-400 { color: #475569 !important; }
+    html.light-theme .text-sky-300 { color: #0369a1 !important; }
+    html.light-theme .text-amber-300,
+    html.light-theme .text-amber-400 { color: #b45309 !important; }
+    html.light-theme .text-emerald-300,
+    html.light-theme .text-emerald-400 { color: #047857 !important; }
+    html.light-theme .text-pink-400 { color: #be185d !important; }
+    html.light-theme input,
+    html.light-theme select,
+    html.light-theme textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light-theme #cornerMenuDropdown {
+      background-color: rgba(255, 255, 255, 0.98) !important;
+    }
+    html.light-theme #mobileBottomAdBar {
+      background-color: rgba(248, 250, 252, 0.96) !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-16 xl:pb-0">
@@ -63,39 +118,74 @@
   </div>
 
   <!-- Top Navbar with Corner Menu Bar beside Logo -->
-  <header class="sticky top-0 z-40 glass px-3 sm:px-4 py-3 flex items-center justify-between no-select">
+  <header class="sticky top-0 z-40 glass px-3 sm:px-4 py-3 flex items-center justify-between no-select gap-2">
     <div class="flex items-center gap-2 relative">
       <!-- Corner Menu Button beside Logo -->
-      <button onclick="toggleCornerMenu()" id="cornerMenuBtn" aria-label="Menu" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition active:scale-95">
+      <button onclick="toggleCornerMenu()" id="cornerMenuBtn" aria-label="Menu" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition active:scale-95 shrink-0">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
 
-      <!-- Corner Dropdown Menu -->
-      <div id="cornerMenuDropdown" class="hidden absolute left-0 top-12 w-56 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl p-1.5 z-50">
+      <!-- Corner Dropdown Menu with Navigation, Language Switcher, Dark/Light/System Theme & Admin Panel -->
+      <div id="cornerMenuDropdown" class="hidden absolute left-0 top-12 w-64 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
         <button onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>🎮</span> GameWise Arcade
+          <span>🎮</span> <span data-i18n="menuArcade">GameWise Arcade</span>
         </button>
         <button onclick="switchTab('friends'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>👥</span> Friends & Private Chat
+          <span>👥</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
         </button>
         <button onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>💬</span> Live Lounge
+          <span>💬</span> <span data-i18n="menuLounge">Live Lounge</span>
         </button>
         <button onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>🛠️</span> Developer Studio
+          <span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span>
         </button>
-        <div class="my-1 border-t border-slate-800"></div>
+
+        <div class="my-1.5 border-t border-slate-800"></div>
+
+        <!-- Language Option inside Menu -->
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <label for="menuLanguageSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+            🌐 <span data-i18n="lblLanguage">Language</span>
+          </label>
+          <select id="menuLanguageSelect" onchange="changeAppLanguage(this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none">
+            <option value="en">English (EN)</option>
+            <option value="hi">हिन्दी (HI)</option>
+            <option value="bn">বাংলা (BN)</option>
+            <option value="es">Español (ES)</option>
+          </select>
+        </div>
+
+        <!-- Dark / Light / System Theme Toggle inside Menu -->
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+            🎨 <span data-i18n="lblTheme">Theme Mode</span>
+          </span>
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" onclick="setThemeMode('dark')" id="theme-btn-dark" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition">
+              🌙 Dark
+            </button>
+            <button type="button" onclick="setThemeMode('light')" id="theme-btn-light" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+              ☀️ Light
+            </button>
+            <button type="button" onclick="setThemeMode('system')" id="theme-btn-system" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+              💻 Auto
+            </button>
+          </div>
+        </div>
+
+        <div class="my-1.5 border-t border-slate-800"></div>
+
         <button onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
-          <span class="flex items-center gap-2"><span>🛡️</span> Admin Panel</span>
+          <span class="flex items-center gap-2"><span>🛡️</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
           <span class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded">Owner</span>
         </button>
       </div>
 
       <!-- GameWise Logo -->
       <div class="flex items-center gap-2">
-        <svg class="w-9 h-9 shrink-0 shadow-lg shadow-indigo-500/30 rounded-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 shadow-lg shadow-indigo-500/30 rounded-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="gwGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#38bdf8"/>
@@ -111,18 +201,18 @@
           <circle cx="45" cy="41" r="2.3" fill="#34D399"/>
         </svg>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing Server...</p>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing...</p>
         </div>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 sm:gap-2">
       <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="onlineCountText">1</span> Online
+        <span id="onlineCountText">1</span> <span data-i18n="onlineLabel">Online</span>
       </span>
-      <button onclick="changePlayerName()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition truncate max-w-[115px] sm:max-w-none">
+      <button onclick="changePlayerName()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition truncate max-w-[110px] sm:max-w-none">
         👤 Player
       </button>
     </div>
@@ -132,17 +222,17 @@
   <nav class="px-4 pt-3 pb-2 max-w-4xl w-full mx-auto no-select">
     <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
       <button onclick="switchTab('arcade')" id="tab-arcade" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
-        🎮 Arcade
+        🎮 <span data-i18n="tabArcade">Arcade</span>
       </button>
       <button onclick="switchTab('friends')" id="tab-friends" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative">
-        👥 Friends
+        👥 <span data-i18n="tabFriends">Friends</span>
         <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
       <button onclick="switchTab('lounge')" id="tab-lounge" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition">
-        💬 Lounge
+        💬 <span data-i18n="tabLounge">Lounge</span>
       </button>
       <button onclick="switchTab('studio')" id="tab-studio" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition">
-        🛠️ Studio
+        🛠️ <span data-i18n="tabStudio">Studio</span>
       </button>
     </div>
   </nav>
@@ -154,23 +244,23 @@
     <section id="view-arcade" class="space-y-5 mt-2">
       <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/80 via-slate-900 to-sky-900/70 border border-indigo-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <span class="text-[11px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">Zero-Lag Auto-Optimized Engine</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold mt-1.5">Play Live With Anyone</h2>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1">Har game GPU-optimized aur 100% real-time multiplayer sync ke saath chalta hai.</p>
+          <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">Zero-Lag Global Sync Engine</span>
+          <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-1.5">Play Live With Anyone</h2>
+          <p data-i18n="heroSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Match with global players in real-time, send friend requests, and chat privately.</p>
         </div>
         <div class="flex flex-wrap gap-2 w-full sm:w-auto no-select">
           <button onclick="quickRandomGame()" class="flex-1 sm:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-500/25 transition">
-            ⚡ Random Match
+            ⚡ <span data-i18n="btnRandomMatch">Random Match</span>
           </button>
           <button onclick="openRoomCodeModal()" class="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
-            🔑 Room Code
+            🔑 <span data-i18n="btnRoomCode">Room Code</span>
           </button>
         </div>
       </div>
 
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
+          <h3 data-i18n="gamesSectionTitle" class="text-sm font-bold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
           <span id="gameCountLabel" class="text-xs text-slate-400">2 Games Live</span>
         </div>
         <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -180,49 +270,45 @@
     <!-- ==================== TAB 2: FRIENDS & 1-ON-1 PRIVATE CHAT ==================== -->
     <section id="view-friends" class="hidden space-y-5 mt-2">
       <div id="incomingRequestsBox" class="hidden glass rounded-2xl p-4 border border-pink-500/30">
-        <h3 class="text-sm font-extrabold text-pink-400 mb-2.5">🔔 Incoming Friend Requests</h3>
+        <h3 data-i18n="incomingReqTitle" class="text-sm font-extrabold text-pink-400 mb-2.5">🔔 Incoming Friend Requests</h3>
         <div id="incomingRequestsList" class="space-y-2"></div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="space-y-4">
           <div class="glass rounded-2xl p-4">
-            <h3 class="text-sm font-extrabold text-white mb-2">🤝 My Friends (<span id="friendsCount">0</span>)</h3>
-            <p class="text-[11px] text-slate-400 mb-3">Friend par tap karke private chat kholein.</p>
-            <div id="myFriendsList" class="space-y-2 max-h-52 overflow-y-auto">
-              <p class="text-xs text-slate-500">Abhi koi friend nahi hai. Online list ya match se request bhejein!</p>
-            </div>
+            <h3 class="text-sm font-extrabold text-white mb-2">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
+            <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap a friend to open private chat.</p>
+            <div id="myFriendsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
           </div>
 
           <div class="glass rounded-2xl p-4">
-            <h3 class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
-            <div id="onlinePlayersList" class="space-y-2 max-h-52 overflow-y-auto">
-              <p class="text-xs text-slate-500">Checking live players...</p>
-            </div>
+            <h3 data-i18n="liveOnlineTitle" class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
+            <div id="onlinePlayersList" class="space-y-2 max-h-52 overflow-y-auto"></div>
           </div>
         </div>
 
         <div class="md:col-span-2 glass rounded-2xl overflow-hidden flex flex-col h-[460px]">
           <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/80 flex items-center justify-between">
             <div>
-              <h3 id="privateChatHeader" class="text-sm font-extrabold text-white">🔒 Private Chat</h3>
-              <p id="privateChatSub" class="text-[11px] text-slate-400">Left side se kisi friend ko select karein</p>
+              <h3 id="privateChatHeader" data-i18n="privateChatTitle" class="text-sm font-extrabold text-white">🔒 Private Chat</h3>
+              <p id="privateChatSub" data-i18n="privateChatSub" class="text-[11px] text-slate-400">Select a friend from the left list</p>
             </div>
             <button id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg no-select">
-              🎮 Challenge
+              🎮 <span data-i18n="btnChallenge">Challenge</span>
             </button>
           </div>
 
           <div id="privateChatMessages" class="flex-1 p-4 overflow-y-auto space-y-2.5 text-xs">
             <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
               <span class="text-3xl mb-2">💬</span>
-              <p>Friend request accept hone ke baad aap yahan 100% private 1-on-1 chat kar sakte hain.</p>
+              <p data-i18n="privateChatEmpty">Once your friend request is accepted, you can chat 100% privately here.</p>
             </div>
           </div>
 
           <form onsubmit="sendPrivateMessage(event)" class="p-3 bg-slate-950/70 border-t border-slate-800 flex gap-2">
             <input id="privateChatInput" disabled type="text" maxlength="200" placeholder="Select a friend to start private chat..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-pink-500 disabled:opacity-50" />
-            <button id="privateChatSendBtn" disabled type="submit" class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl transition no-select">
+            <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl transition no-select">
               Send
             </button>
           </form>
@@ -235,10 +321,10 @@
       <div class="glass rounded-2xl p-4">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 class="text-sm font-bold text-white">✨ GameWise 24h Text Status</h3>
-            <p class="text-[11px] text-slate-400">Apna mood ya game challenge share karo (Live synced)</p>
+            <h3 data-i18n="statusTitle" class="text-sm font-bold text-white">✨ GameWise 24h Text Status</h3>
+            <p data-i18n="statusSub" class="text-[11px] text-slate-400">Share your mood or game challenge (Live synced)</p>
           </div>
-          <button onclick="openStatusModal()" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-1.5 rounded-lg transition no-select">
+          <button onclick="openStatusModal()" data-i18n="btnPostStatus" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-1.5 rounded-lg transition no-select">
             + Post Status
           </button>
         </div>
@@ -262,31 +348,24 @@
           <p class="text-center text-xs text-slate-500 mt-10">Loading live messages...</p>
         </div>
 
-        <div class="px-3 py-1.5 bg-slate-900/40 border-t border-slate-800/80 flex gap-2 overflow-x-auto no-scrollbar text-sm no-select">
-          <button onclick="sendQuickText('🔥')" class="hover:scale-125 transition">🔥</button>
-          <button onclick="sendQuickText('🎮')" class="hover:scale-125 transition">🎮</button>
-          <button onclick="sendQuickText('😂')" class="hover:scale-125 transition">😂</button>
-          <button onclick="sendQuickText('🏆')" class="hover:scale-125 transition">🏆</button>
-          <button onclick="sendQuickText('Aaja game khelte hain!')" class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 hover:text-white shrink-0">Aaja game khelte hain!</button>
-          <button onclick="sendQuickText('Friend request bhejo!')" class="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-300 hover:text-white shrink-0">Friend request bhejo!</button>
-        </div>
+        <div id="quickChipsBar" class="px-3 py-1.5 bg-slate-900/40 border-t border-slate-800/80 flex gap-2 overflow-x-auto no-scrollbar text-sm no-select"></div>
 
         <form onsubmit="sendLoungeMessage(event)" class="p-3 bg-slate-950/60 border-t border-slate-800 flex gap-2">
           <input id="loungeInput" type="text" maxlength="140" placeholder="Type message in GameWise Lounge..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
-          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition no-select">
+          <button type="submit" data-i18n="btnSend" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition no-select">
             Send
           </button>
         </form>
       </div>
     </section>
 
-    <!-- ==================== TAB 4: CLEAN DEVELOPER STUDIO (NO ADMIN CLUTTER) ==================== -->
+    <!-- ==================== TAB 4: CLEAN DEVELOPER STUDIO ==================== -->
     <section id="view-studio" class="hidden space-y-5 mt-2">
       <div class="glass rounded-2xl p-5">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
-            <p class="text-xs text-slate-400">Apna HTML5 game upload karein—GameWise engine ise automatically Zero-Lag & Multiplayer Sync ke liye optimize kar dega.</p>
+            <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
+            <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your HTML5 game—GameWise auto-optimizes it for Zero-Lag & Multiplayer Sync.</p>
           </div>
           <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold w-fit">
             ⚡ Auto-Sync SDK Enabled
@@ -296,13 +375,13 @@
         <form onsubmit="submitDeveloperGame(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           <div class="space-y-3">
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
+              <label data-i18n="lblGameTitle" class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
               <input id="devGameTitle" required maxlength="35" type="text" placeholder="e.g. Neon Space Shooter" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
             </div>
 
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">Category</label>
+                <label data-i18n="lblCategory" class="block text-xs font-bold text-slate-300 mb-1">Category</label>
                 <select id="devGameCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
                   <option value="Arcade">Arcade</option>
                   <option value="Board">Board</option>
@@ -311,18 +390,17 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-300 mb-1">Submission Type</label>
+                <label data-i18n="lblSubType" class="block text-xs font-bold text-slate-300 mb-1">Submission Type</label>
                 <select id="devSubmitType" onchange="toggleDevInputType()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-                  <option value="code">Single-File HTML Code (Auto-Synced)</option>
+                  <option value="code">Single-File HTML Code</option>
                   <option value="url">Hosted URL (GitHub/Itch)</option>
                 </select>
               </div>
             </div>
 
             <div id="devCodeBox">
-              <label class="block text-xs font-bold text-slate-300 mb-1">Paste HTML/JS Game Code (Auto-Optimized) *</label>
+              <label data-i18n="lblPasteCode" class="block text-xs font-bold text-slate-300 mb-1">Paste HTML/JS Game Code (Auto-Optimized) *</label>
               <textarea id="devGameCode" rows="5" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-sky-300 focus:outline-none"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
-              <p class="text-[10px] text-slate-400 mt-1">Tip: Game mein <code class="text-sky-300">GameWiseSync.setScore(score)</code> ya <code class="text-sky-300">GameWiseSync.sendMove(data)</code> likhne par live multiplayer sync apne aap chalta hai.</p>
             </div>
 
             <div id="devUrlBox" class="hidden">
@@ -332,19 +410,19 @@
 
             <div class="flex gap-2 pt-1 no-select">
               <button type="button" onclick="previewDevGame()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs py-2.5 rounded-xl border border-slate-700 transition">
-                👁️ Sandbox Preview
+                👁️ <span data-i18n="btnPreview">Sandbox Preview</span>
               </button>
               <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition">
-                🚀 Upload & Auto-Optimize
+                🚀 <span data-i18n="btnUploadGame">Upload & Optimize</span>
               </button>
             </div>
           </div>
 
           <div class="flex flex-col">
-            <span class="text-xs font-bold text-slate-300 mb-1">Auto-Optimized GPU Sandbox Preview</span>
+            <span data-i18n="sandboxLabel" class="text-xs font-bold text-slate-300 mb-1">Auto-Optimized GPU Sandbox Preview</span>
             <div class="flex-1 min-h-[240px] rounded-xl bg-slate-950 border border-slate-800 overflow-hidden relative">
               <iframe id="devPreviewFrame" sandbox="allow-scripts" class="w-full h-full border-0 gpu-layer"></iframe>
-              <div id="previewPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 pointer-events-none">
+              <div id="previewPlaceholder" data-i18n="sandboxPlaceholder" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 pointer-events-none">
                 Click "Sandbox Preview" to test optimized game
               </div>
             </div>
@@ -356,7 +434,6 @@
 
   <!-- ==================== DEDICATED FULL-SCREEN ADMIN PANEL WINDOW ==================== -->
   <div id="adminFullScreenWindow" class="hidden fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
-    <!-- Admin Header -->
     <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select">
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">🛡️</span>
@@ -370,9 +447,7 @@
       </button>
     </div>
 
-    <!-- Admin Body -->
     <div class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
-      <!-- Live Platform Metrics -->
       <div class="grid grid-cols-3 gap-3">
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Online Now</p>
@@ -388,7 +463,6 @@
         </div>
       </div>
 
-      <!-- Edge-Ad Manager -->
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
         <div>
           <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Edge-Ad Manager (Adsterra / AdSense)</h3>
@@ -409,22 +483,20 @@
         </button>
       </div>
 
-      <!-- Pending Developer Game Approvals -->
       <div class="glass rounded-2xl p-5">
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Har approved game automatic Zero-Lag + Multiplayer Sync wrapper ke saath live hoga.</p>
+            <p class="text-[11px] text-slate-400">Approved games run automatically with Zero-Lag + Multiplayer Sync wrapper.</p>
           </div>
           <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">0 Pending</span>
         </div>
         <div id="approvalQueueList" class="space-y-2.5"></div>
       </div>
 
-      <!-- Published Community Games Control -->
       <div class="glass rounded-2xl p-5">
         <h3 class="text-sm font-bold text-white mb-1">🎮 Published Community Games</h3>
-        <p class="text-[11px] text-slate-400 mb-3">Live Arcade se kisi bhi community game ko hataane ke liye Remove dabayein.</p>
+        <p class="text-[11px] text-slate-400 mb-3">Remove any community game from live Arcade.</p>
         <div id="adminPublishedGamesList" class="space-y-2"></div>
       </div>
     </div>
@@ -435,7 +507,7 @@
     <div class="px-3 sm:px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select gap-2">
       <div class="flex items-center gap-2">
         <button onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
-          ← Exit
+          ← <span data-i18n="btnExit">Exit</span>
         </button>
         <div>
           <h3 id="activeGameTitle" class="text-xs sm:text-sm font-extrabold text-white">Game Title</h3>
@@ -445,7 +517,7 @@
 
       <div class="flex items-center gap-1.5">
         <button id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full transition shadow">
-          ➕ Add Friend
+          ➕ <span data-i18n="btnAddFriend">Add Friend</span>
         </button>
         <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[160px] sm:max-w-xs">
           Searching...
@@ -453,30 +525,28 @@
       </div>
     </div>
 
-    <!-- Matchmaking Waiting Screen -->
     <div id="matchmakingOverlay" class="flex-1 flex flex-col items-center justify-center p-6 text-center no-select">
       <div class="w-16 h-16 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-4"></div>
-      <h3 class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
+      <h3 data-i18n="searchingTitle" class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
       <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time (15s)...</p>
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
       <button onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl border border-slate-700">
-        🤖 Play Instantly vs AI Bot
+        🤖 <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
       </button>
     </div>
 
-    <!-- Live Synced Game Stage + In-Match Chat -->
     <div id="arenaContainer" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden">
       <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 overflow-y-auto gpu-layer"></div>
 
       <div class="h-44 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col">
         <div class="px-3 py-2 border-b border-slate-800 text-xs font-bold text-slate-300 flex justify-between no-select">
-          <span>💬 Live Match Chat</span>
-          <span class="text-emerald-400">● Zero-Lag Sync</span>
+          <span>💬 <span data-i18n="liveMatchChat">Live Match Chat</span></span>
+          <span class="text-emerald-400">● Synced</span>
         </div>
         <div id="roomChatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs"></div>
         <form onsubmit="sendRoomChat(event)" class="p-2 border-t border-slate-800 flex gap-1.5">
-          <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi to opponent..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
-          <button type="submit" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
+          <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
+          <button type="submit" data-i18n="btnSend" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
         </form>
       </div>
     </div>
@@ -486,20 +556,20 @@
   <div id="roomCodeModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-base font-extrabold text-white">🔑 Private Room Match</h3>
+        <h3 data-i18n="privateRoomTitle" class="text-base font-extrabold text-white">🔑 Private Room Match</h3>
         <button onclick="document.getElementById('roomCodeModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">×</button>
       </div>
       <div class="space-y-2">
-        <label class="text-xs font-bold text-slate-300">Select Game:</label>
+        <label data-i18n="selectGameLabel" class="text-xs font-bold text-slate-300">Select Game:</label>
         <select id="roomGameSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="createPrivateRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl">
-          ➕ Create Room
+          ➕ <span data-i18n="btnCreateRoom">Create Room</span>
         </button>
         <div class="flex gap-1">
           <input id="joinCodeInput" type="text" maxlength="4" placeholder="1234" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-center font-bold text-amber-300 uppercase" />
-          <button onclick="joinPrivateRoom()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl">
+          <button onclick="joinPrivateRoom()" data-i18n="btnJoin" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl">
             Join
           </button>
         </div>
@@ -510,11 +580,11 @@
   <!-- ==================== POST STATUS MODAL ==================== -->
   <div id="statusModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3">
-      <h3 class="text-base font-extrabold">Post 24h Text Status</h3>
-      <textarea id="statusInput" rows="3" maxlength="100" placeholder="e.g. Koi Tic-Tac-Toe mein hara sakta hai? Aa jao! 🔥" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
+      <h3 data-i18n="postStatusModalTitle" class="text-base font-extrabold">Post 24h Text Status</h3>
+      <textarea id="statusInput" rows="3" maxlength="100" placeholder="Challenge players..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
       <div class="flex justify-end gap-2 no-select">
-        <button onclick="closeStatusModal()" class="text-xs font-bold text-slate-400 px-3 py-2">Cancel</button>
-        <button onclick="addNewStatus()" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Post Live</button>
+        <button onclick="closeStatusModal()" data-i18n="btnCancel" class="text-xs font-bold text-slate-400 px-3 py-2">Cancel</button>
+        <button onclick="addNewStatus()" data-i18n="btnPostLive" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Post Live</button>
       </div>
     </div>
   </div>
@@ -543,6 +613,340 @@
 
     const OWNER_PIN = "arvind6200";
 
+    // ==================== DARK / LIGHT / SYSTEM THEME ENGINE ====================
+    const systemDarkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+    let currentThemeMode = localStorage.getItem("gw_theme_mode") || "dark";
+
+    function applyThemeMode(mode) {
+      const rootEl = document.documentElement;
+      const effectiveDark = mode === "dark" || (mode === "system" && systemDarkMedia.matches);
+      if (effectiveDark) {
+        rootEl.classList.remove("light-theme");
+      } else {
+        rootEl.classList.add("light-theme");
+      }
+
+      ["dark", "light", "system"].forEach(m => {
+        const btn = document.getElementById(`theme-btn-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+          btn.className = "py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition";
+        } else {
+          btn.className = "py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition";
+        }
+      });
+    }
+
+    window.setThemeMode = function(mode) {
+      currentThemeMode = ["dark", "light", "system"].includes(mode) ? mode : "dark";
+      localStorage.setItem("gw_theme_mode", currentThemeMode);
+      applyThemeMode(currentThemeMode);
+    };
+
+    systemDarkMedia.addEventListener("change", () => {
+      if (currentThemeMode === "system") {
+        applyThemeMode("system");
+      }
+    });
+
+    // ==================== MULTI-LANGUAGE DICTIONARY (EN, HINDI, BENGALI, SPANISH) ====================
+    const translations = {
+      en: {
+        menuArcade: "GameWise Arcade",
+        menuFriends: "Friends & Private Chat",
+        menuLounge: "Live Lounge",
+        menuStudio: "Developer Studio",
+        menuAdmin: "Admin Panel",
+        lblLanguage: "Language",
+        lblTheme: "Theme Mode",
+        onlineLabel: "Online",
+        tabArcade: "Arcade",
+        tabFriends: "Friends",
+        tabLounge: "Lounge",
+        tabStudio: "Studio",
+        heroBadge: "Zero-Lag Global Sync Engine",
+        heroTitle: "Play Live With Anyone",
+        heroSubtitle: "Match with global players in real-time, send friend requests, and chat privately.",
+        btnRandomMatch: "Random Match",
+        btnRoomCode: "Room Code",
+        gamesSectionTitle: "🔥 Zero-Lag Multiplayer Games",
+        btnPlayLive: "🎮 Play Live 1v1",
+        incomingReqTitle: "🔔 Incoming Friend Requests",
+        myFriendsTitle: "My Friends",
+        myFriendsSub: "Tap a friend to open private chat.",
+        noFriendsMsg: "No friends yet. Send requests from Online list or matches!",
+        liveOnlineTitle: "🟢 Live Online Players",
+        onlyYouOnline: "Only you are online right now. Share link to invite friends!",
+        privateChatTitle: "🔒 Private Chat",
+        privateChatSub: "Select a friend from the left list",
+        privateChatEmpty: "Once your friend request is accepted, you can chat 100% privately here.",
+        btnChallenge: "Challenge",
+        btnSend: "Send",
+        statusTitle: "✨ GameWise 24h Text Status",
+        statusSub: "Share your mood or game challenge (Live synced)",
+        btnPostStatus: "+ Post Status",
+        btnChallengeNow: "⚔️ Challenge Now",
+        studioTitle: "🛠️ GameWise Developer Studio",
+        studioSub: "Upload your HTML5 game—GameWise auto-optimizes it for Zero-Lag & Multiplayer Sync.",
+        lblGameTitle: "Game Title *",
+        lblCategory: "Category",
+        lblSubType: "Submission Type",
+        lblPasteCode: "Paste HTML/JS Game Code (Auto-Optimized) *",
+        btnPreview: "Sandbox Preview",
+        btnUploadGame: "Upload & Optimize",
+        sandboxLabel: "Auto-Optimized GPU Sandbox Preview",
+        sandboxPlaceholder: "Click "Sandbox Preview" to test optimized game",
+        btnExit: "Exit",
+        btnAddFriend: "Add Friend",
+        searchingTitle: "Connecting Zero-Lag Match...",
+        btnPlayBot: "Play Instantly vs AI Bot",
+        liveMatchChat: "Live Match Chat",
+        privateRoomTitle: "🔑 Private Room Match",
+        selectGameLabel: "Select Game:",
+        btnCreateRoom: "Create Room",
+        btnJoin: "Join",
+        postStatusModalTitle: "Post 24h Text Status",
+        btnCancel: "Cancel",
+        btnPostLive: "Post Live",
+        quickChips: ["Let's play a game!", "Send friend request!", "Good game!"],
+        yourTurn: "🟢 Your Turn",
+        oppTurn: "Turn...",
+        youWon: "🎉 You Won the Match!",
+        matchDraw: "🤝 Match Draw!",
+        rematch: "🔄 Rematch"
+      },
+      hi: {
+        menuArcade: "गेमवाइज़ आर्केड",
+        menuFriends: "फ्रेंड्स और प्राइवेट चैट",
+        menuLounge: "लाइव लाउंज",
+        menuStudio: "डेवलपर स्टूडियो",
+        menuAdmin: "एडमिन पैनल",
+        lblLanguage: "भाषा",
+        lblTheme: "थीम मोड",
+        onlineLabel: "ऑनलाइन",
+        tabArcade: "आर्केड",
+        tabFriends: "फ्रेंड्स",
+        tabLounge: "लाउंज",
+        tabStudio: "स्टूडियो",
+        heroBadge: "ज़ीरो-लैग ग्लोबल सिंक इंजन",
+        heroTitle: "किसी के भी साथ लाइव खेलें",
+        heroSubtitle: "रियल-टाइम में नए प्लेयर्स से जुड़ें, फ्रेंड रिक्वेस्ट भेजें और प्राइवेट चैट करें।",
+        btnRandomMatch: "रैंडम मैच",
+        btnRoomCode: "रूम कोड",
+        gamesSectionTitle: "🔥 ज़ीरो-लैग मल्टीप्लेयर गेम्स",
+        btnPlayLive: "🎮 लाइव 1v1 खेलें",
+        incomingReqTitle: "🔔 नई फ्रेंड रिक्वेस्ट",
+        myFriendsTitle: "मेरे फ्रेंड्स",
+        myFriendsSub: "प्राइवेट चैट खोलने के लिए फ्रेंड पर टैप करें।",
+        noFriendsMsg: "अभी कोई फ्रेंड नहीं है। ऑनलाइन लिस्ट या मैच से रिक्वेस्ट भेजें!",
+        liveOnlineTitle: "🟢 लाइव ऑनलाइन प्लेयर्स",
+        onlyYouOnline: "अभी केवल आप ऑनलाइन हैं। लिंक शेयर करके दोस्तों को बुलाएं!",
+        privateChatTitle: "🔒 प्राइवेट चैट",
+        privateChatSub: "बाईं तरफ से किसी फ्रेंड को चुनें",
+        privateChatEmpty: "फ्रेंड रिक्वेस्ट स्वीकार होते ही आप यहाँ 100% प्राइवेट चैट कर सकेंगे।",
+        btnChallenge: "चैलेंज दें",
+        btnSend: "भेजें",
+        statusTitle: "✨ 24 घंटे का टेक्स्ट स्टेटस",
+        statusSub: "अपना मूड या गेम चैलेंज शेयर करें (लाइव सिंक)",
+        btnPostStatus: "+ स्टेटस डालें",
+        btnChallengeNow: "⚔️ अभी चैलेंज करें",
+        studioTitle: "🛠️ गेमवाइज़ डेवलपर स्टूडियो",
+        studioSub: "अपना HTML5 गेम अपलोड करें—यह अपने आप ज़ीरो-लैग और मल्टीप्लेयर सिंक हो जाएगा।",
+        lblGameTitle: "गेम का नाम *",
+        lblCategory: "कैटेगरी",
+        lblSubType: "अपलोड का तरीका",
+        lblPasteCode: "HTML/JS गेम कोड पेस्ट करें *",
+        btnPreview: "प्रीव्यू देखें",
+        btnUploadGame: "अपलोड करें",
+        sandboxLabel: "ऑटो-ऑप्टिमाइज़्ड सैंडबॉक्स प्रीव्यू",
+        sandboxPlaceholder: "गेम टेस्ट करने के लिए प्रीव्यू दबाएं",
+        btnExit: "बाहर निकलें",
+        btnAddFriend: "फ्रेंड बनाएं",
+        searchingTitle: "ज़ीरो-लैग मैच जुड़ रहा है...",
+        btnPlayBot: "अभी AI बॉट के साथ खेलें",
+        liveMatchChat: "लाइव मैच चैट",
+        privateRoomTitle: "🔑 प्राइवेट रूम मैच",
+        selectGameLabel: "गेम चुनें:",
+        btnCreateRoom: "रूम बनाएं",
+        btnJoin: "जुड़ें",
+        postStatusModalTitle: "नया स्टेटस लिखें",
+        btnCancel: "रद्द करें",
+        btnPostLive: "लाइव पोस्ट करें",
+        quickChips: ["आजा गेम खेलते हैं!", "फ्रेंड रिक्वेस्ट भेजो!", "बढ़िया खेले!"],
+        yourTurn: "🟢 आपकी बारी",
+        oppTurn: "की बारी...",
+        youWon: "🎉 आप मैच जीत गए!",
+        matchDraw: "🤝 मैच ड्रॉ रहा!",
+        rematch: "🔄 दोबारा खेलें"
+      },
+      bn: {
+        menuArcade: "গেমওয়াইজ আর্কেড",
+        menuFriends: "বন্ধু এবং প্রাইভেট চ্যাট",
+        menuLounge: "লাইভ লাউঞ্জ",
+        menuStudio: "ডেভেলপার স্টুডিও",
+        menuAdmin: "অ্যাডমিন প্যানেল",
+        lblLanguage: "ভাষা",
+        lblTheme: "থিম মোড",
+        onlineLabel: "অনলাইন",
+        tabArcade: "আর্কেড",
+        tabFriends: "বন্ধুরা",
+        tabLounge: "লাউঞ্জ",
+        tabStudio: "স্টুডিও",
+        heroBadge: "জিরো-ল্যাগ গ্লোবাল সিঙ্ক ইঞ্জিন",
+        heroTitle: "যেকোনো কারো সাথে লাইভ খেলুন",
+        heroSubtitle: "রিয়েল-টাইমে খেলোয়াড়দের সাথে যুক্ত হন, ফ্রেন্ড রিকোয়েস্ট পাঠান এবং প্রাইভেট চ্যাট করুন।",
+        btnRandomMatch: "র‍্যান্ডম ম্যাচ",
+        btnRoomCode: "রুম কোড",
+        gamesSectionTitle: "🔥 জিরো-ল্যাগ মাল্টিপ্লেয়ার গেমস",
+        btnPlayLive: "🎮 লাইভ 1v1 খেলুন",
+        incomingReqTitle: "🔔 নতুন ফ্রেন্ড রিকোয়েস্ট",
+        myFriendsTitle: "আমার বন্ধুরা",
+        myFriendsSub: "প্রাইভেট চ্যাট খুলতে বন্ধুর নামে ট্যাপ করুন।",
+        noFriendsMsg: "এখনও কোনো বন্ধু নেই। অনলাইন তালিকা থেকে রিকোয়েস্ট পাঠান!",
+        liveOnlineTitle: "🟢 লাইভ অনলাইন প্লেয়ার",
+        onlyYouOnline: "এখন শুধুমাত্র আপনি অনলাইনে আছেন। বন্ধুদের আমন্ত্রণ জানান!",
+        privateChatTitle: "🔒 প্রাইভেট চ্যাট",
+        privateChatSub: "বাম দিক থেকে একজন বন্ধু নির্বাচন করুন",
+        privateChatEmpty: "ফ্রেন্ড রিকোয়েস্ট গৃহীত হলে আপনি এখানে ১০০% প্রাইভেট চ্যাট করতে পারবেন।",
+        btnChallenge: "চ্যালেঞ্জ",
+        btnSend: "পাঠান",
+        statusTitle: "✨ ২৪ ঘণ্টার টেক্সট স্ট্যাটাস",
+        statusSub: "আপনার গেম চ্যালেঞ্জ শেয়ার করুন",
+        btnPostStatus: "+ স্ট্যাটাস দিন",
+        btnChallengeNow: "⚔️ চ্যালেঞ্জ করুন",
+        studioTitle: "🛠️ ডেভেলপার স্টুডিও",
+        studioSub: "আপনার HTML5 গেম আপলোড করুন—অটোমেটিক জিরো-ল্যাগ সিঙ্ক হবে।",
+        lblGameTitle: "গেমের নাম *",
+        lblCategory: "ক্যাটাগরি",
+        lblSubType: "আপলোডের ধরন",
+        lblPasteCode: "HTML/JS কোড পেস্ট করুন *",
+        btnPreview: "প্রিভিউ দেখুন",
+        btnUploadGame: "আপলোড করুন",
+        sandboxLabel: "অপ্টিমাইজড স্যান্ডবক্স প্রিভিউ",
+        sandboxPlaceholder: "গেম টেস্ট করতে প্রিভিউ ক্লিক করুন",
+        btnExit: "বের হন",
+        btnAddFriend: "বন্ধু করুন",
+        searchingTitle: "লাইভ ম্যাচ খোঁজা হচ্ছে...",
+        btnPlayBot: "AI বটের সাথে খেলুন",
+        liveMatchChat: "লাইভ ম্যাচ চ্যাট",
+        privateRoomTitle: "🔑 প্রাইভেট রুম ম্যাচ",
+        selectGameLabel: "গেম নির্বাচন করুন:",
+        btnCreateRoom: "রুম তৈরি করুন",
+        btnJoin: "যোগ দিন",
+        postStatusModalTitle: "নতুন স্ট্যাটাস লিখুন",
+        btnCancel: "বাতিল",
+        btnPostLive: "পোস্ট করুন",
+        quickChips: ["এসো গেম খেলি!", "ফ্রেন্ড রিকোয়েস্ট পাঠাও!", "দারুণ খেলেছ!"],
+        yourTurn: "🟢 আপনার চাল",
+        oppTurn: "এর চাল...",
+        youWon: "🎉 আপনি জিতেছেন!",
+        matchDraw: "🤝 ম্যাচ ড্র!",
+        rematch: "🔄 আবার খেলুন"
+      },
+      es: {
+        menuArcade: "Arcade GameWise",
+        menuFriends: "Amigos y Chat Privado",
+        menuLounge: "Sala en Vivo",
+        menuStudio: "Estudio Dev",
+        menuAdmin: "Panel Admin",
+        lblLanguage: "Idioma",
+        lblTheme: "Modo de Tema",
+        onlineLabel: "En línea",
+        tabArcade: "Arcade",
+        tabFriends: "Amigos",
+        tabLounge: "Sala",
+        tabStudio: "Estudio",
+        heroBadge: "Motor Global Sin Lag",
+        heroTitle: "Juega en Vivo con Todos",
+        heroSubtitle: "Conecta en tiempo real, envía solicitudes de amistad y chatea en privado.",
+        btnRandomMatch: "Partida Rápida",
+        btnRoomCode: "Código de Sala",
+        gamesSectionTitle: "🔥 Juegos Multijugador Sin Lag",
+        btnPlayLive: "🎮 Jugar 1v1 en Vivo",
+        incomingReqTitle: "🔔 Solicitudes de Amistad",
+        myFriendsTitle: "Mis Amigos",
+        myFriendsSub: "Toca un amigo para abrir el chat privado.",
+        noFriendsMsg: "Aún no tienes amigos. ¡Envía solicitudes desde la lista en línea!",
+        liveOnlineTitle: "🟢 Jugadores en Línea",
+        onlyYouOnline: "Solo tú estás en línea ahora. ¡Comparte el enlace!",
+        privateChatTitle: "🔒 Chat Privado",
+        privateChatSub: "Selecciona un amigo a la izquierda",
+        privateChatEmpty: "Cuando acepten tu solicitud, podrán chatear 100% en privado aquí.",
+        btnChallenge: "Retar",
+        btnSend: "Enviar",
+        statusTitle: "✨ Estados de 24h",
+        statusSub: "Comparte tu reto de juego en vivo",
+        btnPostStatus: "+ Publicar Estado",
+        btnChallengeNow: "⚔️ Retar Ahora",
+        studioTitle: "🛠️ Estudio de Desarrolladores",
+        studioSub: "Sube tu juego HTML5—GameWise lo optimiza automáticamente sin lag.",
+        lblGameTitle: "Título del Juego *",
+        lblCategory: "Categoría",
+        lblSubType: "Tipo de Envío",
+        lblPasteCode: "Pega el Código HTML/JS *",
+        btnPreview: "Vista Previa",
+        btnUploadGame: "Subir y Optimizar",
+        sandboxLabel: "Vista Previa Optimizada",
+        sandboxPlaceholder: "Haz clic en Vista Previa para probar",
+        btnExit: "Salir",
+        btnAddFriend: "Agregar Amigo",
+        searchingTitle: "Buscando Partida Sin Lag...",
+        btnPlayBot: "Jugar contra Bot IA",
+        liveMatchChat: "Chat de Partida",
+        privateRoomTitle: "🔑 Sala Privada",
+        selectGameLabel: "Elige Juego:",
+        btnCreateRoom: "Crear Sala",
+        btnJoin: "Unirse",
+        postStatusModalTitle: "Publicar Estado 24h",
+        btnCancel: "Cancelar",
+        btnPostLive: "Publicar",
+        quickChips: ["¡Juguemos una partida!", "¡Envía solicitud!", "¡Buen juego!"],
+        yourTurn: "🟢 Tu Turno",
+        oppTurn: "Turno...",
+        youWon: "🎉 ¡Ganaste la Partida!",
+        matchDraw: "🤝 ¡Empate!",
+        rematch: "🔄 Revancha"
+      }
+    };
+
+    let currentLang = localStorage.getItem("gw_lang") || "en";
+    document.getElementById("menuLanguageSelect").value = currentLang;
+
+    function t(key) {
+      return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key;
+    }
+
+    window.changeAppLanguage = function(lang) {
+      currentLang = translations[lang] ? lang : "en";
+      localStorage.setItem("gw_lang", currentLang);
+      document.getElementById("menuLanguageSelect").value = currentLang;
+      applyTranslations();
+      renderGames();
+      renderMyFriends();
+      renderOnlinePlayers(latestOnlineList);
+      renderStatuses(latestStatusList);
+    };
+
+    function applyTranslations() {
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (key && translations[currentLang][key]) {
+          el.innerText = translations[currentLang][key];
+        }
+      });
+      const chipsBar = document.getElementById("quickChipsBar");
+      if (chipsBar) {
+        const chips = t("quickChips");
+        chipsBar.innerHTML = `
+          <button onclick="sendQuickText('🔥')" class="hover:scale-125 transition">🔥</button>
+          <button onclick="sendQuickText('🎮')" class="hover:scale-125 transition">🎮</button>
+          <button onclick="sendQuickText('😂')" class="hover:scale-125 transition">😂</button>
+          <button onclick="sendQuickText('🏆')" class="hover:scale-125 transition">🏆</button>
+          ${chips.map(c => `<button onclick="sendQuickText('${escapeHTML(c)}')" class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300 hover:text-white shrink-0">${escapeHTML(c)}</button>`).join("")}
+        `;
+      }
+    }
+
     let currentUserUid = null;
     let playerName = localStorage.getItem("gw_player_name") || "Player_" + Math.floor(100 + Math.random() * 899);
     let currentChatRoom = "hindi";
@@ -568,6 +972,8 @@
     let activePrivateChatRef = null;
     let isAdminUnlocked = false;
     let communityGamesList = [];
+    let latestOnlineList = [];
+    let latestStatusList = [];
 
     document.getElementById("playerTag").innerText = `👤 ${playerName}`;
 
@@ -589,7 +995,7 @@
       return escapeHTML(clean);
     }
 
-    // ==================== AUTO-OPTIMIZER & ZERO-LAG SYNC INJECTOR FOR DEVELOPER GAMES ====================
+    // ==================== AUTO-OPTIMIZER & ZERO-LAG SYNC INJECTOR ====================
     function buildOptimizedGameSrcdoc(rawHtml) {
       const optimizerHeader = `
         <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
@@ -605,6 +1011,7 @@
             window.GameWiseSync = {
               role: "${myRole}",
               playerName: ${JSON.stringify(playerName)},
+              language: "${currentLang}",
               setScore: function(val) {
                 window.parent.postMessage({ gwType: "GW_SCORE", score: Number(val) || 0 }, "*");
               },
@@ -635,7 +1042,6 @@
       return "<!DOCTYPE html><html><head>" + optimizerHeader + "</head><body>" + rawHtml + "</body></html>";
     }
 
-    // Listen to postMessage from custom developer game iframe & relay instantly via Firebase
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
       if (event.data.gwType === "GW_SCORE") {
@@ -705,11 +1111,11 @@
       if (user) {
         currentUserUid = user.uid;
         const statusEl = document.getElementById("dbConnectionStatus");
-        statusEl.innerText = "● Zero-Lag Connected";
+        statusEl.innerText = "● Live Synced";
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
         const userPresenceRef = ref(db, `presence/${user.uid}`);
-        set(userPresenceRef, { uid: user.uid, name: playerName, online: true, ts: Date.now() });
+        set(userPresenceRef, { uid: user.uid, name: playerName, lang: currentLang, online: true, ts: Date.now() });
         onDisconnect(userPresenceRef).remove();
 
         initRealtimeListeners();
@@ -722,9 +1128,10 @@
         if (snap.exists()) {
           snap.forEach(child => {
             const p = child.val();
-            list.push({ uid: child.key, name: p.name || "Player" });
+            list.push({ uid: child.key, name: p.name || "Player", lang: p.lang || "en" });
           });
         }
+        latestOnlineList = list;
         const count = list.length || 1;
         document.getElementById("onlineCountText").innerText = count;
         document.getElementById("adminStatOnline").innerText = count;
@@ -780,6 +1187,7 @@
             if (now - val.ts < 86400000) items.unshift(val);
           });
         }
+        latestStatusList = items;
         renderStatuses(items);
       });
 
@@ -866,7 +1274,7 @@
     function renderAdminPublishedGames() {
       const box = document.getElementById("adminPublishedGamesList");
       if (!communityGamesList.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">Abhi koi community game published nahi hai.</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500">No community games published yet.</p>`;
         return;
       }
       box.innerHTML = communityGamesList.map(g => `
@@ -914,7 +1322,7 @@
     };
 
     window.changePlayerName = function() {
-      const name = prompt("Apna Player Name enter karein (max 12 chars):", playerName);
+      const name = prompt("Enter Player Name (max 12 chars):", playerName);
       if (name && name.trim()) {
         playerName = name.trim().slice(0, 12);
         localStorage.setItem("gw_player_name", playerName);
@@ -929,7 +1337,7 @@
     window.sendFriendRequest = async function(targetUid, targetName) {
       if (!currentUserUid || !targetUid || targetUid === currentUserUid) return;
       if (myFriendsMap[targetUid]) {
-        alert(`${targetName} pehle se aapki friend list mein hain!`);
+        alert(`${targetName} is already in your friends list!`);
         return;
       }
       await set(ref(db, `friend_requests/${targetUid}/${currentUserUid}`), {
@@ -943,7 +1351,7 @@
       if (!currentOpponentUid || isBotMatch) return;
       sendFriendRequest(currentOpponentUid, currentOpponentName);
       const btn = document.getElementById("roomAddFriendBtn");
-      btn.innerText = "✓ Request Sent";
+      btn.innerText = "✓ Sent";
       btn.disabled = true;
     };
 
@@ -985,7 +1393,7 @@
       box.classList.remove("hidden");
       list.innerHTML = reqs.map(r => `
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-white">👤 ${escapeHTML(r.fromName)} wants to be friends</span>
+          <span class="text-xs font-bold text-white">👤 ${escapeHTML(r.fromName)}</span>
           <div class="flex gap-1.5 no-select">
             <button onclick="acceptFriendRequest('${escapeHTML(r.fromUid)}', '${escapeHTML(r.fromName)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-lg">Accept</button>
             <button onclick="rejectFriendRequest('${escapeHTML(r.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-lg">Ignore</button>
@@ -999,7 +1407,7 @@
       const friends = Object.values(myFriendsMap);
       document.getElementById("friendsCount").innerText = friends.length;
       if (!friends.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">Abhi koi friend nahi hai. Online players ko request bhejein!</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("noFriendsMsg"))}</p>`;
         return;
       }
       box.innerHTML = friends.map(f => `
@@ -1014,16 +1422,20 @@
       const box = document.getElementById("onlinePlayersList");
       const others = players.filter(p => p.uid !== currentUserUid);
       if (!others.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">Abhi sirf aap online hain. Link share karke doston ko bulayein!</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("onlyYouOnline"))}</p>`;
         return;
       }
       box.innerHTML = others.map(p => {
         const isFriend = Boolean(myFriendsMap[p.uid]);
+        const langBadge = (p.lang || "en").toUpperCase();
         return `
           <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-200 truncate">🟢 ${escapeHTML(p.name)}</span>
+            <div class="truncate">
+              <span class="text-xs font-semibold text-slate-200">🟢 ${escapeHTML(p.name)}</span>
+              <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded ml-1">${escapeHTML(langBadge)}</span>
+            </div>
             ${isFriend
-              ? `<span class="text-[10px] text-emerald-400 font-bold">Friend ✓</span>`
+              ? `<span class="text-[10px] text-emerald-400 font-bold shrink-0">✓</span>`
               : `<button onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name)}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg shrink-0">+ Add</button>`
             }
           </div>
@@ -1034,7 +1446,7 @@
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       renderMyFriends();
-      document.getElementById("privateChatHeader").innerText = `🔒 Chat with ${friendName}`;
+      document.getElementById("privateChatHeader").innerText = `🔒 ${friendName}`;
       document.getElementById("privateChatSub").innerText = "● Real-time Private Messages";
       document.getElementById("privateChatInput").disabled = false;
       document.getElementById("privateChatInput").placeholder = `Message ${friendName}...`;
@@ -1087,7 +1499,7 @@
       await push(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
         senderUid: currentUserUid,
         senderName: playerName,
-        text: `🎮 Maine game room banaya hai! Room Code: ${code} (Arcade → Room Code mein daal kar join karo)`,
+        text: `🎮 Game Room Invite! Room Code: ${code}`,
         ts: Date.now()
       });
       activeGameObj = allLiveGames[0];
@@ -1097,7 +1509,7 @@
     // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING ====================
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
-      document.getElementById("gameCountLabel").innerText = `${allLiveGames.length} Games Live`;
+      document.getElementById("gameCountLabel").innerText = `${allLiveGames.length} Live`;
       grid.innerHTML = allLiveGames.map(g => `
         <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition gpu-layer">
           <div>
@@ -1117,7 +1529,7 @@
           </div>
           <div class="px-4 pb-4 no-select">
             <button onclick="startMatchmaking('${escapeHTML(g.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20">
-              🎮 Play Live 1v1
+              ${escapeHTML(t("btnPlayLive"))}
             </button>
           </div>
         </div>
@@ -1149,13 +1561,13 @@
     window.joinPrivateRoom = async function() {
       const rawCode = document.getElementById("joinCodeInput").value.trim().toUpperCase();
       if (rawCode.length < 4) {
-        alert("4-digit Room Code daalein!");
+        alert("Enter 4-digit Room Code!");
         return;
       }
       const roomId = `GW_${rawCode}`;
       const roomSnap = await get(ref(db, `game_rooms/${roomId}`));
       if (!roomSnap.exists()) {
-        alert("Room nahi mila! Code check karein.");
+        alert("Room not found!");
         return;
       }
       const rData = roomSnap.val();
@@ -1166,7 +1578,7 @@
 
     window.startMatchmaking = async function(gameId) {
       if (!currentUserUid) {
-        alert("Server se connect ho raha hai... 2 second baad try karein.");
+        alert("Connecting to server... Try again in 2 seconds.");
         return;
       }
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
@@ -1208,7 +1620,7 @@
       document.getElementById("arenaContainer").classList.add("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       document.getElementById("opponentBadge").innerText = "Waiting...";
-      document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")} (Share with friend to join directly)`;
+      document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")}`;
 
       const roomRef = ref(db, `game_rooms/${roomId}`);
       await set(roomRef, {
@@ -1229,17 +1641,13 @@
       onDisconnect(roomRef).remove();
 
       let secondsLeft = isPrivateCode ? 60 : 15;
-      document.getElementById("waitCountdownText").innerText = isPrivateCode
-        ? `Waiting for friend to enter code (${secondsLeft}s)...`
-        : `Matching with global players (${secondsLeft}s)...`;
+      document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
 
       clearInterval(countdownInterval);
       countdownInterval = setInterval(() => {
         secondsLeft--;
         if (secondsLeft > 0) {
-          document.getElementById("waitCountdownText").innerText = isPrivateCode
-            ? `Waiting for friend (${secondsLeft}s)...`
-            : `Matching with global players (${secondsLeft}s)...`;
+          document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
         }
       }, 1000);
 
@@ -1300,12 +1708,11 @@
       document.getElementById("matchmakingOverlay").classList.add("hidden");
       document.getElementById("arenaContainer").classList.remove("hidden");
       document.getElementById("opponentBadge").innerText = `${playerName} vs ${oppName}`;
-      document.getElementById("matchStatusText").innerText = botFlag ? "Practice vs Smart AI" : `● Zero-Lag Synced • #${roomId.replace("GW_", "")}`;
+      document.getElementById("matchStatusText").innerText = botFlag ? "AI Practice" : `● Live Synced • #${roomId.replace("GW_", "")}`;
 
       const addFriendBtn = document.getElementById("roomAddFriendBtn");
       if (!botFlag && oppUid && !myFriendsMap[oppUid]) {
         addFriendBtn.classList.remove("hidden");
-        addFriendBtn.innerText = "➕ Add Friend";
         addFriendBtn.disabled = false;
       } else {
         addFriendBtn.classList.add("hidden");
@@ -1359,12 +1766,11 @@
       if (currentGameStateRef) off(currentGameStateRef);
       if (currentCustomSyncRef) off(currentCustomSyncRef);
 
-      // AUTO-OPTIMIZED & ZERO-LAG SYNCED CUSTOM DEVELOPER GAMES
       if (game.type === "custom") {
         stage.innerHTML = `
           <div class="w-full h-full flex flex-col gap-2">
             <div class="flex items-center justify-between bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold no-select">
-              <span class="text-emerald-400">You (${escapeHTML(playerName)}): <b id="customMyScore">0</b></span>
+              <span class="text-emerald-400">${escapeHTML(playerName)}: <b id="customMyScore">0</b></span>
               <span class="text-[10px] text-sky-400 uppercase tracking-wider">⚡ Auto-Synced Live</span>
               <span class="text-pink-400">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
@@ -1405,7 +1811,6 @@
         return;
       }
 
-      // GAME 1: REAL-TIME SYNCED TIC-TAC-TOE (P1 = ❌, P2 = ⭕)
       if (game.id === "tictactoe") {
         const mySymbol = myRole === "p1" ? "❌" : "⭕";
         const oppSymbol = myRole === "p1" ? "⭕" : "❌";
@@ -1417,9 +1822,9 @@
               <span class="text-slate-600">|</span>
               <span>${escapeHTML(opponentName)}: <b>${oppSymbol}</b></span>
             </div>
-            <p id="tttStatus" class="text-sm font-extrabold text-sky-400">Syncing Board...</p>
+            <p id="tttStatus" class="text-sm font-extrabold text-sky-400">Syncing...</p>
             <div id="tttGrid" class="grid grid-cols-3 gap-2.5 w-64 h-64 mx-auto"></div>
-            <button id="tttRestartBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 rounded-lg text-slate-300">🔄 Rematch</button>
+            <button id="tttRestartBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 rounded-lg text-slate-300">${escapeHTML(t("rematch"))}</button>
           </div>
         `;
 
@@ -1435,20 +1840,20 @@
 
           if (localState.winner) {
             if (localState.winner === "draw") {
-              statusEl.innerText = "🤝 Match Draw!";
+              statusEl.innerText = t("matchDraw");
               statusEl.className = "text-sm font-extrabold text-amber-400";
             } else if (localState.winner === myRole) {
-              statusEl.innerText = "🎉 You Won the Match!";
+              statusEl.innerText = t("youWon");
               statusEl.className = "text-sm font-extrabold text-emerald-400";
             } else {
               statusEl.innerText = `😢 ${escapeHTML(opponentName)} Won!`;
               statusEl.className = "text-sm font-extrabold text-rose-400";
             }
           } else if (localState.turn === myRole) {
-            statusEl.innerText = `🟢 Your Turn (${mySymbol})`;
+            statusEl.innerText = `${t("yourTurn")} (${mySymbol})`;
             statusEl.className = "text-sm font-extrabold text-emerald-400";
           } else {
-            statusEl.innerText = `⏳ ${escapeHTML(opponentName)}'s Turn (${oppSymbol})...`;
+            statusEl.innerText = `⏳ ${escapeHTML(opponentName)} ${t("oppTurn")} (${oppSymbol})`;
             statusEl.className = "text-sm font-extrabold text-sky-400";
           }
         }
@@ -1530,7 +1935,6 @@
           };
         }
       } else {
-        // GAME 2: REAL-TIME SYNCED TARGET REFLEX RACE
         let myScore = 0;
         stage.innerHTML = `
           <div class="text-center space-y-3 w-full max-w-sm no-select">
@@ -1580,7 +1984,7 @@
       onValue(currentChatListenerRef, (snap) => {
         const box = document.getElementById("loungeMessages");
         if (!snap.exists()) {
-          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">No messages yet. Say Namaste! 👋</p>`;
+          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">No messages yet. Say Hi! 👋</p>`;
           return;
         }
         const html = [];
@@ -1653,7 +2057,7 @@
             <p class="text-xs font-semibold text-white mt-2 leading-snug break-words">${cleanText(s.text)}</p>
           </div>
           <button onclick="startMatchmaking('${escapeHTML(s.gameId || 'tictactoe')}')" class="mt-3 w-full bg-black/35 hover:bg-black/50 text-white text-[11px] font-bold py-1.5 rounded-lg transition no-select">
-            ⚔️ Challenge Now
+            ${escapeHTML(t("btnChallengeNow"))}
           </button>
         </div>
       `).join("");
@@ -1710,11 +2114,11 @@
       const code = document.getElementById("devGameCode").value.trim();
 
       if (type === "url" && !url.startsWith("https://")) {
-        alert("Valid HTTPS URL daalna zaroori hai!");
+        alert("Valid HTTPS URL required!");
         return;
       }
       if (type === "code" && (!code || code.length > 250000)) {
-        alert("Valid HTML code dalein (max 250KB).");
+        alert("Valid HTML code required (max 250KB).");
         return;
       }
 
@@ -1732,6 +2136,8 @@
       alert("✅ Game submitted! Admin approval ke baad yeh automatic Zero-Lag Sync ke saath live ho jayega.");
     };
 
+    applyThemeMode(currentThemeMode);
+    applyTranslations();
     renderGames();
   </script>
 </body>
