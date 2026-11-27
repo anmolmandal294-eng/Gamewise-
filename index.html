@@ -127,7 +127,7 @@
         </svg>
       </button>
 
-      <!-- Corner Dropdown Menu with Navigation, Language Switcher, Dark/Light/System Theme & Admin Panel -->
+      <!-- Corner Dropdown Menu -->
       <div id="cornerMenuDropdown" class="hidden absolute left-0 top-12 w-64 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
         <button onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>🎮</span> <span data-i18n="menuArcade">GameWise Arcade</span>
@@ -613,6 +613,13 @@
 
     const OWNER_PIN = "arvind6200";
 
+    // Persistent Device ID so multiple tabs on the same phone never create ghost players
+    let deviceId = localStorage.getItem("gw_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem("gw_device_id", deviceId);
+    }
+
     // ==================== DARK / LIGHT / SYSTEM THEME ENGINE ====================
     const systemDarkMedia = window.matchMedia("(prefers-color-scheme: dark)");
     let currentThemeMode = localStorage.getItem("gw_theme_mode") || "dark";
@@ -676,7 +683,7 @@
         myFriendsSub: "Tap a friend to open private chat.",
         noFriendsMsg: "No friends yet. Send requests from Online list or matches!",
         liveOnlineTitle: "🟢 Live Online Players",
-        onlyYouOnline: "Only you are online right now. Share link to invite friends!",
+        onlyYouOnline: "No other real players online right now. Share link to invite friends!",
         privateChatTitle: "🔒 Private Chat",
         privateChatSub: "Select a friend from the left list",
         privateChatEmpty: "Once your friend request is accepted, you can chat 100% privately here.",
@@ -740,7 +747,7 @@
         myFriendsSub: "प्राइवेट चैट खोलने के लिए फ्रेंड पर टैप करें।",
         noFriendsMsg: "अभी कोई फ्रेंड नहीं है। ऑनलाइन लिस्ट या मैच से रिक्वेस्ट भेजें!",
         liveOnlineTitle: "🟢 लाइव ऑनलाइन प्लेयर्स",
-        onlyYouOnline: "अभी केवल आप ऑनलाइन हैं। लिंक शेयर करके दोस्तों को बुलाएं!",
+        onlyYouOnline: "अभी कोई अन्य असली प्लेयर ऑनलाइन नहीं है। लिंक शेयर करके दोस्तों को बुलाएं!",
         privateChatTitle: "🔒 प्राइवेट चैट",
         privateChatSub: "बाईं तरफ से किसी फ्रेंड को चुनें",
         privateChatEmpty: "फ्रेंड रिक्वेस्ट स्वीकार होते ही आप यहाँ 100% प्राइवेट चैट कर सकेंगे।",
@@ -804,7 +811,7 @@
         myFriendsSub: "প্রাইভেট চ্যাট খুলতে বন্ধুর নামে ট্যাপ করুন।",
         noFriendsMsg: "এখনও কোনো বন্ধু নেই। অনলাইন তালিকা থেকে রিকোয়েস্ট পাঠান!",
         liveOnlineTitle: "🟢 লাইভ অনলাইন প্লেয়ার",
-        onlyYouOnline: "এখন শুধুমাত্র আপনি অনলাইনে আছেন। বন্ধুদের আমন্ত্রণ জানান!",
+        onlyYouOnline: "এখন অন্য কোনো আসল প্লেয়ার অনলাইনে নেই। বন্ধুদের আমন্ত্রণ জানান!",
         privateChatTitle: "🔒 প্রাইভেট চ্যাট",
         privateChatSub: "বাম দিক থেকে একজন বন্ধু নির্বাচন করুন",
         privateChatEmpty: "ফ্রেন্ড রিকোয়েস্ট গৃহীত হলে আপনি এখানে ১০০% প্রাইভেট চ্যাট করতে পারবেন।",
@@ -868,7 +875,7 @@
         myFriendsSub: "Toca un amigo para abrir el chat privado.",
         noFriendsMsg: "Aún no tienes amigos. ¡Envía solicitudes desde la lista en línea!",
         liveOnlineTitle: "🟢 Jugadores en Línea",
-        onlyYouOnline: "Solo tú estás en línea ahora. ¡Comparte el enlace!",
+        onlyYouOnline: "No hay otros jugadores reales en línea ahora. ¡Comparte el enlace!",
         privateChatTitle: "🔒 Chat Privado",
         privateChatSub: "Selecciona un amigo a la izquierda",
         privateChatEmpty: "Cuando acepten tu solicitud, podrán chatear 100% en privado aquí.",
@@ -925,6 +932,9 @@
       renderMyFriends();
       renderOnlinePlayers(latestOnlineList);
       renderStatuses(latestStatusList);
+      if (currentUserUid) {
+        update(ref(db, `presence/${currentUserUid}`), { lang: currentLang, ts: Date.now() });
+      }
     };
 
     function applyTranslations() {
@@ -961,6 +971,7 @@
     let activeRoomWatchRef = null;
     let matchTimeout = null;
     let countdownInterval = null;
+    let heartbeatInterval = null;
     let myRole = "p1";
     let currentOpponentUid = null;
     let currentOpponentName = "AI Bot";
@@ -1115,32 +1126,89 @@
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
         const userPresenceRef = ref(db, `presence/${user.uid}`);
-        set(userPresenceRef, { uid: user.uid, name: playerName, lang: currentLang, online: true, ts: Date.now() });
+        const writeMyPresence = () => {
+          set(userPresenceRef, {
+            uid: user.uid,
+            deviceId: deviceId,
+            name: playerName,
+            lang: currentLang,
+            online: true,
+            ts: Date.now()
+          });
+        };
+
+        writeMyPresence();
         onDisconnect(userPresenceRef).remove();
+
+        // Live Heartbeat every 12 seconds so stale/closed tabs expire automatically
+        clearInterval(heartbeatInterval);
+        heartbeatInterval = setInterval(writeMyPresence, 12000);
+
+        window.addEventListener("beforeunload", () => {
+          remove(userPresenceRef);
+        });
 
         initRealtimeListeners();
       }
     });
 
     function initRealtimeListeners() {
+      // Strict Live Presence Filter: excludes stale sessions (>35s old) & same-device ghost tabs
       onValue(ref(db, "presence"), (snap) => {
-        const list = [];
+        const now = Date.now();
+        const activeRealUsers = [];
+        const seenDevices = new Set();
+
         if (snap.exists()) {
           snap.forEach(child => {
             const p = child.val();
-            list.push({ uid: child.key, name: p.name || "Player", lang: p.lang || "en" });
+            const uid = child.key;
+            const lastPing = Number(p.ts) || 0;
+
+            // Clean up dead/ghost entries older than 35 seconds
+            if (now - lastPing > 35000) {
+              if (uid !== currentUserUid) {
+                remove(ref(db, `presence/${uid}`)).catch(() => {});
+              }
+              return;
+            }
+
+            // Exclude other stale sessions from the exact same browser/device
+            if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
+              remove(ref(db, `presence/${uid}`)).catch(() => {});
+              return;
+            }
+
+            // Deduplicate by deviceId if present
+            if (p.deviceId) {
+              if (seenDevices.has(p.deviceId) && uid !== currentUserUid) return;
+              seenDevices.add(p.deviceId);
+            }
+
+            activeRealUsers.push({
+              uid: uid,
+              name: p.name || "Player",
+              lang: p.lang || "en"
+            });
           });
         }
-        latestOnlineList = list;
-        const count = list.length || 1;
+
+        // Ensure current user is always counted once
+        if (!activeRealUsers.some(u => u.uid === currentUserUid)) {
+          activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
+        }
+
+        latestOnlineList = activeRealUsers;
+        const count = activeRealUsers.length;
         document.getElementById("onlineCountText").innerText = count;
         document.getElementById("adminStatOnline").innerText = count;
-        renderOnlinePlayers(list);
+        renderOnlinePlayers(activeRealUsers);
       });
 
       onValue(ref(db, `friends/${currentUserUid}`), (snap) => {
         myFriendsMap = snap.exists() ? snap.val() : {};
         renderMyFriends();
+        renderOnlinePlayers(latestOnlineList);
       });
 
       onValue(ref(db, `friend_requests/${currentUserUid}`), (snap) => {
@@ -1328,7 +1396,7 @@
         localStorage.setItem("gw_player_name", playerName);
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
         if (currentUserUid) {
-          update(ref(db, `presence/${currentUserUid}`), { name: playerName });
+          update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() });
         }
       }
     };
@@ -1420,7 +1488,7 @@
 
     function renderOnlinePlayers(players) {
       const box = document.getElementById("onlinePlayersList");
-      const others = players.filter(p => p.uid !== currentUserUid);
+      const others = (players || []).filter(p => p.uid && p.uid !== currentUserUid);
       if (!others.length) {
         box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("onlyYouOnline"))}</p>`;
         return;
@@ -1587,7 +1655,7 @@
       let claimedRoom = null;
 
       await runTransaction(lobbyRef, (currentWaiter) => {
-        if (currentWaiter && currentWaiter.uid !== currentUserUid && Date.now() - currentWaiter.ts < 25000) {
+        if (currentWaiter && currentWaiter.uid !== currentUserUid && Date.now() - currentWaiter.ts < 20000) {
           claimedRoom = currentWaiter;
           return null;
         }
@@ -2139,6 +2207,8 @@
     applyThemeMode(currentThemeMode);
     applyTranslations();
     renderGames();
+    renderMyFriends();
+    renderOnlinePlayers([]);
   </script>
 </body>
 </html>
