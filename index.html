@@ -56,7 +56,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Cross-Device Smooth Scrollbar */
     .smooth-scroll {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -76,7 +75,6 @@
       border-radius: 8px;
     }
 
-    /* Prevent iOS Safari auto-zoom on input focus */
     @media screen and (max-width: 768px) {
       input[type="text"],
       input[type="url"],
@@ -168,7 +166,7 @@
     <button type="button" onclick="document.getElementById('mobileBottomAdBar').classList.add('hidden')" aria-label="Close ad" class="ml-1.5 text-sm text-slate-400 hover:text-white px-2.5 py-2">×</button>
   </div>
 
-  <!-- Top Navbar with Corner Menu Bar beside Logo (iOS Notch Safe) -->
+  <!-- Top Navbar with Corner Menu Bar beside Logo -->
   <header class="sticky top-0 z-40 glass px-3 sm:px-5 pb-3 safe-top-pad flex items-center justify-between no-select gap-2">
     <div class="flex items-center gap-2 relative">
       <!-- Corner Menu Button beside Logo -->
@@ -229,9 +227,10 @@
 
         <div class="my-1.5 border-t border-slate-800"></div>
 
+        <!-- Passwordless Gmail-Verified Admin Button -->
         <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
           <span class="flex items-center gap-2"><span>🛡️</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
-          <span class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded">Owner</span>
+          <span id="menuAdminStatusPill" class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded">🔒 Gmail Auth</span>
         </button>
       </div>
 
@@ -413,7 +412,6 @@
 
     <!-- ==================== TAB 4: DEVELOPER STUDIO (GMAIL-LOCKED UNTIL VERIFIED) ==================== -->
     <section id="view-studio" class="hidden space-y-5 mt-2">
-      <!-- Developer Gmail Verification Gate Card -->
       <div class="glass rounded-2xl p-4 sm:p-5 border border-indigo-500/25 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -450,7 +448,6 @@
           </div>
         </div>
 
-        <!-- Creator Monetization Roadmap Banner -->
         <div class="rounded-xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-emerald-500/10 border border-amber-500/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="text-base">💰</span>
@@ -465,7 +462,6 @@
         </div>
       </div>
 
-      <!-- Locked Overlay Card (Shown until genuine Gmail OAuth login succeeds) -->
       <div id="studioLockedGateCard" class="glass rounded-2xl p-6 sm:p-8 border border-amber-500/30 text-center space-y-4">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-2xl">
           🛡️
@@ -481,7 +477,6 @@
         </button>
       </div>
 
-      <!-- Upload & Fullscreen Test Form (Strictly unlocked only after verified Google Gmail login) -->
       <div id="studioUnlockedWorkspace" class="hidden glass rounded-2xl p-4 sm:p-6">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -595,14 +590,14 @@
     </div>
   </div>
 
-  <!-- ==================== DEDICATED FULL-SCREEN ADMIN PANEL WINDOW ==================== -->
+  <!-- ==================== DEDICATED FULL-SCREEN ADMIN PANEL WINDOW (PASSWORDLESS OWNER GMAIL AUTH) ==================== -->
   <div id="adminFullScreenWindow" class="hidden fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
     <div class="px-4 pb-3.5 safe-top-pad border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">🛡️</span>
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Admin Control Center</h2>
-          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Complete Game & Developer Directory</p>
+          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Verified Gmail OAuth Protection</p>
         </div>
       </div>
       <button type="button" onclick="closeAdminWindow()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
@@ -776,22 +771,29 @@
     </div>
   </div>
 
-  <!-- ==================== CUSTOM MODALS (ADMIN PIN, PLAYER NAME, TOAST NOTIFICATIONS) ==================== -->
-  <div id="adminPinModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="submitAdminPinForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/30">
+  <!-- ==================== OWNER GMAIL AUTH GATE MODAL (ZERO HARDCODED PASSWORD) ==================== -->
+  <div id="ownerAuthModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-amber-500/30 text-center">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-amber-300">🔐 Owner Admin Access</h3>
-        <button type="button" onclick="closeAdminPinModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+        <h3 class="text-sm font-extrabold text-amber-300">🛡️ Owner Gmail Verification</h3>
+        <button type="button" onclick="closeOwnerAuthModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
-      <p class="text-[11px] text-slate-400">Enter Owner PIN to unlock GameWise Admin Control Center:</p>
-      <input id="adminPinInput" type="password" maxlength="20" placeholder="Enter PIN..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
-      <div class="flex justify-end gap-2 pt-1 no-select">
-        <button type="button" onclick="closeAdminPinModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl">Unlock</button>
-      </div>
-    </form>
+      <p class="text-[11px] text-slate-300 leading-relaxed">
+        Admin Panel passwordless hai aur sirf Owner ke verified Gmail account se hi khulta hai.
+      </p>
+      <button type="button" onclick="verifyOwnerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+          <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+        </svg>
+        <span>Sign In as Owner with Gmail</span>
+      </button>
+    </div>
   </div>
 
+  <!-- Player Name Modal -->
   <div id="playerNameModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitPlayerNameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-sky-500/30">
       <div class="flex items-center justify-between">
@@ -836,10 +838,10 @@
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
-    const OWNER_PIN = "arvind6200";
+    // Passwordless Owner Gmail Verification (Zero hardcoded password or PIN in source code)
+    const OWNER_EMAIL = "am6150881@gmail.com";
     const isIOSorMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
-    // Safe Storage Wrapper (works in Safari Private Browsing & strict WebViews)
     const memoryStorage = {};
     function safeGetStorage(key) {
       try {
@@ -856,7 +858,6 @@
       }
     }
 
-    // Toast notification helper
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("gwToast");
@@ -869,7 +870,6 @@
       }, 3400);
     }
 
-    // Unique per-tab session ID + persistent device ID for strict zero-ghost presence
     const tabSessionId = "tab_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
     let deviceId = safeGetStorage("gw_device_id");
     if (!deviceId) {
@@ -877,7 +877,7 @@
       safeSetStorage("gw_device_id", deviceId);
     }
 
-    // ==================== STRICT REAL GMAIL VERIFICATION HELPER ====================
+    // ==================== STRICT REAL GMAIL & OWNER VERIFICATION HELPERS ====================
     function isVerifiedGmailAccount(userObj) {
       if (!userObj || userObj.isAnonymous || !userObj.email) return false;
       const emailLower = String(userObj.email).trim().toLowerCase();
@@ -885,6 +885,11 @@
         userObj.providerData.some(p => p && p.providerId === "google.com");
       const isGmailAddress = emailLower.endsWith("@gmail.com") || emailLower.endsWith("@googlemail.com");
       return Boolean(hasGoogleProvider && isGmailAddress && userObj.emailVerified !== false);
+    }
+
+    function isAuthorizedOwnerUser(userObj) {
+      if (!isVerifiedGmailAccount(userObj)) return false;
+      return String(userObj.email).trim().toLowerCase() === OWNER_EMAIL;
     }
 
     // ==================== DARK / LIGHT / SYSTEM THEME ENGINE ====================
@@ -925,7 +930,7 @@
       });
     }
 
-    // ==================== MULTI-LANGUAGE DICTIONARY (EN, HINDI, BENGALI, SPANISH) ====================
+    // ==================== MULTI-LANGUAGE DICTIONARY ====================
     const translations = {
       en: {
         menuArcade: "GameWise Arcade",
@@ -1225,8 +1230,9 @@
     let listenersInitialized = false;
     let authInProgress = false;
 
-    // Developer Gmail Profile State (Strictly populated only when real @gmail.com Google account is verified)
+    // Developer & Owner Gmail Profile State
     let devGoogleProfile = null;
+    let isOwnerVerified = false;
     let registeredDevelopersList = [];
 
     // Real-time Match & Room state
@@ -1239,6 +1245,7 @@
     let matchTimeout = null;
     let countdownInterval = null;
     let heartbeatInterval = null;
+    let ghostSweepInterval = null;
     let myRole = "p1";
     let currentOpponentUid = null;
     let currentOpponentName = "AI Bot";
@@ -1248,7 +1255,6 @@
     let myFriendsMap = {};
     let activePrivateFriend = null;
     let activePrivateChatRef = null;
-    let isAdminUnlocked = false;
     let communityGamesList = [];
     let disabledBuiltinMap = {};
     let pendingGamesList = [];
@@ -1278,8 +1284,8 @@
       return escapeHTML(clean);
     }
 
-    // ==================== DEVELOPER GMAIL LOCK & VERIFICATION SYNC ====================
-    function updateDeveloperProfileUI() {
+    // ==================== DEVELOPER & OWNER GMAIL VERIFICATION SYNC ====================
+    function updateDeveloperAndOwnerUI() {
       const nameEl = document.getElementById("devAccountName");
       const emailEl = document.getElementById("devAccountEmail");
       const pillEl = document.getElementById("devVerifiedPill");
@@ -1292,8 +1298,19 @@
       const unlockedWorkspace = document.getElementById("studioUnlockedWorkspace");
       const studioTabIcon = document.getElementById("studioTabIcon");
       const menuStudioLockBadge = document.getElementById("menuStudioLockBadge");
+      const menuAdminStatusPill = document.getElementById("menuAdminStatusPill");
 
       const isUnlocked = Boolean(devGoogleProfile && devGoogleProfile.email);
+
+      if (menuAdminStatusPill) {
+        if (isOwnerVerified) {
+          menuAdminStatusPill.innerText = "✓ Owner";
+          menuAdminStatusPill.className = "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded";
+        } else {
+          menuAdminStatusPill.innerText = "🔒 Gmail Auth";
+          menuAdminStatusPill.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
+        }
+      }
 
       if (isUnlocked) {
         nameEl.innerText = devGoogleProfile.name || playerName;
@@ -1339,7 +1356,8 @@
     async function handleVerifiedGoogleUser(userObj) {
       if (!isVerifiedGmailAccount(userObj)) {
         devGoogleProfile = null;
-        updateDeveloperProfileUI();
+        isOwnerVerified = false;
+        updateDeveloperAndOwnerUI();
         return false;
       }
 
@@ -1350,7 +1368,8 @@
         email: cleanEmail,
         photoURL: userObj.photoURL || ""
       };
-      updateDeveloperProfileUI();
+      isOwnerVerified = isAuthorizedOwnerUser(userObj);
+      updateDeveloperAndOwnerUI();
 
       if (userObj.displayName && playerName.startsWith("Player_")) {
         playerName = userObj.displayName.trim().slice(0, 12);
@@ -1373,11 +1392,17 @@
       if (res && res.user) {
         if (isVerifiedGmailAccount(res.user)) {
           await handleVerifiedGoogleUser(res.user);
-          showToast(`✅ Gmail Verified: ${res.user.email}`);
+          if (isAuthorizedOwnerUser(res.user)) {
+            document.getElementById("adminFullScreenWindow").classList.remove("hidden");
+            showToast("🛡️ Owner Admin Control Center Unlocked!");
+          } else {
+            showToast(`✅ Gmail Verified: ${res.user.email}`);
+          }
         } else {
           await signOut(auth);
           devGoogleProfile = null;
-          updateDeveloperProfileUI();
+          isOwnerVerified = false;
+          updateDeveloperAndOwnerUI();
           await signInAnonymously(auth);
           showToast("❌ Sirf asli @gmail.com Google account se login allowed hai!");
         }
@@ -1388,11 +1413,13 @@
       }
     });
 
-    window.signInDeveloperWithGoogle = async function() {
+    window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
       if (authInProgress) return;
       authInProgress = true;
       const btn = document.getElementById("devGoogleLoginBtn");
       if (btn) btn.disabled = true;
+
+      const prevAnonUid = (auth.currentUser && auth.currentUser.isAnonymous) ? auth.currentUser.uid : null;
 
       try {
         let result;
@@ -1411,15 +1438,32 @@
         }
 
         if (result && result.user) {
+          // Clean up old anonymous presence node if UID switched during Google login
+          if (prevAnonUid && prevAnonUid !== result.user.uid) {
+            remove(ref(db, `presence/${prevAnonUid}`)).catch(() => {});
+          }
+
           if (isVerifiedGmailAccount(result.user)) {
             await handleVerifiedGoogleUser(result.user);
-            showToast(`✅ Gmail Verified: ${result.user.email}`);
+            if (openAdminAfter) {
+              if (isAuthorizedOwnerUser(result.user)) {
+                closeOwnerAuthModal();
+                document.getElementById("adminFullScreenWindow").classList.remove("hidden");
+                showToast("🛡️ Owner Verified! Admin Control Center Unlocked.");
+              } else {
+                closeOwnerAuthModal();
+                showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
+              }
+            } else {
+              showToast(`✅ Gmail Verified: ${result.user.email}`);
+            }
           } else {
             await signOut(auth);
             devGoogleProfile = null;
-            updateDeveloperProfileUI();
+            isOwnerVerified = false;
+            updateDeveloperAndOwnerUI();
             await signInAnonymously(auth);
-            showToast("❌ Sirf verified @gmail.com account se hi studio unlock hoga!");
+            showToast("❌ Sirf verified @gmail.com account se hi login hoga!");
           }
         }
       } catch (err) {
@@ -1442,13 +1486,23 @@
       }
     };
 
+    window.verifyOwnerWithGoogle = function() {
+      window.signInDeveloperWithGoogle(true);
+    };
+
     window.signOutDeveloperGoogle = async function() {
+      const oldUid = currentUserUid;
       try {
+        if (oldUid) {
+          await remove(ref(db, `presence/${oldUid}`)).catch(() => {});
+        }
         await signOut(auth);
         devGoogleProfile = null;
-        updateDeveloperProfileUI();
+        isOwnerVerified = false;
+        document.getElementById("adminFullScreenWindow").classList.add("hidden");
+        updateDeveloperAndOwnerUI();
         await signInAnonymously(auth);
-        showToast("🔒 Developer Studio locked. Sign in with Gmail again to unlock.");
+        showToast("🔒 Signed out. Developer Studio & Admin Panel locked.");
       } catch (e) {
         console.error(e);
       }
@@ -1527,7 +1581,7 @@
       const adminBtns = document.getElementById("adminPreviewActionGroup");
 
       titleEl.innerText = title || "Game Full-Screen Preview";
-      if (pendingKey && isAdminUnlocked) {
+      if (pendingKey && isOwnerVerified) {
         adminBtns.classList.remove("hidden");
       } else {
         adminBtns.classList.add("hidden");
@@ -1599,7 +1653,7 @@
     };
 
     window.approveFromAdminPreview = async function() {
-      if (!isAdminUnlocked || !activePreviewPayload.pendingKey) return;
+      if (!isOwnerVerified || !activePreviewPayload.pendingKey) return;
       const key = activePreviewPayload.pendingKey;
       closeDedicatedPreviewModal();
       await window.approvePendingGame(key);
@@ -1607,7 +1661,7 @@
     };
 
     window.rejectFromAdminPreview = async function() {
-      if (!isAdminUnlocked || !activePreviewPayload.pendingKey) return;
+      if (!isOwnerVerified || !activePreviewPayload.pendingKey) return;
       const key = activePreviewPayload.pendingKey;
       closeDedicatedPreviewModal();
       await window.rejectPendingGame(key);
@@ -1717,7 +1771,72 @@
       document.getElementById("adminStatLive").innerText = allLiveGames.length;
       renderGames();
       renderAdminAllGamesList();
-      updateDeveloperProfileUI();
+      updateDeveloperAndOwnerUI();
+    }
+
+    // ==================== ZERO-GHOST PRESENCE ENGINE ====================
+    // Evaluates live presence snapshot, purges expired (>22s) & duplicate device/session ghosts
+    function evaluatePresenceSnapshot(snap) {
+      const now = Date.now();
+      const activeRealUsers = [];
+      const seenDevices = new Set();
+      const seenUids = new Set();
+
+      if (snap && snap.exists()) {
+        snap.forEach(child => {
+          const p = child.val();
+          const uid = child.key;
+
+          if (!p || typeof p !== "object" || !p.online) {
+            if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
+            return;
+          }
+
+          const lastPing = Number(p.ts) || 0;
+
+          // Strict 22-second expiry: any closed tab or backgrounded phone is removed immediately
+          if (now - lastPing > 22000) {
+            if (uid !== currentUserUid) {
+              remove(ref(db, `presence/${uid}`)).catch(() => {});
+            }
+            return;
+          }
+
+          // Purge any stale ghost UID from the exact same device
+          if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
+            remove(ref(db, `presence/${uid}`)).catch(() => {});
+            return;
+          }
+
+          // Deduplicate by deviceId so one phone/PC never counts twice
+          if (p.deviceId) {
+            if (seenDevices.has(p.deviceId)) {
+              if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
+              return;
+            }
+            seenDevices.add(p.deviceId);
+          }
+
+          if (seenUids.has(uid)) return;
+          seenUids.add(uid);
+
+          activeRealUsers.push({
+            uid: uid,
+            name: String(p.name || "Player").slice(0, 12),
+            lang: p.lang || "en"
+          });
+        });
+      }
+
+      if (currentUserUid && !seenUids.has(currentUserUid)) {
+        activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
+      }
+
+      latestOnlineList = activeRealUsers;
+      const count = Math.max(1, activeRealUsers.length);
+      document.getElementById("onlineCountText").innerText = count;
+      document.getElementById("adminStatOnline").innerText = count;
+      renderOnlinePlayers(activeRealUsers);
     }
 
     signInAnonymously(auth).catch(err => {
@@ -1729,7 +1848,13 @@
 
     onAuthStateChanged(auth, async (user) => {
       if (user) {
+        const previousUid = currentUserUid;
         currentUserUid = user.uid;
+
+        if (previousUid && previousUid !== currentUserUid) {
+          remove(ref(db, `presence/${previousUid}`)).catch(() => {});
+        }
+
         const statusEl = document.getElementById("dbConnectionStatus");
         statusEl.innerText = "● Live Synced";
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
@@ -1738,12 +1863,13 @@
           await handleVerifiedGoogleUser(user);
         } else {
           devGoogleProfile = null;
-          updateDeveloperProfileUI();
+          isOwnerVerified = false;
+          updateDeveloperAndOwnerUI();
         }
 
-        // Strict single-session presence per device: removes any leftover ghost entries for this device
         const userPresenceRef = ref(db, `presence/${user.uid}`);
         const writeMyPresence = () => {
+          if (document.visibilityState === "hidden") return;
           set(userPresenceRef, {
             uid: user.uid,
             deviceId: deviceId,
@@ -1752,14 +1878,20 @@
             lang: currentLang,
             online: true,
             ts: Date.now()
-          });
+          }).catch(() => {});
         };
 
         writeMyPresence();
         onDisconnect(userPresenceRef).remove();
 
         clearInterval(heartbeatInterval);
-        heartbeatInterval = setInterval(writeMyPresence, 10000);
+        heartbeatInterval = setInterval(writeMyPresence, 8000);
+
+        // Periodic local ghost sweep every 10 seconds even if no new DB event fires
+        clearInterval(ghostSweepInterval);
+        ghostSweepInterval = setInterval(() => {
+          get(ref(db, "presence")).then(evaluatePresenceSnapshot).catch(() => {});
+        }, 10000);
 
         if (!listenersInitialized) {
           listenersInitialized = true;
@@ -1773,6 +1905,8 @@
           document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible" && currentUserUid) {
               writeMyPresence();
+            } else if (document.visibilityState === "hidden" && currentUserUid) {
+              remove(ref(db, `presence/${currentUserUid}`)).catch(() => {});
             }
           });
           initRealtimeListeners();
@@ -1781,63 +1915,8 @@
     });
 
     function initRealtimeListeners() {
-      // Zero-Ghost Presence Engine: 25s strict TTL + device/name deduplication + auto-purge of dead nodes
       onValue(ref(db, "presence"), (snap) => {
-        const now = Date.now();
-        const activeRealUsers = [];
-        const seenDevices = new Set();
-
-        if (snap.exists()) {
-          snap.forEach(child => {
-            const p = child.val();
-            const uid = child.key;
-            if (!p || typeof p !== "object") {
-              remove(ref(db, `presence/${uid}`)).catch(() => {});
-              return;
-            }
-
-            const lastPing = Number(p.ts) || 0;
-
-            // Purge stale/ghost sessions older than 25 seconds
-            if (now - lastPing > 25000) {
-              if (uid !== currentUserUid) {
-                remove(ref(db, `presence/${uid}`)).catch(() => {});
-              }
-              return;
-            }
-
-            // Purge duplicate ghost sessions from the same device
-            if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
-              remove(ref(db, `presence/${uid}`)).catch(() => {});
-              return;
-            }
-
-            // Deduplicate by deviceId across all active nodes
-            if (p.deviceId) {
-              if (seenDevices.has(p.deviceId) && uid !== currentUserUid) {
-                remove(ref(db, `presence/${uid}`)).catch(() => {});
-                return;
-              }
-              seenDevices.add(p.deviceId);
-            }
-
-            activeRealUsers.push({
-              uid: uid,
-              name: p.name || "Player",
-              lang: p.lang || "en"
-            });
-          });
-        }
-
-        if (!activeRealUsers.some(u => u.uid === currentUserUid)) {
-          activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
-        }
-
-        latestOnlineList = activeRealUsers;
-        const count = activeRealUsers.length;
-        document.getElementById("onlineCountText").innerText = count;
-        document.getElementById("adminStatOnline").innerText = count;
-        renderOnlinePlayers(activeRealUsers);
+        evaluatePresenceSnapshot(snap);
       });
 
       onValue(ref(db, `friends/${currentUserUid}`), (snap) => {
@@ -1882,7 +1961,7 @@
         pendingGamesList = list;
         document.getElementById("adminStatPending").innerText = list.length;
         renderApprovalQueue(list);
-        updateDeveloperProfileUI();
+        updateDeveloperAndOwnerUI();
       });
 
       onValue(ref(db, "developers"), (snap) => {
@@ -1931,7 +2010,7 @@
       listenToLoungeChat();
     }
 
-    // ==================== CORNER MENU & ADMIN FULL-SCREEN WINDOW ====================
+    // ==================== CORNER MENU & PASSWORDLESS OWNER ADMIN WINDOW ====================
     window.toggleCornerMenu = function() {
       document.getElementById("cornerMenuDropdown").classList.toggle("hidden");
     };
@@ -1947,30 +2026,19 @@
     });
 
     window.openAdminWindowModal = function() {
-      if (isAdminUnlocked) {
+      if (isOwnerVerified) {
         document.getElementById("adminFullScreenWindow").classList.remove("hidden");
         return;
       }
-      document.getElementById("adminPinInput").value = "";
-      document.getElementById("adminPinModal").classList.remove("hidden");
-      setTimeout(() => document.getElementById("adminPinInput").focus(), 50);
-    };
-
-    window.closeAdminPinModal = function() {
-      document.getElementById("adminPinModal").classList.add("hidden");
-    };
-
-    window.submitAdminPinForm = function(e) {
-      e.preventDefault();
-      const pin = document.getElementById("adminPinInput").value.trim();
-      if (pin === OWNER_PIN) {
-        isAdminUnlocked = true;
-        closeAdminPinModal();
-        document.getElementById("adminFullScreenWindow").classList.remove("hidden");
-        showToast("🛡️ Admin Control Center Unlocked");
-      } else {
-        showToast("❌ Wrong Admin PIN!");
+      if (devGoogleProfile && devGoogleProfile.email && devGoogleProfile.email !== OWNER_EMAIL) {
+        showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
+        return;
       }
+      document.getElementById("ownerAuthModal").classList.remove("hidden");
+    };
+
+    window.closeOwnerAuthModal = function() {
+      document.getElementById("ownerAuthModal").classList.add("hidden");
     };
 
     window.closeAdminWindow = function() {
@@ -1978,7 +2046,7 @@
     };
 
     window.saveOwnerAdsToFirebase = function() {
-      if (!isAdminUnlocked) return;
+      if (!isOwnerVerified) return;
       const desktopAd = document.getElementById("ownerDesktopAdInput").value.trim();
       const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
       set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() });
@@ -2089,7 +2157,7 @@
     }
 
     window.toggleBuiltinGameState = async function(gameId, shouldDisable) {
-      if (!isAdminUnlocked) return;
+      if (!isOwnerVerified) return;
       if (shouldDisable) {
         await set(ref(db, `disabled_builtin_games/${gameId}`), true);
         showToast("🗑️ Game hidden from Arcade.");
@@ -2100,7 +2168,7 @@
     };
 
     window.approvePendingGame = async function(key) {
-      if (!isAdminUnlocked) return;
+      if (!isOwnerVerified) return;
       const snap = await get(ref(db, `pending_games/${key}`));
       if (snap.exists()) {
         const val = snap.val();
@@ -2115,13 +2183,13 @@
     };
 
     window.rejectPendingGame = async function(key) {
-      if (!isAdminUnlocked) return;
+      if (!isOwnerVerified) return;
       await remove(ref(db, `pending_games/${key}`));
       showToast("🗑️ Game Rejected.");
     };
 
     window.removePublishedGame = async function(id) {
-      if (!isAdminUnlocked) return;
+      if (!isOwnerVerified) return;
       await remove(ref(db, `approved_games/${id}`));
       showToast("🗑️ Game removed from App.");
     };
