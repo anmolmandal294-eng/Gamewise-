@@ -516,6 +516,30 @@
         </div>
 
         <form onsubmit="submitDeveloperGame(event)" class="space-y-4 mt-4">
+          <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-200">Game Icon (Optional • Max 80 KB)</label>
+                <p class="text-[10px] text-slate-400">Auto-compressed to compact size so cloud database stays light.</p>
+              </div>
+              <div class="flex items-center gap-2 no-select">
+                <label class="cursor-pointer text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-bold transition">
+                  🖼️ Choose Icon
+                  <input id="devIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleStudioIconUpload(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="clearStudioIconSelection()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">
+                  Reset
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="devIconPreviewBox" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                🕹️
+              </div>
+              <p id="devIconStatusText" class="text-[11px] text-emerald-400 font-semibold">Default icon active (0 KB)</p>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label data-i18n="lblGameTitle" class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
@@ -923,7 +947,35 @@
     </form>
   </div>
 
-  <!-- Non-blocking Toast Notification Banner -->
+  <!-- Developer Game Icon-Only Edit Modal -->
+  <div id="devIconEditModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3.5 border border-sky-500/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-sky-300">🖼️ Edit Game Icon Only</h3>
+        <button type="button" onclick="closeDevIconEditModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p id="editIconGameLabel" class="text-xs font-bold text-white truncate">Game Title</p>
+      <p class="text-[11px] text-slate-400">Sirf icon badla ja sakta hai. File max 80 KB (compressed &lt;= 28 KB).</p>
+      <div class="flex items-center gap-3">
+        <div id="editModalIconPreview" class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+          🕹️
+        </div>
+        <div class="space-y-1.5 flex-1">
+          <label class="cursor-pointer inline-block text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg transition">
+            📂 Select Icon (Max 80 KB)
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleEditModalIconFile(event)" class="hidden" />
+          </label>
+          <p id="editModalIconMeta" class="text-[10px] text-emerald-400 font-semibold">No new icon selected</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 no-select">
+        <button type="button" onclick="closeDevIconEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="button" onclick="saveEditedGameIcon()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Save Icon</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Non-blocking Toast Notification Banner -->
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- Firebase Modular SDK Integration -->
@@ -1034,56 +1086,8 @@
     window.setThemeMode = function(mode) {
       currentThemeMode = ["dark", "light", "system"].includes(mode) ? mode : "dark";
       safeSetStorage("gw_theme_mode", currentThemeMode);
-  
-    let pendingGamesListenerAttached = false;
-    function attachPendingGamesListener() {
-      if (pendingGamesListenerAttached) return;
-      pendingGamesListenerAttached = true;
-      onValue(ref(db, "pending_games"), (snap) => {
-        const list = [];
-        if (snap && snap.exists()) {
-          snap.forEach(child => {
-            const val = child.val();
-            if (val && typeof val === "object") {
-              list.push({
-                key: child.key,
-                title: String(val.title || "Untitled Game"),
-                category: String(val.category || "Arcade"),
-                author: String(val.author || "Developer"),
-                authorEmail: String(val.authorEmail || ""),
-                authorUid: String(val.authorUid || ""),
-                url: String(val.url || ""),
-                code: String(val.code || ""),
-                ts: Number(val.ts) || 0
-              });
-            }
-          });
-        }
-        list.sort((a, b) => b.ts - a.ts);
-        pendingGamesList = list;
-        const pendingStatEl = document.getElementById("adminStatPending");
-        if (pendingStatEl) pendingStatEl.innerText = list.length;
-        renderApprovalQueue(list);
-        refreshDeveloperProfileWindow();
-        updateDeveloperAndOwnerUI();
-      }, (err) => {
-        console.error("pending_games read error:", err);
-        showToast("⚠️ Firebase Rules check: pending_games read blocked (" + err.code + ")");
-      });
-    }
-
-    attachPendingGamesListener();
-
-    applyThemeMode(currentThemeMode);
+      applyThemeMode(currentThemeMode);
     };
-
-    if (systemDarkMedia && typeof systemDarkMedia.addEventListener === "function") {
-      systemDarkMedia.addEventListener("change", () => {
-        if (currentThemeMode === "system") {
-          applyThemeMode("system");
-        }
-      });
-    }
 
     // ==================== MULTI-LANGUAGE DICTIONARY ====================
     const translations = {
@@ -1414,6 +1418,9 @@
     let communityGamesList = [];
     let disabledBuiltinMap = {};
     let pendingGamesList = [];
+    let rejectedGamesMap = {};
+    let selectedStudioIconData = "";
+    let editingIconContext = { pathType: "", idOrKey: "", newIconData: "" };
     let latestOnlineList = [];
     let latestStatusList = [];
 
@@ -1451,7 +1458,10 @@
       const emailLower = devGoogleProfile.email.toLowerCase();
       const myAccepted = communityGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
       const myPending = pendingGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
-      const totalSubmitted = myAccepted.length + myPending.length;
+      const myRejected = rejectedGamesMap ? Object.entries(rejectedGamesMap)
+        .map(([k, v]) => ({ key: k, ...v }))
+        .filter(g => String(g.authorEmail || "").toLowerCase() === emailLower) : [];
+      const totalSubmitted = myAccepted.length + myPending.length + myRejected.length;
 
       document.getElementById("profileWinName").innerText = devGoogleProfile.name || playerName;
       document.getElementById("profileWinEmail").innerText = devGoogleProfile.email;
@@ -1475,31 +1485,73 @@
 
       const rows = [
         ...myPending.map(g => ({
+          idOrKey: g.key,
+          pathType: "pending_games",
           title: g.title,
           category: g.category,
+          iconData: g.iconData || "",
           statusLabel: "⏳ Pending",
           statusClass: "bg-amber-500/20 text-amber-300 border-amber-500/30"
         })),
+        ...myRejected.map(g => {
+          let rLabel = "❌ Rejected";
+          let rReason = g.adminFeedback || "Admin ne reject kiya hai.";
+          if (g.rejectType === "icon" || (g.iconRejected && !g.gameRejected)) {
+            rLabel = "🖼️ Icon Rejected";
+            rReason = "Sirf Icon mein problem hai — yahan 'Edit Icon' se sirf icon badlein.";
+          } else if (g.rejectType === "game" || (g.gameRejected && !g.iconRejected)) {
+            rLabel = "🕹️ Game Rejected";
+            rReason = "Game mein problem hai — code/URL/gameplay check karke Studio se dobara submit karein.";
+          } else if (g.rejectType === "both" || (g.iconRejected && g.gameRejected)) {
+            rLabel = "⛔ Icon & Game Rejected";
+            rReason = "Icon aur Game dono mein problem hai — icon badlein aur game bhi sudhar kar submit karein.";
+          }
+          return {
+            idOrKey: g.key,
+            pathType: "rejected_games",
+            title: g.title,
+            category: g.category,
+            iconData: g.iconData || "",
+            statusLabel: rLabel,
+            reasonText: rReason,
+            statusClass: "bg-rose-500/20 text-rose-300 border-rose-500/30"
+          };
+        }),
         ...myAccepted.map(g => ({
+          idOrKey: g.id,
+          pathType: "approved_games",
           title: g.title,
           category: g.category,
+          iconData: g.iconData || "",
           statusLabel: "✅ Accepted",
           statusClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
         }))
       ];
 
-      listBox.innerHTML = rows.map(item => `
+      listBox.innerHTML = rows.map(item => {
+        const thumbHtml = item.iconData
+          ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0" />`
+          : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">🕹️</div>`;
+        return `
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-profile-in">
-          <div>
-            <h4 class="text-xs font-extrabold text-white">${escapeHTML(item.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(item.category)})</span></h4>
-            <p class="text-[11px] text-slate-400 mt-0.5">Ad Revenue: <span class="text-pink-400 font-semibold">Coming Soon</span></p>
+          <div class="flex items-center gap-3 min-w-0">
+            ${thumbHtml}
+            <div class="min-w-0">
+              <h4 class="text-xs font-extrabold text-white truncate">${escapeHTML(item.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(item.category)})</span></h4>
+              ${item.reasonText ? `<p class="text-[11px] text-amber-300 font-semibold mt-0.5">${escapeHTML(item.reasonText)}</p>` : ""}
+              <p class="text-[11px] text-slate-400 mt-0.5">Ad Revenue: <span class="text-pink-400 font-semibold">Coming Soon</span></p>
+            </div>
           </div>
-          <div class="flex items-center gap-2 no-select">
+          <div class="flex flex-wrap items-center gap-2 no-select">
+            <button type="button" onclick="openEditGameIconModal('${escapeHTML(item.pathType)}', '${escapeHTML(item.idOrKey)}')" class="text-[11px] bg-sky-600/25 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/30 font-bold px-2.5 py-1 rounded-lg transition cursor-pointer">
+              ✏️ Edit Icon
+            </button>
             <span class="text-[11px] font-bold border px-2.5 py-1 rounded-lg ${item.statusClass}">${item.statusLabel}</span>
             <span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-2 py-1 rounded-lg">💰 Coming Soon</span>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     window.openDeveloperProfileWindow = function() {
@@ -2206,6 +2258,7 @@
     });
 
     function initRealtimeListeners() {
+      attachPendingGamesListener();
       onValue(ref(db, "presence"), (snap) => {
         evaluatePresenceSnapshot(snap);
       });
@@ -2345,20 +2398,32 @@
         box.innerHTML = `<p class="text-xs text-slate-500">No pending games right now.</p>`;
         return;
       }
-      box.innerHTML = list.map(g => `
-        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-0.5 min-w-0">
-            <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">🕹️ ${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
-            <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-            <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span></p>
+      box.innerHTML = list.map(g => {
+        const iconThumb = g.iconData
+          ? `<img src="${escapeHTML(g.iconData)}" alt="Icon" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />`
+          : `<div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0">🕹️</div>`;
+        return `
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${iconThumb}
+              <div class="space-y-0.5 min-w-0">
+                <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
+                <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span></p>
+              </div>
+            </div>
           </div>
-          <div class="flex flex-wrap gap-1.5 no-select shrink-0">
+          <div class="flex flex-wrap gap-1.5 no-select">
             <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
             <button type="button" onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✅ Approve</button>
-            <button type="button" onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/85 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Reject</button>
+            <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'icon')" class="bg-amber-600/90 hover:bg-amber-500 text-slate-950 text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🖼️ Reject Icon</button>
+            <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'game')" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🕹️ Reject Game</button>
+            <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'both')" class="bg-rose-900/90 hover:bg-rose-800 text-rose-200 border border-rose-500/30 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">⛔ Reject Both</button>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     function renderAdminAllGamesList() {
@@ -2468,10 +2533,44 @@
       }
     };
 
-    window.rejectPendingGame = async function(key) {
+    window.rejectPendingPart = async function(key, rejectType = "both") {
       if (!isOwnerVerified) return;
+      const snap = await get(ref(db, `pending_games/${key}`));
+      if (!snap.exists()) return;
+      const val = snap.val();
+
+      const iconRejected = rejectType === "icon" || rejectType === "both";
+      const gameRejected = rejectType === "game" || rejectType === "both";
+
+      let feedbackMsg = "Icon aur Game dono mein problem hai. Dono sudhar kar dobara submit karein.";
+      if (rejectType === "icon") {
+        feedbackMsg = "Sirf Icon pasand nahi aaya / icon mein problem hai. Profile mein jaakar sirf Icon badlein.";
+      } else if (rejectType === "game") {
+        feedbackMsg = "Game mein problem hai (code/URL/gameplay check karein). Game sudhar kar dobara submit karein.";
+      }
+
+      await set(ref(db, `rejected_games/${key}`), {
+        ...val,
+        rejectType,
+        iconRejected,
+        gameRejected,
+        adminFeedback: feedbackMsg,
+        rejectedAt: Date.now()
+      }).catch(() => {});
+
       await remove(ref(db, `pending_games/${key}`));
-      showToast("🗑️ Game Rejected.");
+
+      if (rejectType === "icon") {
+        showToast("🖼️ Icon Rejected! Developer ko pata chalega ki sirf Icon sudharna hai.");
+      } else if (rejectType === "game") {
+        showToast("🕹️ Game Rejected! Developer ko pata chalega ki Game mein problem hai.");
+      } else {
+        showToast("⛔ Icon & Game Both Rejected!");
+      }
+    };
+
+    window.rejectPendingGame = async function(key) {
+      await window.rejectPendingPart(key, "both");
     };
 
     window.removePublishedGame = async function(id) {
@@ -2708,8 +2807,11 @@
       grid.innerHTML = allLiveGames.map(g => `
         <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition gpu-layer">
           <div>
-            <div class="h-28 bg-gradient-to-br ${g.color} flex items-center justify-center text-4xl relative no-select">
-              ${g.icon}
+            <div class="h-28 bg-gradient-to-br ${g.color} flex items-center justify-center text-4xl relative no-select overflow-hidden">
+              ${g.iconData
+                ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-full h-full object-cover" />`
+                : `${g.icon}`
+              }
               <span class="absolute top-2.5 left-2.5 text-[10px] font-bold bg-black/40 backdrop-blur px-2 py-0.5 rounded-full text-white">
                 ${escapeHTML(g.category)}
               </span>
@@ -3422,6 +3524,7 @@
         authorEmail: devGoogleProfile.email,
         authorUid: devGoogleProfile.uid || currentUserUid || "",
         verifiedGmail: true,
+        iconData: selectedStudioIconData || "",
         url: type === "url" ? url : "",
         code: type === "code" ? code : "",
         ts: Date.now()
@@ -3439,6 +3542,7 @@
         }
         document.getElementById("devGameTitle").value = "";
         document.getElementById("devGameUrl").value = "";
+        clearStudioIconSelection();
         showToast("✅ Game submitted! Admin Panel ke Pending mein show ho gaya hai.");
       }).catch((err) => {
         console.error("pending_games push error:", err);
@@ -3451,6 +3555,193 @@
     rebuildAllLiveGames();
     renderMyFriends();
     renderOnlinePlayers([]);
+
+    let pendingGamesListenerAttached = false;
+    function attachPendingGamesListener() {
+      if (pendingGamesListenerAttached) return;
+      pendingGamesListenerAttached = true;
+      onValue(ref(db, "pending_games"), (snap) => {
+        const list = [];
+        if (snap && snap.exists()) {
+          snap.forEach(child => {
+            const val = child.val();
+            if (val && typeof val === "object") {
+              list.push({
+                key: child.key,
+                title: String(val.title || "Untitled Game"),
+                category: String(val.category || "Arcade"),
+                author: String(val.author || "Developer"),
+                authorEmail: String(val.authorEmail || ""),
+                authorUid: String(val.authorUid || ""),
+                iconData: String(val.iconData || ""),
+                url: String(val.url || ""),
+                code: String(val.code || ""),
+                ts: Number(val.ts) || 0
+              });
+            }
+          });
+        }
+        list.sort((a, b) => b.ts - a.ts);
+        pendingGamesList = list;
+        const pendingStatEl = document.getElementById("adminStatPending");
+        if (pendingStatEl) pendingStatEl.innerText = list.length;
+        renderApprovalQueue(list);
+        refreshDeveloperProfileWindow();
+        updateDeveloperAndOwnerUI();
+      }, (err) => {
+        console.error("pending_games read error:", err);
+        showToast("⚠️ Firebase Rules check: pending_games read blocked (" + err.code + ")");
+      });
+    }
+
+    // ==================== GAME ICON SIZE LIMIT (MAX 80 KB RAW -> <= 28 KB COMPRESSED) & ICON-ONLY EDIT ====================
+    const MAX_RAW_ICON_BYTES = 80 * 1024;      // 80 KB max input file size
+    const MAX_STORED_ICON_BYTES = 28 * 1024;   // ~28 KB max compressed payload for RTDB safety
+
+    function compressIconFileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error("No file"));
+        if (file.size > MAX_RAW_ICON_BYTES) {
+          return reject(new Error("Icon size 80 KB se zyada nahi ho sakta! Chhota icon chunein."));
+        }
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          const img = new Image();
+          img.onload = function() {
+            const targetSize = 192;
+            const canvas = document.createElement("canvas");
+            canvas.width = targetSize;
+            canvas.height = targetSize;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, targetSize, targetSize);
+
+            const ratio = Math.min(targetSize / img.width, targetSize / img.height);
+            const drawW = Math.max(1, Math.round(img.width * ratio));
+            const drawH = Math.max(1, Math.round(img.height * ratio));
+            const offsetX = Math.floor((targetSize - drawW) / 2);
+            const offsetY = Math.floor((targetSize - drawH) / 2);
+            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+            let quality = 0.78;
+            let dataUrl = canvas.toDataURL("image/webp", quality);
+            if (!dataUrl.startsWith("data:image/webp")) {
+              dataUrl = canvas.toDataURL("image/jpeg", quality);
+            }
+            while (new Blob([dataUrl]).size > MAX_STORED_ICON_BYTES && quality > 0.35) {
+              quality -= 0.1;
+              dataUrl = canvas.toDataURL(dataUrl.startsWith("data:image/webp") ? "image/webp" : "image/jpeg", quality);
+            }
+            if (new Blob([dataUrl]).size > MAX_STORED_ICON_BYTES) {
+              return reject(new Error("Compressed icon abhi bhi 28 KB se bada hai. Simple icon chunein."));
+            }
+            resolve(dataUrl);
+          };
+          img.onerror = () => reject(new Error("Invalid image file."));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error("File read failed."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleStudioIconUpload = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressIconFileToDataUrl(file);
+        selectedStudioIconData = compressed;
+        const kb = (new Blob([compressed]).size / 1024).toFixed(1);
+        document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(compressed)}" alt="Icon" class="w-full h-full object-cover rounded-xl" />`;
+        document.getElementById("devIconStatusText").innerText = `Icon ready (${kb} KB stored • Max 80 KB allowed)`;
+        showToast(`🖼️ Icon ready (${kb} KB)`);
+      } catch (err) {
+        event.target.value = "";
+        showToast(`⚠️ ${err.message}`);
+      }
+    };
+
+    window.clearStudioIconSelection = function() {
+      selectedStudioIconData = "";
+      const inp = document.getElementById("devIconFileInput");
+      if (inp) inp.value = "";
+      document.getElementById("devIconPreviewBox").innerHTML = "🕹️";
+      document.getElementById("devIconStatusText").innerText = "Default icon active (0 KB)";
+    };
+
+    window.openEditGameIconModal = function(pathType, idOrKey) {
+      let item = null;
+      if (pathType === "pending_games") {
+        item = pendingGamesList.find(g => g.key === idOrKey);
+      } else if (pathType === "approved_games") {
+        item = communityGamesList.find(g => g.id === idOrKey);
+      } else if (pathType === "rejected_games") {
+        item = rejectedGamesMap[idOrKey] ? { key: idOrKey, ...rejectedGamesMap[idOrKey] } : null;
+      }
+      if (!item) return;
+      editingIconContext = { pathType, idOrKey, newIconData: item.iconData || "" };
+      document.getElementById("editIconGameLabel").innerText = `Game: ${item.title}`;
+      document.getElementById("editModalIconPreview").innerHTML = item.iconData
+        ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-full h-full object-cover rounded-xl" />`
+        : "🕹️";
+      document.getElementById("editModalIconMeta").innerText = item.iconData
+        ? `Current icon: ${(new Blob([item.iconData]).size / 1024).toFixed(1)} KB`
+        : "No custom icon yet (Max 80 KB)";
+      document.getElementById("devIconEditModal").classList.remove("hidden");
+    };
+
+    window.closeDevIconEditModal = function() {
+      document.getElementById("devIconEditModal").classList.add("hidden");
+      editingIconContext = { pathType: "", idOrKey: "", newIconData: "" };
+    };
+
+    window.handleEditModalIconFile = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressIconFileToDataUrl(file);
+        editingIconContext.newIconData = compressed;
+        const kb = (new Blob([compressed]).size / 1024).toFixed(1);
+        document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(compressed)}" alt="New Icon" class="w-full h-full object-cover rounded-xl" />`;
+        document.getElementById("editModalIconMeta").innerText = `New icon ready (${kb} KB • Save Icon dabayein)`;
+      } catch (err) {
+        event.target.value = "";
+        showToast(`⚠️ ${err.message}`);
+      }
+    };
+
+    window.saveEditedGameIcon = async function() {
+      const { pathType, idOrKey, newIconData } = editingIconContext;
+      if (!pathType || !idOrKey || !newIconData) {
+        showToast("⚠️ Pehle naya icon select karein!");
+        return;
+      }
+      try {
+        await update(ref(db, `${pathType}/${idOrKey}`), {
+          iconData: newIconData,
+          iconUpdatedAt: Date.now()
+        });
+        if (pathType === "rejected_games" && rejectedGamesMap[idOrKey]) {
+          rejectedGamesMap[idOrKey].iconData = newIconData;
+        } else if (pathType === "pending_games") {
+          pendingGamesList = pendingGamesList.map(g => g.key === idOrKey ? { ...g, iconData: newIconData } : g);
+        } else if (pathType === "approved_games") {
+          communityGamesList = communityGamesList.map(g => g.id === idOrKey ? { ...g, iconData: newIconData } : g);
+          rebuildAllLiveGames();
+        }
+        refreshDeveloperProfileWindow();
+        closeDevIconEditModal();
+        showToast("✅ Game ka icon update ho gaya!");
+      } catch (err) {
+        showToast(`⚠️ Icon update error: ${err.message}`);
+      }
+    };
+
+    onValue(ref(db, "rejected_games"), (snap) => {
+      rejectedGamesMap = snap && snap.exists() ? snap.val() : {};
+      refreshDeveloperProfileWindow();
+    }, () => {});
+
+    attachPendingGamesListener();
   </script>
 </body>
 </html>
