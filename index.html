@@ -618,45 +618,6 @@
             </div>
             <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
 
-  <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
-  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
-          <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
-        </div>
-        <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
-      </div>
-      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
-      <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
-      <div class="flex justify-end">
-        <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== REPORT FRIEND MODAL ==================== -->
-  <div id="reportFriendModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
-        <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
-      </div>
-      <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
-      <select id="reportReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-        <option value="Abusive / Toxic behaviour">Abusive / Toxic behaviour</option>
-        <option value="Spam / Unwanted messages">Spam / Unwanted messages</option>
-        <option value="Cheating / Unfair gameplay">Cheating / Unfair gameplay</option>
-        <option value="Other violation">Other violation</option>
-      </select>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeReportFriendModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
-      </div>
-    </form>
-  </div>
-
 </body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
@@ -3264,7 +3225,10 @@
     };
 
     window.inviteCurrentFriendToGame = function() {
-      if (!activePrivateFriend) return;
+      if (!activePrivateFriend || !activePrivateFriend.uid) {
+        showToast("⚠️ Select a friend from the list first!");
+        return;
+      }
       openChallengeGamePicker(activePrivateFriend.uid, activePrivateFriend.name);
     };
 
@@ -3382,18 +3346,28 @@
     }
 
     window.joinPrivateRoom = async function() {
-      const rawCode = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (!myUid) {
+        showToast("⏳ Connecting to server... Try again in 2 seconds.");
+        return;
+      }
+      currentUserUid = myUid;
+      const rawCode = document.getElementById("joinCodeInput").value.replace(/[^0-9A-Za-z]/g, "").trim().toUpperCase();
       if (rawCode.length < 4) {
         showToast("⚠️ Enter 4-digit Room Code!");
         return;
       }
       const roomId = `GW_${rawCode}`;
-      const roomSnap = await get(ref(db, `game_rooms/${roomId}`));
-      if (!roomSnap.exists()) {
-        showToast("❌ Room not found!");
+      const roomSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+      if (!roomSnap || !roomSnap.exists()) {
+        showToast("❌ Room not found! Check code or ask host to create again.");
         return;
       }
       const rData = roomSnap.val();
+      if (rData.player1Uid === currentUserUid) {
+        showToast("⚠️ You are already the host of this room!");
+        return;
+      }
       activeGameObj = resolveGameObjectFromRoomData(rData);
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       document.getElementById("roomCodeModal").classList.add("hidden");
@@ -3632,21 +3606,43 @@
       document.getElementById("gameModal").classList.remove("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
 
-      await update(ref(db, `game_rooms/${roomId}`), {
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (myUid) currentUserUid = myUid;
+      const myRoomPlayerRef = ref(db, `game_rooms/${roomId}/players/${currentUserUid}`);
+      const hostPlayerUid = (roomData && roomData.player1Uid) || hostUid || "";
+      const hostPlayerName = (roomData && roomData.player1) || hostName || "Host";
+
+      // Ensure Host's player node also exists in `players/` alongside Joiner's player node
+      const multiUpdates = {
         player2Uid: currentUserUid,
         player2: playerName,
-        status: "matched"
-      }).catch(() => {});
-      const myRoomPlayerRef = ref(db, `game_rooms/${roomId}/players/${currentUserUid}`);
-      await set(myRoomPlayerRef, {
-        uid: currentUserUid,
-        name: playerName,
-        role: "p2",
-        ts: Date.now()
-      }).catch(() => {});
+        status: "matched",
+        [`players/${currentUserUid}`]: {
+          uid: currentUserUid,
+          name: playerName,
+          role: "p2",
+          ts: Date.now()
+        }
+      };
+      if (hostPlayerUid && (!roomData || !roomData.players || !roomData.players[hostPlayerUid])) {
+        multiUpdates[`players/${hostPlayerUid}`] = {
+          uid: hostPlayerUid,
+          name: hostPlayerName,
+          role: "p1",
+          ts: Date.now()
+        };
+      }
+      await update(ref(db, `game_rooms/${roomId}`), multiUpdates).catch(async () => {
+        await set(myRoomPlayerRef, {
+          uid: currentUserUid,
+          name: playerName,
+          role: "p2",
+          ts: Date.now()
+        }).catch(() => {});
+      });
       onDisconnect(myRoomPlayerRef).remove().catch(() => {});
 
-      enterGameRoom(roomId, hostUid, hostName || "Player", false);
+      enterGameRoom(roomId, hostPlayerUid, hostPlayerName, false);
     }
 
     window.playWithSmartBotNow = function() {
@@ -3858,7 +3854,8 @@
 
       clearMatchResultTimers();
       currentResultShownKey = "";
-      peakRoomPlayersCount = botFlag ? 1 : 2;
+      peakRoomPlayersCount = 1;
+      const enteredRoomAt = Date.now();
       const resOverlay = document.getElementById("matchResultOverlay");
       if (resOverlay) resOverlay.classList.add("hidden");
 
@@ -3889,7 +3886,7 @@
         activeRoomPlayersRef = ref(db, `game_rooms/${roomId}/players`);
         onValue(activeRoomPlayersRef, (snap) => {
           const modalHidden = document.getElementById("gameModal").classList.contains("hidden");
-          if (modalHidden || isBotMatch) return;
+          if (modalHidden || isBotMatch || currentRoomId !== roomId) return;
 
           const activeList = [];
           if (snap.exists()) {
@@ -3897,6 +3894,17 @@
               const p = c.val();
               if (p && p.uid) activeList.push(p);
             });
+          }
+
+          // Re-register self in `players/` if initial snapshot arrived before write settled
+          if (currentUserUid && !activeList.some(p => p.uid === currentUserUid)) {
+            set(ref(db, `game_rooms/${roomId}/players/${currentUserUid}`), {
+              uid: currentUserUid,
+              name: playerName,
+              role: myRole,
+              ts: Date.now()
+            }).catch(() => {});
+            return;
           }
 
           if (activeList.length > peakRoomPlayersCount) {
@@ -3908,15 +3916,21 @@
             const namesSummary = others.map(o => o.name || "Player").join(", ");
             document.getElementById("opponentBadge").innerText = `${playerName} vs ${namesSummary}`;
             document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}`;
-          } else if (peakRoomPlayersCount >= 2 && activeList.length <= 1) {
-            // Only 1 player left in the room after others cancelled/left -> auto return to Home Screen!
-            showToast("🏠 All other players left — returning to Home Screen...");
-            setTimeout(() => {
-              if (!document.getElementById("gameModal").classList.contains("hidden") && !isBotMatch) {
+          } else if (peakRoomPlayersCount >= 2 && activeList.length <= 1 && (Date.now() - enteredRoomAt > 2000)) {
+            // Double-check database snapshot after 1.2s so transient sync hiccups never kick players out
+            setTimeout(async () => {
+              if (document.getElementById("gameModal").classList.contains("hidden") || isBotMatch || currentRoomId !== roomId) return;
+              const verifySnap = await get(ref(db, `game_rooms/${roomId}/players`)).catch(() => null);
+              let liveCount = 0;
+              if (verifySnap && verifySnap.exists()) {
+                verifySnap.forEach(c => { if (c.val() && c.val().uid) liveCount++; });
+              }
+              if (liveCount <= 1 && peakRoomPlayersCount >= 2) {
+                showToast("🏠 All other players left — returning to Home Screen...");
                 window.closeGameModal();
                 window.switchTab("arcade");
               }
-            }, 900);
+            }, 1200);
           }
         });
       }
@@ -4669,5 +4683,45 @@
 
     attachPendingGamesListener();
   </script>
+
+
+  <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
+  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
+          <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
+        </div>
+        <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
+      <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== REPORT FRIEND MODAL ==================== -->
+  <div id="reportFriendModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
+        <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
+      <select id="reportReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+        <option value="Abusive / Toxic behaviour">Abusive / Toxic behaviour</option>
+        <option value="Spam / Unwanted messages">Spam / Unwanted messages</option>
+        <option value="Cheating / Unfair gameplay">Cheating / Unfair gameplay</option>
+        <option value="Other violation">Other violation</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeReportFriendModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
+      </div>
+    </form>
+  </div>
 </body>
 </html>
