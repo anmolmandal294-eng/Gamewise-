@@ -3596,21 +3596,6 @@
           showToast("⚠️ Enable read/write on pending_games in Firebase Rules.");
         }
       });
-    });
-            }
-          });
-        }
-        list.sort((a, b) => b.ts - a.ts);
-        pendingGamesList = list;
-        const pendingStatEl = document.getElementById("adminStatPending");
-        if (pendingStatEl) pendingStatEl.innerText = list.length;
-        renderApprovalQueue(list);
-        refreshDeveloperProfileWindow();
-        updateDeveloperAndOwnerUI();
-      }, (err) => {
-        console.error("pending_games read error:", err);
-        showToast("⚠️ Firebase Rules check: pending_games read blocked (" + err.code + ")");
-      });
     }
 
     // ==================== GAME ICON SIZE LIMIT (MAX 80 KB RAW -> <= 28 KB COMPRESSED) & ICON-ONLY EDIT ====================
