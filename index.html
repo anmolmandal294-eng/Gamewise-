@@ -617,79 +617,6 @@
               </div>
             </div>
             <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
-  <script>
-    window.addEventListener("DOMContentLoaded", function() {
-      const grid = document.getElementById("gamesGrid");
-      if (grid && grid.children.length === 0) {
-        grid.innerHTML = `
-          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="h-28 bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-4xl relative no-select">❌⭕</div>
-              <div class="p-4">
-                <h4 class="font-extrabold text-base text-white">Tic-Tac-Toe Live</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5">By GameWise Official</p>
-              </div>
-            </div>
-            <div class="px-4 pb-4 no-select">
-              <button type="button" onclick="window.startMatchmaking && startMatchmaking('tictactoe')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">🎮 Play Live 1v1</button>
-            </div>
-          </div>
-          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="h-28 bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-4xl relative no-select">🎯</div>
-              <div class="p-4">
-                <h4 class="font-extrabold text-base text-white">Target Reflex Race</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5">By GameWise Official</p>
-              </div>
-            </div>
-            <div class="px-4 pb-4 no-select">
-              <button type="button" onclick="window.startMatchmaking && startMatchmaking('target')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">🎮 Play Live 1v1</button>
-            </div>
-          </div>
-        `;
-      }
-    });
-  </script>
-
-  <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
-  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
-          <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
-        </div>
-        <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
-      </div>
-      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
-      <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
-      <div class="flex justify-end">
-        <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== REPORT FRIEND MODAL ==================== -->
-  <div id="reportFriendModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
-        <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
-      </div>
-      <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
-      <select id="reportReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-        <option value="Abusive / Toxic behaviour">Abusive / Toxic behaviour</option>
-        <option value="Spam / Unwanted messages">Spam / Unwanted messages</option>
-        <option value="Cheating / Unfair gameplay">Cheating / Unfair gameplay</option>
-        <option value="Other violation">Other violation</option>
-      </select>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" onclick="closeReportFriendModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
-      </div>
-    </form>
-  </div>
-
 </body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
@@ -2994,42 +2921,79 @@
 
     window.submitFriendReportForm = async function(e) {
       e.preventDefault();
-      if (!reportingFriendTarget || !currentUserUid) return;
-      const reason = document.getElementById("reportReasonSelect").value;
-      await push(ref(db, "reports"), {
-        reportedUid: reportingFriendTarget.uid,
-        reportedName: reportingFriendTarget.name,
-        reporterUid: currentUserUid,
-        reporterName: playerName,
-        reason,
-        ts: Date.now()
-      }).catch(() => {});
-      showToast(`🚩 Report submitted against ${reportingFriendTarget.name}`);
+      const reporterId = (auth.currentUser && auth.currentUser.uid) || currentUserUid || deviceId;
+      if (!reportingFriendTarget) {
+        showToast("⚠️ Select a player to report.");
+        return;
+      }
+      const reasonEl = document.getElementById("reportReasonSelect");
+      const reason = (reasonEl && reasonEl.value) || "Other violation";
+      try {
+        await push(ref(db, "reports"), {
+          reportedUid: reportingFriendTarget.uid,
+          reportedName: reportingFriendTarget.name,
+          reporterUid: reporterId,
+          reporterName: playerName,
+          reason,
+          ts: Date.now()
+        });
+        showToast(`🚩 Report submitted against ${reportingFriendTarget.name}!`);
+      } catch (err) {
+        console.error("Report submit failed:", err);
+        showToast(`⚠️ Report error: ${err.message || "Check Firebase Rules"}`);
+      }
       closeReportFriendModal();
     };
 
+    function getAllAvailableChallengeGames() {
+      const merged = [];
+      const seen = new Set();
+      const sources = [
+        ...(Array.isArray(allLiveGames) ? allLiveGames : []),
+        ...builtInGames
+      ];
+      for (const g of sources) {
+        if (g && g.id && !seen.has(g.id)) {
+          seen.add(g.id);
+          merged.push(g);
+        }
+      }
+      return merged.length ? merged : builtInGames;
+    }
+
     window.openChallengeGamePicker = function(friendUid = null, friendName = null) {
-      const target = friendUid ? { uid: friendUid, name: friendName } : activePrivateFriend;
+      const target = (friendUid && friendName)
+        ? { uid: friendUid, name: friendName }
+        : (friendUid && activePrivateFriend && activePrivateFriend.uid === friendUid
+            ? activePrivateFriend
+            : (friendUid ? { uid: friendUid, name: (myFriendsMap[friendUid] && myFriendsMap[friendUid].name) || "Friend" } : activePrivateFriend));
+
       if (!target || !target.uid) {
         showToast("⚠️ Select a friend first to challenge!");
         return;
       }
       pendingChallengeFriend = target;
-      document.getElementById("challengeTargetFriendLabel").innerText = `Challenge ${target.name} (60s Accept Window)`;
-      const pool = Array.isArray(allLiveGames) && allLiveGames.length ? allLiveGames : builtInGames;
-      document.getElementById("challengeGamesList").innerHTML = pool.map(g => `
-        <button type="button" onclick="sendSixtySecGameChallenge('${escapeHTML(g.id)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2 transition cursor-pointer">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="text-xl shrink-0">${g.iconData ? `<img src="${escapeHTML(g.iconData)}" class="w-8 h-8 rounded-lg object-cover"/>` : (g.icon || "🕹️")}</span>
-            <div class="truncate">
-              <p class="text-xs font-extrabold text-white truncate">${escapeHTML(g.title)}</p>
-              <p class="text-[10px] text-slate-400">${escapeHTML(g.category || "Multiplayer")}</p>
+      const labelEl = document.getElementById("challengeTargetFriendLabel");
+      if (labelEl) labelEl.innerText = `Challenge ${target.name} (60s Accept Window)`;
+
+      const pool = getAllAvailableChallengeGames();
+      const listEl = document.getElementById("challengeGamesList");
+      if (listEl) {
+        listEl.innerHTML = pool.map(g => `
+          <button type="button" onclick="sendSixtySecGameChallenge('${escapeHTML(g.id)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2 transition cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xl shrink-0">${g.iconData ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-8 h-8 rounded-lg object-cover"/>` : (g.icon || "🕹️")}</span>
+              <div class="truncate">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHTML(g.title)}</p>
+                <p class="text-[10px] text-slate-400">${escapeHTML(g.category || "Multiplayer")}</p>
+              </div>
             </div>
-          </div>
-          <span class="text-[11px] font-bold bg-indigo-600 text-white px-2.5 py-1 rounded-lg shrink-0">⚔️ Send (60s)</span>
-        </button>
-      `).join("");
-      document.getElementById("challengeGamePickerModal").classList.remove("hidden");
+            <span class="text-[11px] font-bold bg-indigo-600 text-white px-2.5 py-1 rounded-lg shrink-0">⚔️ Send (60s)</span>
+          </button>
+        `).join("");
+      }
+      const modalEl = document.getElementById("challengeGamePickerModal");
+      if (modalEl) modalEl.classList.remove("hidden");
     };
 
     window.closeChallengePickerModal = function() {
