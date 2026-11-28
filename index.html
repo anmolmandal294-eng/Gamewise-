@@ -617,6 +617,46 @@
               </div>
             </div>
             <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
+
+  <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
+  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
+          <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
+        </div>
+        <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
+      <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== REPORT FRIEND MODAL ==================== -->
+  <div id="reportFriendModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
+        <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
+      <select id="reportReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+        <option value="Abusive / Toxic behaviour">Abusive / Toxic behaviour</option>
+        <option value="Spam / Unwanted messages">Spam / Unwanted messages</option>
+        <option value="Cheating / Unfair gameplay">Cheating / Unfair gameplay</option>
+        <option value="Other violation">Other violation</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeReportFriendModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
+      </div>
+    </form>
+  </div>
+
 </body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
@@ -2014,7 +2054,13 @@
         showToast("🔒 Please verify your Gmail account first!");
         return;
       }
-      const title = document.getElementById("devGameTitle").value.trim() || "My HTML5 Game (Preview)";
+      const titleInput = document.getElementById("devGameTitle");
+      const title = (titleInput && titleInput.value.trim()) || "";
+      if (!title) {
+        showToast("⚠️ Game ka naam (Game Title) dalna zaroori hai! Pehle naam dalein.");
+        if (titleInput) titleInput.focus();
+        return;
+      }
       const type = document.getElementById("devSubmitType").value;
       if (type === "url") {
         const url = document.getElementById("devGameUrl").value.trim();
@@ -4372,7 +4418,13 @@
       }
       if (!currentUserUid) return;
 
-      const title = document.getElementById("devGameTitle").value.trim();
+      const titleInput = document.getElementById("devGameTitle");
+      const title = (titleInput && titleInput.value.trim()) || "";
+      if (!title) {
+        showToast("⚠️ Game ka naam (Game Title) dalna zaroori hai! Pehle naam dalein.");
+        if (titleInput) titleInput.focus();
+        return;
+      }
       const category = document.getElementById("devGameCategory").value;
       const type = document.getElementById("devSubmitType").value;
       const url = document.getElementById("devGameUrl").value.trim();
