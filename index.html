@@ -1990,6 +1990,11 @@
             window.GameWiseSDK = sdkObj;
             window.GameWiseSync = sdkObj;
             window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() }, "*");
+            function isUtilityOrHudElement(el, txt) {
+              var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
+              return /new round|play again|rematch|sound|mute|audio|restart|reset|exit|back|menu|home|pause|settings|opponent|your turn|turns:|score|player|header|hud|navbar|chat/i.test(combined);
+            }
+
             function triggerRealElementTap(el) {
               if (!el) return;
               try {
@@ -2005,47 +2010,75 @@
             }
 
             function findPlayableGameTargets() {
-              var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td"));
+              var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td, canvas"));
               return allEls.filter(function(el) {
                 if (!el || el.disabled) return false;
                 if (el.id === "__gw_err_box") return false;
                 var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-                if (!rect || rect.width < 24 || rect.height < 24 || rect.width > 220 || rect.height > 260) return false;
+                if (!rect || rect.width < 22 || rect.height < 22) return false;
+                if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
+                if (rect.width > 240 || rect.height > 280) return false;
                 var txt = (el.innerText || "").trim();
-                if (/new round|sound|restart|exit|back|opponent|your turn|turns:|score/i.test(txt)) return false;
+                if (isUtilityOrHudElement(el, txt)) return false;
                 var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
                 var hasPointer = style && style.cursor === "pointer";
-                var isCardLike = /card|cell|tile|slot|square|box/i.test(String(el.className || ""));
-                var isShortOrHidden = txt === "" || txt === "✦" || txt === "?" || txt.length <= 2;
-                return (hasPointer || isCardLike || el.tagName === "BUTTON") && isShortOrHidden;
+                var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece/i.test(String(el.className || ""));
+                var isUnrevealedOrCompact = txt === "" || txt === "✦" || txt === "?" || txt.length <= 2;
+                return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && isUnrevealedOrCompact;
               });
+            }
+
+            function tapCanvasPlayfield(canvasEl) {
+              if (!canvasEl) return;
+              try {
+                var r = canvasEl.getBoundingClientRect();
+                if (!r || r.width < 40 || r.height < 40) return;
+                var tx = r.left + r.width * (0.2 + Math.random() * 0.6);
+                var ty = r.top + r.height * (0.2 + Math.random() * 0.6);
+                ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
+                  var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
+                  canvasEl.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: tx, clientY: ty }));
+                });
+              } catch (e) {}
             }
 
             var lastAiMoveAt = 0;
             function performAiMoveOnce() {
               try {
                 var nowT = Date.now();
-                if (nowT - lastAiMoveAt < 1400) return;
+                if (nowT - lastAiMoveAt < 950) return;
                 var targets = findPlayableGameTargets();
                 if (!targets.length) return;
-                var hiddenOnly = targets.filter(function(el) {
+                var canvases = targets.filter(function(el) { return el.tagName === "CANVAS"; });
+                var tiles = targets.filter(function(el) { return el.tagName !== "CANVAS"; });
+                var hiddenTiles = tiles.filter(function(el) {
                   var tx = (el.innerText || "").trim();
                   return tx === "" || tx === "✦" || tx === "?";
                 });
-                var pool = hiddenOnly.length ? hiddenOnly : targets;
+                var pool = hiddenTiles.length ? hiddenTiles : (tiles.length ? tiles : canvases);
+                if (!pool.length) return;
                 var pick = pool[Math.floor(Math.random() * pool.length)];
                 lastAiMoveAt = nowT;
-                triggerRealElementTap(pick);
+                if (pick.tagName === "CANVAS") {
+                  tapCanvasPlayfield(pick);
+                } else {
+                  triggerRealElementTap(pick);
+                }
               } catch (e) {}
             }
+
+            window.__GW_UNIVERSAL_AI__ = {
+              step: performAiMoveOnce,
+              isActive: function() { return Boolean(sdkObj.isBotMatch); }
+            };
 
             setInterval(function() {
               if (!sdkObj.isBotMatch) return;
               var bodyTxt = (document.body && document.body.innerText) || "";
-              if (/opponent'?s? turn|ai turn|bot'?s? turn/i.test(bodyTxt)) {
+              if (/opponent'?s? turn|gamewise ai'?s? turn|ai'?s? turn|ai turn|bot'?s? turn/i.test(bodyTxt)) {
                 performAiMoveOnce();
               }
-            }, 1300);
+            }, 950);
 
             window.addEventListener("message", function(ev) {
               if (!ev.data || !ev.data.gwType) return;
@@ -4257,7 +4290,7 @@
                 }
               }, "*");
             }
-          }, 1100);
+          }, 950);
         } else {
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
