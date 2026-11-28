@@ -56,7 +56,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Cross-Device Smooth Scrollbar (iOS Safari, Android, Tablet, Windows/Mac Desktop) */
+    /* Cross-Device Smooth Scrollbar */
     .smooth-scroll {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -76,7 +76,7 @@
       border-radius: 8px;
     }
 
-    /* Prevent iOS Safari auto-zoom on input focus (<16px font triggers zoom on iPhone/iPad) */
+    /* Prevent iOS Safari auto-zoom on input focus */
     @media screen and (max-width: 768px) {
       input[type="text"],
       input[type="url"],
@@ -189,8 +189,9 @@
         <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>💬</span> <span data-i18n="menuLounge">Live Lounge</span>
         </button>
-        <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span>
+        <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center justify-between">
+          <span class="flex items-center gap-2"><span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span></span>
+          <span id="menuStudioLockBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">🔒 Gmail</span>
         </button>
 
         <div class="my-1.5 border-t border-slate-800"></div>
@@ -269,7 +270,7 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs (Responsive across Phone, iPad/Tablet & Desktop) -->
+  <!-- Navigation Tabs -->
   <nav class="px-3 sm:px-4 pt-3 pb-2 max-w-5xl w-full mx-auto no-select">
     <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
       <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer">
@@ -282,8 +283,8 @@
       <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
         💬 <span data-i18n="tabLounge">Lounge</span>
       </button>
-      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
-        🛠️ <span data-i18n="tabStudio">Studio</span>
+      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer">
+        <span id="studioTabIcon">🔒</span> <span data-i18n="tabStudio">Studio</span>
       </button>
     </div>
   </nav>
@@ -410,35 +411,38 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: DEVELOPER STUDIO ==================== -->
+    <!-- ==================== TAB 4: DEVELOPER STUDIO (GMAIL-LOCKED UNTIL VERIFIED) ==================== -->
     <section id="view-studio" class="hidden space-y-5 mt-2">
-      <!-- Developer Gmail Login & Creator Program Card -->
+      <!-- Developer Gmail Verification Gate Card -->
       <div class="glass rounded-2xl p-4 sm:p-5 border border-indigo-500/25 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div id="devAvatarBadge" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-base font-extrabold text-white shrink-0">
-              👨‍💻
+            <div id="devAvatarBadge" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-indigo-600 flex items-center justify-center text-lg font-extrabold text-white shrink-0">
+              🔒
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h3 id="devAccountName" class="text-sm font-extrabold text-white">Developer Creator Account</h3>
+                <h3 id="devAccountName" class="text-sm font-extrabold text-white">Developer Studio Locked</h3>
                 <span id="devVerifiedPill" class="hidden text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  ✓ Gmail Linked
+                  ✓ Verified Gmail Account
+                </span>
+                <span id="devLockedPill" class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                  🔒 Gmail Login Required
                 </span>
               </div>
-              <p id="devAccountEmail" class="text-[11px] text-slate-400">Sign in with Gmail to link your developer profile, track games & unlock future Creator Earnings.</p>
+              <p id="devAccountEmail" class="text-[11px] text-slate-400 mt-0.5">Verify your real @gmail.com Google account to unlock game uploading and Creator Earnings.</p>
             </div>
           </div>
 
           <div class="flex items-center gap-2 no-select shrink-0">
-            <button id="devGoogleLoginBtn" type="button" onclick="signInDeveloperWithGoogle()" class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow flex items-center gap-2 transition cursor-pointer">
+            <button id="devGoogleLoginBtn" type="button" onclick="signInDeveloperWithGoogle()" class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow flex items-center gap-2 transition cursor-pointer">
               <svg class="w-4 h-4" viewBox="0 0 24 24">
                 <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
                 <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
                 <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
                 <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
               </svg>
-              <span>Continue with Gmail</span>
+              <span>Verify with Gmail</span>
             </button>
             <button id="devGoogleLogoutBtn" type="button" onclick="signOutDeveloperGoogle()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
               Switch Account
@@ -452,24 +456,40 @@
             <span class="text-base">💰</span>
             <div>
               <p class="text-xs font-extrabold text-amber-300">GameWise Creator Earnings — Coming Soon</p>
-              <p class="text-[11px] text-slate-400">Approved developers with linked Gmail will earn ad-share & rewards as platform traffic grows.</p>
+              <p class="text-[11px] text-slate-400">Verified Gmail developers will be eligible for ad-share & rewards when Creator Earnings launches.</p>
             </div>
           </div>
-          <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-sky-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
-            0 Games Submitted
+          <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
+            🔒 Locked
           </span>
         </div>
       </div>
 
-      <!-- Upload & Fullscreen Test Form -->
-      <div class="glass rounded-2xl p-4 sm:p-6">
+      <!-- Locked Overlay Card (Shown until genuine Gmail OAuth login succeeds) -->
+      <div id="studioLockedGateCard" class="glass rounded-2xl p-6 sm:p-8 border border-amber-500/30 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-2xl">
+          🛡️
+        </div>
+        <div class="max-w-md mx-auto space-y-1.5">
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Real Gmail Verification Required</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Spam aur fake email entries rokne ke liye Developer Studio tabhi khulega jab aap apne asli <strong class="text-amber-300">@gmail.com</strong> Google account se verify karenge.
+          </p>
+        </div>
+        <button type="button" onclick="signInDeveloperWithGoogle()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition inline-flex items-center gap-2 cursor-pointer">
+          <span>🔐</span> <span>Sign In With Google (Gmail) to Unlock</span>
+        </button>
+      </div>
+
+      <!-- Upload & Fullscreen Test Form (Strictly unlocked only after verified Google Gmail login) -->
+      <div id="studioUnlockedWorkspace" class="hidden glass rounded-2xl p-4 sm:p-6">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
             <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.</p>
           </div>
           <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold w-fit">
-            ⚡ Auto-Sync SDK Enabled
+            ⚡ Verified Dev Studio
           </span>
         </div>
 
@@ -537,7 +557,7 @@
     </section>
   </main>
 
-  <!-- ==================== DEDICATED FULL-SCREEN GAME PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
+  <!-- ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
   <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
     <div class="px-3 sm:px-5 pb-2.5 safe-top-pad bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -605,7 +625,7 @@
           <p id="adminStatLive" class="text-xl font-extrabold text-sky-400 mt-0.5">2</p>
         </div>
         <div class="glass rounded-2xl p-3.5 text-center">
-          <p class="text-[11px] text-slate-400">Developers</p>
+          <p class="text-[11px] text-slate-400">Verified Devs</p>
           <p id="adminStatDevs" class="text-xl font-extrabold text-pink-400 mt-0.5">0</p>
         </div>
       </div>
@@ -615,14 +635,14 @@
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Har submission mein developer ka Gmail aur naam dikhega. Pehle Play Preview check karke Approve ya Reject karein.</p>
+            <p class="text-[11px] text-slate-400">Har submission mein developer ka verified Gmail aur naam dikhega. Pehle Play Preview check karke Approve ya Reject karein.</p>
           </div>
           <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
         </div>
         <div id="approvalQueueList" class="space-y-2.5"></div>
       </div>
 
-      <!-- COMPLETE ALL GAMES MANAGER (BUILT-IN + COMMUNITY GAMES) -->
+      <!-- COMPLETE ALL GAMES MANAGER -->
       <div class="glass rounded-2xl p-5 border border-sky-500/30">
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -634,12 +654,12 @@
         <div id="adminAllGamesList" class="space-y-2.5"></div>
       </div>
 
-      <!-- Registered Developers Directory (Gmail + Info for Future Earnings) -->
+      <!-- Registered Developers Directory -->
       <div class="glass rounded-2xl p-5 border border-emerald-500/30">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 class="text-sm font-bold text-white">👨‍💻 Registered Developers (Gmail Directory)</h3>
-            <p class="text-[11px] text-slate-400">Gmail se login karne wale sabhi developers ki details aur unke games ka record yahan save rehta hai.</p>
+            <h3 class="text-sm font-bold text-white">👨‍💻 Verified Gmail Developers Directory</h3>
+            <p class="text-[11px] text-slate-400">Verified Gmail se login karne wale sabhi developers ki details aur unke games ka record yahan save rehta hai.</p>
           </div>
           <span id="devDirectoryBadge" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Devs</span>
         </div>
@@ -818,10 +838,8 @@
 
     const OWNER_PIN = "arvind6200";
 
-    // Detect iOS / Safari / Mobile devices for smooth popup/redirect handling
     const isIOSorMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
-    // Safe Storage Wrapper (works even in Safari Private Browsing / strict WebViews)
     const memoryStorage = {};
     function safeGetStorage(key) {
       try {
@@ -838,7 +856,6 @@
       }
     }
 
-    // Toast notification helper
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("gwToast");
@@ -848,14 +865,23 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.add("hidden");
-      }, 3200);
+      }, 3400);
     }
 
-    // Persistent Device ID so multiple tabs on the same phone/tablet/PC never create ghost players
     let deviceId = safeGetStorage("gw_device_id");
     if (!deviceId) {
       deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
       safeSetStorage("gw_device_id", deviceId);
+    }
+
+    // ==================== STRICT REAL GMAIL VERIFICATION HELPER ====================
+    function isVerifiedGmailAccount(userObj) {
+      if (!userObj || userObj.isAnonymous || !userObj.email) return false;
+      const emailLower = String(userObj.email).trim().toLowerCase();
+      const hasGoogleProvider = Array.isArray(userObj.providerData) &&
+        userObj.providerData.some(p => p && p.providerId === "google.com");
+      const isGmailAddress = emailLower.endsWith("@gmail.com") || emailLower.endsWith("@googlemail.com");
+      return Boolean(hasGoogleProvider && isGmailAddress && userObj.emailVerified !== false);
     }
 
     // ==================== DARK / LIGHT / SYSTEM THEME ENGINE ====================
@@ -1194,8 +1220,9 @@
     let currentChatRoom = "hindi";
     let activeGameObj = null;
     let listenersInitialized = false;
+    let authInProgress = false;
 
-    // Developer Gmail Profile State
+    // Developer Gmail Profile State (Strictly populated only when real @gmail.com Google account is verified)
     let devGoogleProfile = null;
     let registeredDevelopersList = [];
 
@@ -1248,45 +1275,76 @@
       return escapeHTML(clean);
     }
 
-    // ==================== DEVELOPER GMAIL LOGIN & PROFILE SYNC ====================
+    // ==================== DEVELOPER GMAIL LOCK & VERIFICATION SYNC ====================
     function updateDeveloperProfileUI() {
       const nameEl = document.getElementById("devAccountName");
       const emailEl = document.getElementById("devAccountEmail");
       const pillEl = document.getElementById("devVerifiedPill");
+      const lockedPillEl = document.getElementById("devLockedPill");
       const loginBtn = document.getElementById("devGoogleLoginBtn");
       const logoutBtn = document.getElementById("devGoogleLogoutBtn");
       const avatarEl = document.getElementById("devAvatarBadge");
       const badgeEl = document.getElementById("devSubmittedCountBadge");
+      const lockedGateCard = document.getElementById("studioLockedGateCard");
+      const unlockedWorkspace = document.getElementById("studioUnlockedWorkspace");
+      const studioTabIcon = document.getElementById("studioTabIcon");
+      const menuStudioLockBadge = document.getElementById("menuStudioLockBadge");
 
-      if (devGoogleProfile && devGoogleProfile.email) {
+      const isUnlocked = Boolean(devGoogleProfile && devGoogleProfile.email);
+
+      if (isUnlocked) {
         nameEl.innerText = devGoogleProfile.name || playerName;
         emailEl.innerText = devGoogleProfile.email;
         pillEl.classList.remove("hidden");
+        lockedPillEl.classList.add("hidden");
         loginBtn.classList.add("hidden");
         logoutBtn.classList.remove("hidden");
         if (devGoogleProfile.photoURL) {
           avatarEl.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Dev" class="w-full h-full object-cover rounded-xl" />`;
+        } else {
+          avatarEl.innerHTML = "✅";
         }
         const myCount = communityGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length
                       + pendingGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length;
         badgeEl.innerText = `${myCount} Games Linked`;
+        lockedGateCard.classList.add("hidden");
+        unlockedWorkspace.classList.remove("hidden");
+        if (studioTabIcon) studioTabIcon.innerText = "🛠️";
+        if (menuStudioLockBadge) {
+          menuStudioLockBadge.innerText = "✓ Verified";
+          menuStudioLockBadge.className = "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded";
+        }
       } else {
-        nameEl.innerText = "Developer Creator Account";
-        emailEl.innerText = "Sign in with Gmail to link your developer profile, track games & unlock future Creator Earnings.";
+        nameEl.innerText = "Developer Studio Locked";
+        emailEl.innerText = "Verify your real @gmail.com Google account to unlock game uploading and Creator Earnings.";
         pillEl.classList.add("hidden");
+        lockedPillEl.classList.remove("hidden");
         loginBtn.classList.remove("hidden");
         logoutBtn.classList.add("hidden");
-        avatarEl.innerHTML = "👨‍💻";
-        badgeEl.innerText = "Guest Mode";
+        avatarEl.innerHTML = "🔒";
+        badgeEl.innerText = "🔒 Locked";
+        lockedGateCard.classList.remove("hidden");
+        unlockedWorkspace.classList.add("hidden");
+        if (studioTabIcon) studioTabIcon.innerText = "🔒";
+        if (menuStudioLockBadge) {
+          menuStudioLockBadge.innerText = "🔒 Gmail";
+          menuStudioLockBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
+        }
       }
     }
 
-    async function saveDeveloperRecordToFirebase(userObj) {
-      if (!userObj || !userObj.email) return;
+    async function handleVerifiedGoogleUser(userObj) {
+      if (!isVerifiedGmailAccount(userObj)) {
+        devGoogleProfile = null;
+        updateDeveloperProfileUI();
+        return false;
+      }
+
+      const cleanEmail = String(userObj.email).trim().toLowerCase();
       devGoogleProfile = {
         uid: userObj.uid,
-        name: userObj.displayName || playerName,
-        email: userObj.email,
+        name: (userObj.displayName || cleanEmail.split("@")[0]).trim(),
+        email: cleanEmail,
         photoURL: userObj.photoURL || ""
       };
       updateDeveloperProfileUI();
@@ -1302,15 +1360,24 @@
         name: devGoogleProfile.name,
         email: devGoogleProfile.email,
         photoURL: devGoogleProfile.photoURL,
+        verifiedGmail: true,
         lastActive: Date.now()
       });
+      return true;
     }
 
-    // Handle redirect completion on iOS Safari / Mobile browsers
     getRedirectResult(auth).then(async (res) => {
-      if (res && res.user && res.user.email) {
-        await saveDeveloperRecordToFirebase(res.user);
-        showToast(`✅ Gmail Linked: ${res.user.email}`);
+      if (res && res.user) {
+        if (isVerifiedGmailAccount(res.user)) {
+          await handleVerifiedGoogleUser(res.user);
+          showToast(`✅ Gmail Verified: ${res.user.email}`);
+        } else {
+          await signOut(auth);
+          devGoogleProfile = null;
+          updateDeveloperProfileUI();
+          await signInAnonymously(auth);
+          showToast("❌ Sirf asli @gmail.com Google account se login allowed hai!");
+        }
       }
     }).catch((err) => {
       if (err && err.code !== "auth/no-auth-event") {
@@ -1319,6 +1386,11 @@
     });
 
     window.signInDeveloperWithGoogle = async function() {
+      if (authInProgress) return;
+      authInProgress = true;
+      const btn = document.getElementById("devGoogleLoginBtn");
+      if (btn) btn.disabled = true;
+
       try {
         let result;
         if (auth.currentUser && auth.currentUser.isAnonymous) {
@@ -1334,25 +1406,36 @@
         } else {
           result = await signInWithPopup(auth, googleProvider);
         }
+
         if (result && result.user) {
-          await saveDeveloperRecordToFirebase(result.user);
-          showToast(`✅ Gmail Linked: ${result.user.email}`);
+          if (isVerifiedGmailAccount(result.user)) {
+            await handleVerifiedGoogleUser(result.user);
+            showToast(`✅ Gmail Verified: ${result.user.email}`);
+          } else {
+            await signOut(auth);
+            devGoogleProfile = null;
+            updateDeveloperProfileUI();
+            await signInAnonymously(auth);
+            showToast("❌ Sirf verified @gmail.com account se hi studio unlock hoga!");
+          }
         }
       } catch (err) {
         console.error("Google Sign-In Error:", err);
-        // Fallback to Redirect on iOS Safari / Tablet / Mobile if popup is blocked
         if (err.code === "auth/popup-blocked" || (isIOSorMobile && err.code === "auth/cancelled-popup-request")) {
           showToast("Redirecting to Google Sign-In...");
           await signInWithRedirect(auth, googleProvider);
           return;
         }
         if (err.code === "auth/operation-not-allowed") {
-          showToast("⚠️ Enable Google Sign-In in Firebase Console first!");
+          showToast("⚠️ Firebase Console mein Google Sign-In Enable karein!");
         } else if (err.code === "auth/unauthorized-domain") {
-          showToast("⚠️ Add this domain to Firebase Authorized Domains!");
+          showToast("⚠️ Firebase Authorized Domains mein apni site add karein!");
         } else if (err.code !== "auth/popup-closed-by-user") {
-          showToast(`⚠️ Gmail Sign-In: ${err.message}`);
+          showToast(`⚠️ Gmail Login failed: ${err.message}`);
         }
+      } finally {
+        authInProgress = false;
+        if (btn) btn.disabled = false;
       }
     };
 
@@ -1362,7 +1445,7 @@
         devGoogleProfile = null;
         updateDeveloperProfileUI();
         await signInAnonymously(auth);
-        showToast("Switched back to Guest mode.");
+        showToast("🔒 Developer Studio locked. Sign in with Gmail again to unlock.");
       } catch (e) {
         console.error(e);
       }
@@ -1476,6 +1559,10 @@
     };
 
     window.openDeveloperFullscreenPreview = function() {
+      if (!devGoogleProfile || !devGoogleProfile.email) {
+        showToast("🔒 Please verify your Gmail account first!");
+        return;
+      }
       const title = document.getElementById("devGameTitle").value.trim() || "My HTML5 Game (Preview)";
       const type = document.getElementById("devSubmitType").value;
       if (type === "url") {
@@ -1538,6 +1625,10 @@
     updateCodeSizeCounter();
 
     window.loadHtmlFileIntoStudio = function(event) {
+      if (!devGoogleProfile || !devGoogleProfile.email) {
+        showToast("🔒 Gmail login required first!");
+        return;
+      }
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1640,8 +1731,8 @@
         statusEl.innerText = "● Live Synced";
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
-        if (user.email) {
-          await saveDeveloperRecordToFirebase(user);
+        if (isVerifiedGmailAccount(user)) {
+          await handleVerifiedGoogleUser(user);
         } else {
           devGoogleProfile = null;
           updateDeveloperProfileUI();
@@ -1772,7 +1863,10 @@
         const devs = [];
         if (snap.exists()) {
           snap.forEach(child => {
-            devs.push({ key: child.key, ...child.val() });
+            const val = child.val();
+            if (val && val.email && String(val.email).toLowerCase().endsWith("@gmail.com")) {
+              devs.push({ key: child.key, ...val });
+            }
           });
         }
         registeredDevelopersList = devs;
@@ -1876,7 +1970,7 @@
         <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)} <span class="text-slate-400">(${escapeHTML(g.category)})</span></h4>
-            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • <span class="text-sky-300">${escapeHTML(g.authorEmail || "Guest (No Gmail)")}</span></p>
+            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • <span class="text-sky-300">${escapeHTML(g.authorEmail || "Unverified")}</span></p>
           </div>
           <div class="flex flex-wrap gap-1.5 no-select">
             <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Play Preview</button>
@@ -1928,7 +2022,7 @@
               <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Live Community</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Guest")})</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Verified")})</p>
           </div>
           <div class="flex gap-1.5 no-select">
             <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.id)}', false)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
@@ -1947,7 +2041,7 @@
       if (badge) badge.innerText = `${registeredDevelopersList.length} Devs`;
 
       if (!registeredDevelopersList.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">Abhi kisi developer ne Gmail se login nahi kiya hai.</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500">Abhi kisi developer ne verified Gmail se login nahi kiya hai.</p>`;
         return;
       }
 
@@ -1983,7 +2077,12 @@
       if (!isAdminUnlocked) return;
       const snap = await get(ref(db, `pending_games/${key}`));
       if (snap.exists()) {
-        await push(ref(db, "approved_games"), { ...snap.val(), autoOptimized: true });
+        const val = snap.val();
+        if (!val.authorEmail || !String(val.authorEmail).toLowerCase().endsWith("@gmail.com")) {
+          showToast("⚠️ Unverified submission blocked from publishing.");
+          return;
+        }
+        await push(ref(db, "approved_games"), { ...val, autoOptimized: true });
         await remove(ref(db, `pending_games/${key}`));
         showToast("✅ Game Approved & Published!");
       }
@@ -2804,7 +2903,7 @@
       showToast("✨ Status posted live!");
     };
 
-    // ==================== CLEAN DEVELOPER STUDIO ====================
+    // ==================== GMAIL-PROTECTED DEVELOPER STUDIO ====================
     window.toggleDevInputType = function() {
       const type = document.getElementById("devSubmitType").value;
       document.getElementById("devUrlBox").classList.toggle("hidden", type !== "url");
@@ -2813,7 +2912,12 @@
 
     window.submitDeveloperGame = function(e) {
       e.preventDefault();
+      if (!devGoogleProfile || !devGoogleProfile.email || !String(devGoogleProfile.email).toLowerCase().endsWith("@gmail.com")) {
+        showToast("🔒 Verified @gmail.com login required to submit games!");
+        return;
+      }
       if (!currentUserUid) return;
+
       const title = document.getElementById("devGameTitle").value.trim();
       const category = document.getElementById("devGameCategory").value;
       const type = document.getElementById("devSubmitType").value;
@@ -2829,16 +2933,13 @@
         return;
       }
 
-      const authorDisplay = devGoogleProfile && devGoogleProfile.name ? devGoogleProfile.name : playerName;
-      const authorEmail = devGoogleProfile && devGoogleProfile.email ? devGoogleProfile.email : "";
-      const authorUid = devGoogleProfile && devGoogleProfile.uid ? devGoogleProfile.uid : currentUserUid;
-
       push(ref(db, "pending_games"), {
         title,
         category,
-        author: authorDisplay,
-        authorEmail,
-        authorUid,
+        author: devGoogleProfile.name || playerName,
+        authorEmail: devGoogleProfile.email,
+        authorUid: devGoogleProfile.uid,
+        verifiedGmail: true,
         url: type === "url" ? url : "",
         code: type === "code" ? code : "",
         ts: Date.now()
@@ -2846,7 +2947,7 @@
 
       document.getElementById("devGameTitle").value = "";
       document.getElementById("devGameUrl").value = "";
-      showToast("✅ Game submitted! Admin approval ke baad yeh live ho jayega.");
+      showToast("✅ Game submitted with Verified Gmail! Admin approval ke baad live ho jayega.");
     };
 
     applyThemeMode(currentThemeMode);
