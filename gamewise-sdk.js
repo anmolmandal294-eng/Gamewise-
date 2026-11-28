@@ -1,7 +1,7 @@
 /**
  * GameWise Official Universal SDK v2.0
  * Works seamlessly for both Single-File HTML5 Games and GitHub Hosted URLs (Cross-Origin Iframe Bridge)
- * Repo: https://arvind6150881.github.io/Gamewise-/gamewise-sdk.js
+ * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
  */
 (function (global) {
   "use strict";
