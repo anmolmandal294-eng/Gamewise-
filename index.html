@@ -578,16 +578,53 @@
                 </button>
               </div>
             </div>
-            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
+            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
+  <script>
+    window.addEventListener("DOMContentLoaded", function() {
+      const grid = document.getElementById("gamesGrid");
+      if (grid && grid.children.length === 0) {
+        grid.innerHTML = `
+          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="h-28 bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-4xl relative no-select">❌⭕</div>
+              <div class="p-4">
+                <h4 class="font-extrabold text-base text-white">Tic-Tac-Toe Live</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">By GameWise Official</p>
+              </div>
+            </div>
+            <div class="px-4 pb-4 no-select">
+              <button type="button" onclick="window.startMatchmaking && startMatchmaking('tictactoe')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">🎮 Play Live 1v1</button>
+            </div>
+          </div>
+          <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="h-28 bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-4xl relative no-select">🎯</div>
+              <div class="p-4">
+                <h4 class="font-extrabold text-base text-white">Target Reflex Race</h4>
+                <p class="text-[11px] text-slate-400 mt-0.5">By GameWise Official</p>
+              </div>
+            </div>
+            <div class="px-4 pb-4 no-select">
+              <button type="button" onclick="window.startMatchmaking && startMatchmaking('target')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">🎮 Play Live 1v1</button>
+            </div>
+          </div>
+        `;
+      }
+    });
+  </script>
+</body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
               <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
             </div>
           </div>
 
-          <div id="devUrlBox" class="hidden">
-            <label class="block text-xs font-bold text-slate-300 mb-1">Playable HTTPS Game URL *</label>
+          <div id="devUrlBox" class="hidden space-y-1.5">
+            <label class="block text-xs font-bold text-slate-300">Playable HTTPS Game URL (GitHub Pages / Hosted) *</label>
             <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+            <p class="text-[11px] text-sky-300">
+              💡 Tip: GitHub host URL ke saath upar <strong>Choose Icon</strong> se apna icon zaroor match karein taaki Arcade aur Profile mein aapka hi icon dikhe.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 no-select">
@@ -2800,11 +2837,12 @@
     // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING ====================
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
-      document.getElementById("gameCountLabel").innerText = `${allLiveGames.length} Live`;
-      if (!allLiveGames.length) {
-        grid.innerHTML = `<div class="col-span-full glass rounded-2xl p-6 text-center text-xs text-slate-400">No active games right now. Check back soon!</div>`;
-        return;
+      if (!grid) return;
+      if (!Array.isArray(allLiveGames) || !allLiveGames.length) {
+        allLiveGames = [...builtInGames];
       }
+      const countEl = document.getElementById("gameCountLabel");
+      if (countEl) countEl.innerText = `${allLiveGames.length} Live`;
       grid.innerHTML = allLiveGames.map(g => `
         <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition gpu-layer">
           <div>
@@ -2906,6 +2944,122 @@
       await joinExistingRoom(roomId, rData.player1Uid, rData.player1);
     };
 
+
+    // ==================== UNIVERSAL 4-PLAYER HIDDEN SERVER (SHARD) & AUTO-SPILLOVER ENGINE ====================
+    const MAX_HIDDEN_SHARD_PLAYERS = 4;
+    let activeShardRef = null;
+
+    function getOrCreateHiddenRoomId() {
+      return "GW_" + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    async function claimHiddenFourPlayerShard(game) {
+      const now = Date.now();
+      const shardsRootRef = ref(db, `game_shards/${game.id}`);
+      let snap = null;
+      try {
+        snap = await get(shardsRootRef);
+      } catch (e) {
+        snap = null;
+      }
+
+      let candidateShards = [];
+      let maxShardIndex = 0;
+
+      if (snap && snap.exists()) {
+        snap.forEach(child => {
+          const val = child.val();
+          if (val && typeof val === "object") {
+            const match = /^shard_(\d+)$/.exec(child.key);
+            const idx = match ? Number(match[1]) : 1;
+            if (idx > maxShardIndex) maxShardIndex = idx;
+            candidateShards.push({ key: child.key, idx, val });
+          }
+        });
+        candidateShards.sort((a, b) => a.idx - b.idx);
+      }
+
+      // Scan shards in ascending order (shard_1 -> shard_2 -> shard_3...) to fill up to 4 players before spilling over
+      for (const entry of candidateShards) {
+        const shardRef = ref(db, `game_shards/${game.id}/${entry.key}`);
+        let joinedSuccessfully = false;
+        let roomToJoin = "";
+        let hostUid = "";
+        let hostName = "";
+
+        try {
+          await runTransaction(shardRef, (curr) => {
+            if (!curr || typeof curr !== "object" || !curr.roomId) return curr;
+            const playersObj = curr.players && typeof curr.players === "object" ? { ...curr.players } : {};
+            // Prune stale disconnected players (> 25s)
+            Object.keys(playersObj).forEach(k => {
+              if (!playersObj[k] || (Date.now() - (Number(playersObj[k].ts) || 0) >= 25000)) {
+                delete playersObj[k];
+              }
+            });
+            const activeCount = Object.keys(playersObj).length;
+            if (activeCount === 0 || activeCount >= MAX_HIDDEN_SHARD_PLAYERS || playersObj[currentUserUid]) {
+              return curr;
+            }
+            playersObj[currentUserUid] = {
+              uid: currentUserUid,
+              name: playerName,
+              slot: activeCount + 1,
+              ts: Date.now()
+            };
+            joinedSuccessfully = true;
+            roomToJoin = curr.roomId;
+            hostUid = curr.hostUid || "";
+            hostName = curr.hostName || "Player";
+            return {
+              ...curr,
+              players: playersObj,
+              playerCount: Object.keys(playersObj).length,
+              status: Object.keys(playersObj).length >= MAX_HIDDEN_SHARD_PLAYERS ? "full" : "open",
+              updatedAt: Date.now()
+            };
+          });
+        } catch (err) {
+          joinedSuccessfully = false;
+        }
+
+        if (joinedSuccessfully && roomToJoin) {
+          const slotRef = ref(db, `game_shards/${game.id}/${entry.key}/players/${currentUserUid}`);
+          activeShardRef = slotRef;
+          onDisconnect(slotRef).remove().catch(() => {});
+          return { joinedExisting: true, roomId: roomToJoin, hostUid, hostName, shardKey: entry.key };
+        }
+      }
+
+      // Auto-spillover: create next hidden shard when all existing shards are full (4/4) or none are open
+      const nextShardKey = `shard_${maxShardIndex + 1}`;
+      const newRoomId = getOrCreateHiddenRoomId();
+      const newShardRef = ref(db, `game_shards/${game.id}/${nextShardKey}`);
+      activeShardRef = newShardRef;
+      await set(newShardRef, {
+        gameId: game.id,
+        roomId: newRoomId,
+        hostUid: currentUserUid,
+        hostName: playerName,
+        maxPlayers: MAX_HIDDEN_SHARD_PLAYERS,
+        playerCount: 1,
+        status: "open",
+        players: {
+          [currentUserUid]: {
+            uid: currentUserUid,
+            name: playerName,
+            slot: 1,
+            ts: Date.now()
+          }
+        },
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }).catch(() => {});
+      onDisconnect(newShardRef).remove().catch(() => {});
+
+      return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
+    }
+
     window.startMatchmaking = async function(gameId) {
       if (!currentUserUid) {
         showToast("⏳ Connecting to server... Try again in 2 seconds.");
@@ -2914,31 +3068,13 @@
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
       if (!activeGameObj) return;
 
-      const lobbyRef = ref(db, `waiting_lobby/${activeGameObj.id}`);
-      let claimedRoom = null;
-
-      await runTransaction(lobbyRef, (currentWaiter) => {
-        if (currentWaiter && currentWaiter.uid !== currentUserUid && Date.now() - currentWaiter.ts < 20000) {
-          claimedRoom = currentWaiter;
-          return null;
-        }
-        return currentWaiter;
-      });
-
-      if (claimedRoom) {
-        await joinExistingRoom(claimedRoom.roomId, claimedRoom.uid, claimedRoom.name);
-      } else {
-        const newRoomId = "GW_" + Math.floor(1000 + Math.random() * 9000);
-        activeLobbyWaitRef = lobbyRef;
-        await set(lobbyRef, {
-          uid: currentUserUid,
-          name: playerName,
-          roomId: newRoomId,
-          ts: Date.now()
-        });
-        onDisconnect(lobbyRef).remove();
-        setupRoomHost(newRoomId, false);
+      const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
+      if (shardResult.joinedExisting && shardResult.roomId) {
+        await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
+        return;
       }
+
+      setupRoomHost(shardResult.roomId, false);
     };
 
     async function setupRoomHost(roomId, isPrivateCode) {
@@ -3018,8 +3154,12 @@
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       if (activeLobbyWaitRef) {
-        remove(activeLobbyWaitRef);
+        remove(activeLobbyWaitRef).catch(() => {});
         activeLobbyWaitRef = null;
+      }
+      if (activeShardRef) {
+        remove(activeShardRef).catch(() => {});
+        activeShardRef = null;
       }
       if (activeRoomWatchRef) {
         off(activeRoomWatchRef);
@@ -3082,8 +3222,12 @@
       clearInterval(countdownInterval);
       if (botPaceTimer) { clearInterval(botPaceTimer); botPaceTimer = null; }
       if (activeLobbyWaitRef) {
-        remove(activeLobbyWaitRef);
+        remove(activeLobbyWaitRef).catch(() => {});
         activeLobbyWaitRef = null;
+      }
+      if (activeShardRef) {
+        remove(activeShardRef).catch(() => {});
+        activeShardRef = null;
       }
       if (activeRoomWatchRef) off(activeRoomWatchRef);
       if (currentRoomRef) off(currentRoomRef);
