@@ -428,7 +428,7 @@
                   🔒 Gmail Login Required
                 </span>
               </div>
-              <p id="devAccountEmail" class="text-[11px] text-slate-400 mt-0.5">Verify your real @gmail.com Google account to unlock game uploading and Creator Earnings.</p>
+              <p id="devAccountEmail" class="text-[11px] text-slate-400 mt-0.5">Verify your real @gmail.com Google account to unlock game uploading and User Profile stats.</p>
             </div>
           </div>
 
@@ -442,6 +442,9 @@
               </svg>
               <span>Verify with Gmail</span>
             </button>
+            <button id="devOpenProfileBtn" type="button" onclick="openDeveloperProfileWindow()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+              👤 My Dev Profile
+            </button>
             <button id="devGoogleLogoutBtn" type="button" onclick="signOutDeveloperGoogle()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
               Switch Account
             </button>
@@ -452,8 +455,8 @@
           <div class="flex items-center gap-2">
             <span class="text-base">💰</span>
             <div>
-              <p class="text-xs font-extrabold text-amber-300">GameWise Creator Earnings — Coming Soon</p>
-              <p class="text-[11px] text-slate-400">Verified Gmail developers will be eligible for ad-share & rewards when Creator Earnings launches.</p>
+              <p class="text-xs font-extrabold text-amber-300">GameWise Creator Revenue — Coming Soon</p>
+              <p class="text-[11px] text-slate-400">Track uploaded, approved & pending games in your User Profile window. Game revenue & ad-share system is Coming Soon.</p>
             </div>
           </div>
           <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
@@ -469,7 +472,7 @@
         <div class="max-w-md mx-auto space-y-1.5">
           <h3 class="text-base sm:text-lg font-extrabold text-white">Real Gmail Verification Required</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Spam aur fake email entries rokne ke liye Developer Studio tabhi khulega jab aap apne asli <strong class="text-amber-300">@gmail.com</strong> Google account se verify karenge.
+            Spam aur fake email entries rokne ke liye Developer Studio aur User Profile tabhi khulenge jab aap apne asli <strong class="text-amber-300">@gmail.com</strong> Google account se verify karenge.
           </p>
         </div>
         <button type="button" onclick="signInDeveloperWithGoogle()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition inline-flex items-center gap-2 cursor-pointer">
@@ -483,9 +486,9 @@
             <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
             <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.</p>
           </div>
-          <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold w-fit">
-            ⚡ Verified Dev Studio
-          </span>
+          <button type="button" onclick="openDeveloperProfileWindow()" class="text-[11px] bg-indigo-500/20 hover:bg-indigo-500/30 text-sky-300 border border-indigo-500/30 px-3 py-1.5 rounded-full font-bold w-fit cursor-pointer">
+            👤 Open User Profile Window
+          </button>
         </div>
 
         <form onsubmit="submitDeveloperGame(event)" class="space-y-4 mt-4">
@@ -552,8 +555,90 @@
     </section>
   </main>
 
+  <!-- ==================== DEDICATED DEVELOPER USER PROFILE WINDOW ==================== -->
+  <div id="developerProfileWindow" class="hidden fixed inset-0 z-[65] bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
+    <div class="px-4 pb-3.5 safe-top-pad border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="profileWinAvatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-base font-extrabold text-white shrink-0 overflow-hidden">
+          👨‍💻
+        </div>
+        <div class="truncate">
+          <h2 id="profileWinName" class="text-sm sm:text-base font-extrabold text-white truncate">Developer Profile</h2>
+          <p id="profileWinEmail" class="text-[11px] text-sky-300 truncate">verified@gmail.com</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="closeDeveloperProfileWindow()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+          ← Back
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
+      <!-- 4 Live Game Metrics: Total Uploaded, Approved, Pending & Revenue (Coming Soon) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass rounded-2xl p-4 text-center border border-sky-500/25">
+          <p class="text-[11px] text-slate-400">Games Submitted</p>
+          <p id="profStatTotal" class="text-2xl font-extrabold text-sky-400 mt-1">0</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Total games</p>
+        </div>
+
+        <div class="glass rounded-2xl p-4 text-center border border-emerald-500/25">
+          <p class="text-[11px] text-slate-400">Approved Live</p>
+          <p id="profStatApproved" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">In Arcade</p>
+        </div>
+
+        <div class="glass rounded-2xl p-4 text-center border border-amber-500/25">
+          <p class="text-[11px] text-slate-400">Pending Review</p>
+          <p id="profStatPending" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Awaiting approval</p>
+        </div>
+
+        <div class="glass rounded-2xl p-4 text-center border border-pink-500/25 relative">
+          <span class="inline-block text-[9px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full mb-1">
+            Coming Soon
+          </span>
+          <p class="text-[11px] text-slate-400">Game Revenue</p>
+          <p id="profStatRevenue" class="text-lg sm:text-xl font-extrabold text-pink-400 mt-0.5">Coming Soon</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Revenue & Ads: Soon</p>
+        </div>
+      </div>
+
+      <!-- Coming Soon Revenue & Monetization Notice Card -->
+      <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-pink-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-base">💼</span>
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-300">Creator Revenue & Ad Monetization — Coming Soon</h3>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Per-game earnings, ad-share payouts, aur revenue analytics abhi <strong>Coming Soon</strong> phase mein hain. Abhi aap apne games upload karke live status (Approved / Pending) track kar sakte hain.
+          </p>
+        </div>
+        <span class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl shrink-0">
+          ⏳ Coming Soon
+        </span>
+      </div>
+
+      <!-- Developer's Per-Game Breakdown List -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">🕹️ My Games & Status</h3>
+            <p class="text-[11px] text-slate-400">Har game ka approval status aur revenue status (Coming Soon) yahan dikhega.</p>
+          </div>
+          <button type="button" onclick="closeDeveloperProfileWindow(); switchTab('studio');" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
+            + Upload Game
+          </button>
+        </div>
+        <div id="developerGamesBreakdownList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
-  <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
+  <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[65] bg-slate-950 flex flex-col">
     <div class="px-3 sm:px-5 pb-2.5 safe-top-pad bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition shrink-0 cursor-pointer">
@@ -661,11 +746,14 @@
         <div id="adminDevelopersList" class="space-y-2"></div>
       </div>
 
-      <!-- Edge-Ad Manager -->
+      <!-- Edge-Ad & Revenue Manager (Coming Soon for Revenue/Ads Payouts) -->
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Edge-Ad Manager (Adsterra / AdSense)</h3>
-          <p class="text-[11px] text-slate-400">Yahan paste kiye gaye ads sirf screen ke kinare par non-intrusive tarike se live chalenge.</p>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-400">💰 Edge-Ad & Revenue Manager (Revenue: Coming Soon)</h3>
+            <p class="text-[11px] text-slate-400">Edge banner slots aur creator revenue split system — Coming Soon.</p>
+          </div>
+          <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-full shrink-0">Coming Soon</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
@@ -771,7 +859,7 @@
     </div>
   </div>
 
-  <!-- ==================== OWNER GMAIL AUTH GATE MODAL (ZERO HARDCODED PASSWORD) ==================== -->
+  <!-- ==================== OWNER GMAIL AUTH GATE MODAL ==================== -->
   <div id="ownerAuthModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-amber-500/30 text-center">
       <div class="flex items-center justify-between">
@@ -838,7 +926,6 @@
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
-    // Passwordless Owner Gmail Verification (Zero hardcoded password or PIN in source code)
     const OWNER_EMAIL = "am6150881@gmail.com";
     const isIOSorMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
@@ -1284,6 +1371,81 @@
       return escapeHTML(clean);
     }
 
+    // ==================== DEVELOPER USER PROFILE WINDOW & STATS ====================
+    function refreshDeveloperProfileWindow() {
+      const winEl = document.getElementById("developerProfileWindow");
+      if (!devGoogleProfile || !devGoogleProfile.email) {
+        if (winEl) winEl.classList.add("hidden");
+        return;
+      }
+
+      const emailLower = devGoogleProfile.email.toLowerCase();
+      const myApproved = communityGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
+      const myPending = pendingGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
+      const totalSubmitted = myApproved.length + myPending.length;
+
+      document.getElementById("profileWinName").innerText = devGoogleProfile.name || playerName;
+      document.getElementById("profileWinEmail").innerText = devGoogleProfile.email;
+      const avatarBox = document.getElementById("profileWinAvatar");
+      if (devGoogleProfile.photoURL) {
+        avatarBox.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Profile" class="w-full h-full object-cover rounded-xl" />`;
+      } else {
+        avatarBox.innerText = "👤";
+      }
+
+      document.getElementById("profStatTotal").innerText = totalSubmitted;
+      document.getElementById("profStatApproved").innerText = myApproved.length;
+      document.getElementById("profStatPending").innerText = myPending.length;
+      document.getElementById("profStatRevenue").innerText = "Coming Soon";
+
+      const listBox = document.getElementById("developerGamesBreakdownList");
+      if (!totalSubmitted) {
+        listBox.innerHTML = `<p class="text-xs text-slate-500">Aapne abhi tak koi game submit nahi kiya hai. Studio se game upload karein.</p>`;
+        return;
+      }
+
+      const rows = [
+        ...myPending.map(g => ({
+          title: g.title,
+          category: g.category,
+          statusLabel: "⏳ Pending Approval",
+          statusClass: "bg-amber-500/20 text-amber-300 border-amber-500/30"
+        })),
+        ...myApproved.map(g => ({
+          title: g.title,
+          category: g.category,
+          statusLabel: "✅ Approved Live",
+          statusClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+        }))
+      ];
+
+      listBox.innerHTML = rows.map(item => `
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h4 class="text-xs font-extrabold text-white">${escapeHTML(item.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(item.category)})</span></h4>
+            <p class="text-[11px] text-slate-400 mt-0.5">Game Revenue: <span class="text-pink-400 font-semibold">Coming Soon</span></p>
+          </div>
+          <div class="flex items-center gap-2 no-select">
+            <span class="text-[11px] font-bold border px-2.5 py-1 rounded-lg ${item.statusClass}">${item.statusLabel}</span>
+            <span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-2 py-1 rounded-lg">💰 Soon</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.openDeveloperProfileWindow = function() {
+      if (!devGoogleProfile || !devGoogleProfile.email) {
+        showToast("🔒 Pehle apni Gmail ID se login karein!");
+        return;
+      }
+      refreshDeveloperProfileWindow();
+      document.getElementById("developerProfileWindow").classList.remove("hidden");
+    };
+
+    window.closeDeveloperProfileWindow = function() {
+      document.getElementById("developerProfileWindow").classList.add("hidden");
+    };
+
     // ==================== DEVELOPER & OWNER GMAIL VERIFICATION SYNC ====================
     function updateDeveloperAndOwnerUI() {
       const nameEl = document.getElementById("devAccountName");
@@ -1291,6 +1453,7 @@
       const pillEl = document.getElementById("devVerifiedPill");
       const lockedPillEl = document.getElementById("devLockedPill");
       const loginBtn = document.getElementById("devGoogleLoginBtn");
+      const openProfBtn = document.getElementById("devOpenProfileBtn");
       const logoutBtn = document.getElementById("devGoogleLogoutBtn");
       const avatarEl = document.getElementById("devAvatarBadge");
       const badgeEl = document.getElementById("devSubmittedCountBadge");
@@ -1318,6 +1481,7 @@
         pillEl.classList.remove("hidden");
         lockedPillEl.classList.add("hidden");
         loginBtn.classList.add("hidden");
+        if (openProfBtn) openProfBtn.classList.remove("hidden");
         logoutBtn.classList.remove("hidden");
         if (devGoogleProfile.photoURL) {
           avatarEl.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Dev" class="w-full h-full object-cover rounded-xl" />`;
@@ -1326,7 +1490,7 @@
         }
         const myCount = communityGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length
                       + pendingGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length;
-        badgeEl.innerText = `${myCount} Games Linked`;
+        badgeEl.innerText = `${myCount} Games • Rev: Soon`;
         lockedGateCard.classList.add("hidden");
         unlockedWorkspace.classList.remove("hidden");
         if (studioTabIcon) studioTabIcon.innerText = "🛠️";
@@ -1334,12 +1498,14 @@
           menuStudioLockBadge.innerText = "✓ Verified";
           menuStudioLockBadge.className = "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded";
         }
+        refreshDeveloperProfileWindow();
       } else {
         nameEl.innerText = "Developer Studio Locked";
-        emailEl.innerText = "Verify your real @gmail.com Google account to unlock game uploading and Creator Earnings.";
+        emailEl.innerText = "Verify your real @gmail.com Google account to unlock game uploading and User Profile stats.";
         pillEl.classList.add("hidden");
         lockedPillEl.classList.remove("hidden");
         loginBtn.classList.remove("hidden");
+        if (openProfBtn) openProfBtn.classList.add("hidden");
         logoutBtn.classList.add("hidden");
         avatarEl.innerHTML = "🔒";
         badgeEl.innerText = "🔒 Locked";
@@ -1350,10 +1516,11 @@
           menuStudioLockBadge.innerText = "🔒 Gmail";
           menuStudioLockBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
         }
+        refreshDeveloperProfileWindow();
       }
     }
 
-    async function handleVerifiedGoogleUser(userObj) {
+    async function handleVerifiedGoogleUser(userObj, openProfileWindowAfter = false) {
       if (!isVerifiedGmailAccount(userObj)) {
         devGoogleProfile = null;
         isOwnerVerified = false;
@@ -1385,13 +1552,17 @@
         verifiedGmail: true,
         lastActive: Date.now()
       });
+
+      if (openProfileWindowAfter) {
+        window.openDeveloperProfileWindow();
+      }
       return true;
     }
 
     getRedirectResult(auth).then(async (res) => {
       if (res && res.user) {
         if (isVerifiedGmailAccount(res.user)) {
-          await handleVerifiedGoogleUser(res.user);
+          await handleVerifiedGoogleUser(res.user, true);
           if (isAuthorizedOwnerUser(res.user)) {
             document.getElementById("adminFullScreenWindow").classList.remove("hidden");
             showToast("🛡️ Owner Admin Control Center Unlocked!");
@@ -1438,13 +1609,12 @@
         }
 
         if (result && result.user) {
-          // Clean up old anonymous presence node if UID switched during Google login
           if (prevAnonUid && prevAnonUid !== result.user.uid) {
             remove(ref(db, `presence/${prevAnonUid}`)).catch(() => {});
           }
 
           if (isVerifiedGmailAccount(result.user)) {
-            await handleVerifiedGoogleUser(result.user);
+            await handleVerifiedGoogleUser(result.user, !openAdminAfter);
             if (openAdminAfter) {
               if (isAuthorizedOwnerUser(result.user)) {
                 closeOwnerAuthModal();
@@ -1455,7 +1625,7 @@
                 showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
               }
             } else {
-              showToast(`✅ Gmail Verified: ${result.user.email}`);
+              showToast(`✅ Gmail Verified! Opening Developer Profile...`);
             }
           } else {
             await signOut(auth);
@@ -1500,9 +1670,10 @@
         devGoogleProfile = null;
         isOwnerVerified = false;
         document.getElementById("adminFullScreenWindow").classList.add("hidden");
+        document.getElementById("developerProfileWindow").classList.add("hidden");
         updateDeveloperAndOwnerUI();
         await signInAnonymously(auth);
-        showToast("🔒 Signed out. Developer Studio & Admin Panel locked.");
+        showToast("🔒 Signed out. Developer Studio & Profile locked.");
       } catch (e) {
         console.error(e);
       }
@@ -1775,7 +1946,6 @@
     }
 
     // ==================== ZERO-GHOST PRESENCE ENGINE ====================
-    // Evaluates live presence snapshot, purges expired (>22s) & duplicate device/session ghosts
     function evaluatePresenceSnapshot(snap) {
       const now = Date.now();
       const activeRealUsers = [];
@@ -1794,7 +1964,6 @@
 
           const lastPing = Number(p.ts) || 0;
 
-          // Strict 22-second expiry: any closed tab or backgrounded phone is removed immediately
           if (now - lastPing > 22000) {
             if (uid !== currentUserUid) {
               remove(ref(db, `presence/${uid}`)).catch(() => {});
@@ -1802,13 +1971,11 @@
             return;
           }
 
-          // Purge any stale ghost UID from the exact same device
           if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
             remove(ref(db, `presence/${uid}`)).catch(() => {});
             return;
           }
 
-          // Deduplicate by deviceId so one phone/PC never counts twice
           if (p.deviceId) {
             if (seenDevices.has(p.deviceId)) {
               if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
@@ -1860,7 +2027,7 @@
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
         if (isVerifiedGmailAccount(user)) {
-          await handleVerifiedGoogleUser(user);
+          await handleVerifiedGoogleUser(user, false);
         } else {
           devGoogleProfile = null;
           isOwnerVerified = false;
@@ -1887,7 +2054,6 @@
         clearInterval(heartbeatInterval);
         heartbeatInterval = setInterval(writeMyPresence, 8000);
 
-        // Periodic local ghost sweep every 10 seconds even if no new DB event fires
         clearInterval(ghostSweepInterval);
         ghostSweepInterval = setInterval(() => {
           get(ref(db, "presence")).then(evaluatePresenceSnapshot).catch(() => {});
