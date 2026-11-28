@@ -455,8 +455,8 @@
           <div class="flex items-center gap-2">
             <span class="text-base">💰</span>
             <div>
-              <p class="text-xs font-extrabold text-amber-300">GameWise Creator Revenue — Coming Soon</p>
-              <p class="text-[11px] text-slate-400">Track uploaded, approved & pending games in your User Profile window. Game revenue & ad-share system is Coming Soon.</p>
+              <p class="text-xs font-extrabold text-amber-300">GameWise Creator Ad Revenue — Coming Soon</p>
+              <p class="text-[11px] text-slate-400">Track uploaded, pending & accepted games in your User Profile window. Per-game ad revenue system is Coming Soon.</p>
             </div>
           </div>
           <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
@@ -575,45 +575,45 @@
     </div>
 
     <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
-      <!-- 4 Live Game Metrics: Total Uploaded, Approved, Pending & Revenue (Coming Soon) -->
+      <!-- 4 Live Developer Metrics: Games Submitted, Pending, Accepted & Ad Revenue (Coming Soon) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="glass rounded-2xl p-4 text-center border border-sky-500/25">
           <p class="text-[11px] text-slate-400">Games Submitted</p>
           <p id="profStatTotal" class="text-2xl font-extrabold text-sky-400 mt-1">0</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Total games</p>
-        </div>
-
-        <div class="glass rounded-2xl p-4 text-center border border-emerald-500/25">
-          <p class="text-[11px] text-slate-400">Approved Live</p>
-          <p id="profStatApproved" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">In Arcade</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Total games added</p>
         </div>
 
         <div class="glass rounded-2xl p-4 text-center border border-amber-500/25">
-          <p class="text-[11px] text-slate-400">Pending Review</p>
+          <p class="text-[11px] text-slate-400">Pending</p>
           <p id="profStatPending" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
           <p class="text-[10px] text-slate-500 mt-0.5">Awaiting approval</p>
+        </div>
+
+        <div class="glass rounded-2xl p-4 text-center border border-emerald-500/25">
+          <p class="text-[11px] text-slate-400">Accepted</p>
+          <p id="profStatApproved" class="text-2xl font-extrabold text-emerald-400 mt-1">0</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Approved & live</p>
         </div>
 
         <div class="glass rounded-2xl p-4 text-center border border-pink-500/25 relative">
           <span class="inline-block text-[9px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full mb-1">
             Coming Soon
           </span>
-          <p class="text-[11px] text-slate-400">Game Revenue</p>
+          <p class="text-[11px] text-slate-400">Ad Revenue</p>
           <p id="profStatRevenue" class="text-lg sm:text-xl font-extrabold text-pink-400 mt-0.5">Coming Soon</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Revenue & Ads: Soon</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Per-game revenue: Soon</p>
         </div>
       </div>
 
-      <!-- Coming Soon Revenue & Monetization Notice Card -->
+      <!-- Coming Soon Ad Revenue & Game Earnings Card -->
       <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-pink-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <span class="text-base">💼</span>
-            <h3 class="text-xs sm:text-sm font-extrabold text-amber-300">Creator Revenue & Ad Monetization — Coming Soon</h3>
+            <h3 class="text-xs sm:text-sm font-extrabold text-amber-300">Game Ad Revenue System — Coming Soon</h3>
           </div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            Per-game earnings, ad-share payouts, aur revenue analytics abhi <strong>Coming Soon</strong> phase mein hain. Abhi aap apne games upload karke live status (Approved / Pending) track kar sakte hain.
+            Kis game par kitna ad revenue aaya hai, iska live payout aur revenue tracking system abhi <strong>Coming Soon</strong> par hai. Abhi aap apne games ke <strong>Pending</strong>, <strong>Accepted</strong> aur <strong>Total Submitted</strong> counts real-time dekh sakte hain.
           </p>
         </div>
         <span class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl shrink-0">
@@ -621,15 +621,15 @@
         </span>
       </div>
 
-      <!-- Developer's Per-Game Breakdown List -->
+      <!-- Per-Game Breakdown: Pending / Accepted + Ad Revenue (Coming Soon) -->
       <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-extrabold text-white">🕹️ My Games & Status</h3>
-            <p class="text-[11px] text-slate-400">Har game ka approval status aur revenue status (Coming Soon) yahan dikhega.</p>
+            <h3 class="text-sm font-extrabold text-white">🕹️ My Games & Revenue Status</h3>
+            <p class="text-[11px] text-slate-400">Har game ka status (Pending / Accepted) aur ad revenue (Coming Soon) yahan dikhega.</p>
           </div>
           <button type="button" onclick="closeDeveloperProfileWindow(); switchTab('studio');" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
-            + Upload Game
+            + Add Game
           </button>
         </div>
         <div id="developerGamesBreakdownList" class="space-y-2.5"></div>
@@ -746,12 +746,12 @@
         <div id="adminDevelopersList" class="space-y-2"></div>
       </div>
 
-      <!-- Edge-Ad & Revenue Manager (Coming Soon for Revenue/Ads Payouts) -->
+      <!-- Edge-Ad & Revenue Manager (Coming Soon for Ad Revenue) -->
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-extrabold text-amber-400">💰 Edge-Ad & Revenue Manager (Revenue: Coming Soon)</h3>
-            <p class="text-[11px] text-slate-400">Edge banner slots aur creator revenue split system — Coming Soon.</p>
+            <h3 class="text-sm font-extrabold text-amber-400">💰 Edge-Ad & Revenue Manager (Ad Revenue: Coming Soon)</h3>
+            <p class="text-[11px] text-slate-400">Edge banner slots aur per-game ad revenue system — Coming Soon.</p>
           </div>
           <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-2.5 py-1 rounded-full shrink-0">Coming Soon</span>
         </div>
@@ -904,7 +904,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
-      signInWithPopup, linkWithPopup, signInWithRedirect, getRedirectResult, signOut
+      signInWithPopup, signInWithRedirect, getRedirectResult, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getDatabase, ref, push, set, get, update, remove, onValue, off, onDisconnect, query, limitToLast, runTransaction
@@ -1286,7 +1286,7 @@
       renderOnlinePlayers(latestOnlineList);
       renderStatuses(latestStatusList);
       if (currentUserUid) {
-        update(ref(db, `presence/${currentUserUid}`), { lang: currentLang, ts: Date.now() });
+        update(ref(db, `presence/${currentUserUid}`), { lang: currentLang, ts: Date.now() }).catch(() => {});
       }
     };
 
@@ -1380,9 +1380,9 @@
       }
 
       const emailLower = devGoogleProfile.email.toLowerCase();
-      const myApproved = communityGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
+      const myAccepted = communityGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
       const myPending = pendingGamesList.filter(g => String(g.authorEmail || "").toLowerCase() === emailLower);
-      const totalSubmitted = myApproved.length + myPending.length;
+      const totalSubmitted = myAccepted.length + myPending.length;
 
       document.getElementById("profileWinName").innerText = devGoogleProfile.name || playerName;
       document.getElementById("profileWinEmail").innerText = devGoogleProfile.email;
@@ -1394,8 +1394,8 @@
       }
 
       document.getElementById("profStatTotal").innerText = totalSubmitted;
-      document.getElementById("profStatApproved").innerText = myApproved.length;
       document.getElementById("profStatPending").innerText = myPending.length;
+      document.getElementById("profStatApproved").innerText = myAccepted.length;
       document.getElementById("profStatRevenue").innerText = "Coming Soon";
 
       const listBox = document.getElementById("developerGamesBreakdownList");
@@ -1408,13 +1408,13 @@
         ...myPending.map(g => ({
           title: g.title,
           category: g.category,
-          statusLabel: "⏳ Pending Approval",
+          statusLabel: "⏳ Pending",
           statusClass: "bg-amber-500/20 text-amber-300 border-amber-500/30"
         })),
-        ...myApproved.map(g => ({
+        ...myAccepted.map(g => ({
           title: g.title,
           category: g.category,
-          statusLabel: "✅ Approved Live",
+          statusLabel: "✅ Accepted",
           statusClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
         }))
       ];
@@ -1423,11 +1423,11 @@
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 class="text-xs font-extrabold text-white">${escapeHTML(item.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(item.category)})</span></h4>
-            <p class="text-[11px] text-slate-400 mt-0.5">Game Revenue: <span class="text-pink-400 font-semibold">Coming Soon</span></p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Ad Revenue: <span class="text-pink-400 font-semibold">Coming Soon</span></p>
           </div>
           <div class="flex items-center gap-2 no-select">
             <span class="text-[11px] font-bold border px-2.5 py-1 rounded-lg ${item.statusClass}">${item.statusLabel}</span>
-            <span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-2 py-1 rounded-lg">💰 Soon</span>
+            <span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-2 py-1 rounded-lg">💰 Coming Soon</span>
           </div>
         </div>
       `).join("");
@@ -1544,14 +1544,15 @@
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
       }
 
-      await update(ref(db, `developers/${userObj.uid}`), {
+      // Non-blocking developers directory sync (won't block login if DB rule restricts it)
+      update(ref(db, `developers/${userObj.uid}`), {
         uid: userObj.uid,
         name: devGoogleProfile.name,
         email: devGoogleProfile.email,
         photoURL: devGoogleProfile.photoURL,
         verifiedGmail: true,
         lastActive: Date.now()
-      });
+      }).catch(() => {});
 
       if (openProfileWindowAfter) {
         window.openDeveloperProfileWindow();
@@ -1584,33 +1585,22 @@
       }
     });
 
+    // Direct, reliable Google Sign-In flow (signInWithPopup + automatic redirect fallback)
     window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
       if (authInProgress) return;
       authInProgress = true;
       const btn = document.getElementById("devGoogleLoginBtn");
       if (btn) btn.disabled = true;
 
-      const prevAnonUid = (auth.currentUser && auth.currentUser.isAnonymous) ? auth.currentUser.uid : null;
+      const prevUid = currentUserUid;
 
       try {
-        let result;
-        if (auth.currentUser && auth.currentUser.isAnonymous) {
-          try {
-            result = await linkWithPopup(auth.currentUser, googleProvider);
-          } catch (linkErr) {
-            if (linkErr.code === "auth/credential-already-in-use" || linkErr.code === "auth/provider-already-linked") {
-              result = await signInWithPopup(auth, googleProvider);
-            } else {
-              throw linkErr;
-            }
-          }
-        } else {
-          result = await signInWithPopup(auth, googleProvider);
-        }
+        const result = await signInWithPopup(auth, googleProvider);
 
         if (result && result.user) {
-          if (prevAnonUid && prevAnonUid !== result.user.uid) {
-            remove(ref(db, `presence/${prevAnonUid}`)).catch(() => {});
+          currentUserUid = result.user.uid;
+          if (prevUid && prevUid !== result.user.uid) {
+            remove(ref(db, `presence/${prevUid}`)).catch(() => {});
           }
 
           if (isVerifiedGmailAccount(result.user)) {
@@ -1625,7 +1615,7 @@
                 showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
               }
             } else {
-              showToast(`✅ Gmail Verified! Opening Developer Profile...`);
+              showToast(`✅ Gmail Verified (${result.user.email})! Developer Profile khul raha hai...`);
             }
           } else {
             await signOut(auth);
@@ -1638,17 +1628,28 @@
         }
       } catch (err) {
         console.error("Google Sign-In Error:", err);
-        if (err.code === "auth/popup-blocked" || (isIOSorMobile && err.code === "auth/cancelled-popup-request")) {
-          showToast("Redirecting to Google Sign-In...");
-          await signInWithRedirect(auth, googleProvider);
-          return;
+        const fallbackCodes = [
+          "auth/popup-blocked",
+          "auth/cancelled-popup-request",
+          "auth/network-request-failed",
+          "auth/web-storage-unsupported"
+        ];
+        if (fallbackCodes.includes(err.code) || (isIOSorMobile && err.code !== "auth/popup-closed-by-user")) {
+          showToast("🔄 Redirecting to Google Sign-In...");
+          try {
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redirErr) {
+            console.error("Redirect failed:", redirErr);
+          }
         }
+
         if (err.code === "auth/operation-not-allowed") {
-          showToast("⚠️ Firebase Console mein Google Sign-In Enable karein!");
+          showToast("⚠️ Firebase Console → Authentication → Sign-in method → Google ko Enable karein!");
         } else if (err.code === "auth/unauthorized-domain") {
-          showToast("⚠️ Firebase Authorized Domains mein apni site add karein!");
+          showToast("⚠️ Firebase Console → Authentication → Settings → Authorized domains mein apna domain add karein!");
         } else if (err.code !== "auth/popup-closed-by-user") {
-          showToast(`⚠️ Gmail Login failed: ${err.message}`);
+          showToast(`⚠️ Gmail Login error (${err.code || "check config"}): ${err.message}`);
         }
       } finally {
         authInProgress = false;
@@ -1884,7 +1885,7 @@
         if (myScEl) myScEl.innerText = sc;
         if (!isBotMatch && currentGameStateRef) {
           const field = myRole === "p1" ? "p1Score" : "p2Score";
-          update(currentGameStateRef, { [field]: sc });
+          update(currentGameStateRef, { [field]: sc }).catch(() => {});
         } else if (isBotMatch) {
           const oppEl = document.getElementById("customOppScore");
           if (oppEl) oppEl.innerText = Math.max(0, sc - Math.floor(Math.random() * 2));
@@ -1895,7 +1896,7 @@
             senderRole: myRole,
             payload: event.data.payload,
             ts: Date.now()
-          });
+          }).catch(() => {});
         }
       }
     });
@@ -2089,7 +2090,7 @@
         myFriendsMap = snap.exists() ? snap.val() : {};
         renderMyFriends();
         renderOnlinePlayers(latestOnlineList);
-      });
+      }, () => {});
 
       onValue(ref(db, `friend_requests/${currentUserUid}`), (snap) => {
         const reqs = [];
@@ -2099,12 +2100,12 @@
           });
         }
         renderFriendRequests(reqs);
-      });
+      }, () => {});
 
       onValue(ref(db, "disabled_builtin_games"), (snap) => {
         disabledBuiltinMap = snap.exists() ? snap.val() : {};
         rebuildAllLiveGames();
-      });
+      }, () => {});
 
       onValue(ref(db, "approved_games"), (snap) => {
         const community = [];
@@ -2115,7 +2116,7 @@
         }
         communityGamesList = community;
         rebuildAllLiveGames();
-      });
+      }, () => {});
 
       onValue(ref(db, "pending_games"), (snap) => {
         const list = [];
@@ -2128,7 +2129,7 @@
         document.getElementById("adminStatPending").innerText = list.length;
         renderApprovalQueue(list);
         updateDeveloperAndOwnerUI();
-      });
+      }, () => {});
 
       onValue(ref(db, "developers"), (snap) => {
         const devs = [];
@@ -2143,7 +2144,7 @@
         registeredDevelopersList = devs;
         document.getElementById("adminStatDevs").innerText = devs.length;
         renderAdminDevelopersList();
-      });
+      }, () => {});
 
       onValue(query(ref(db, "statuses"), limitToLast(15)), (snap) => {
         const items = [];
@@ -2156,7 +2157,7 @@
         }
         latestStatusList = items;
         renderStatuses(items);
-      });
+      }, () => {});
 
       onValue(ref(db, "owner_ads"), (snap) => {
         if (snap.exists()) {
@@ -2171,7 +2172,7 @@
             document.getElementById("ownerMobileAdInput").value = ads.mobileAd;
           }
         }
-      });
+      }, () => {});
 
       listenToLoungeChat();
     }
@@ -2215,7 +2216,7 @@
       if (!isOwnerVerified) return;
       const desktopAd = document.getElementById("ownerDesktopAdInput").value.trim();
       const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
-      set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() });
+      set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() }).catch(() => {});
       showToast("✅ Edge Ads saved & published live!");
     };
 
@@ -2392,7 +2393,7 @@
         safeSetStorage("gw_player_name", playerName);
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
         if (currentUserUid) {
-          update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() });
+          update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() }).catch(() => {});
         }
         showToast(`👤 Name updated to ${playerName}`);
       }
@@ -3203,11 +3204,13 @@
         url: type === "url" ? url : "",
         code: type === "code" ? code : "",
         ts: Date.now()
+      }).then(() => {
+        document.getElementById("devGameTitle").value = "";
+        document.getElementById("devGameUrl").value = "";
+        showToast("✅ Game submitted with Verified Gmail! Admin approval ke baad live ho jayega.");
+      }).catch((err) => {
+        showToast(`⚠️ Submit error: ${err.message}`);
       });
-
-      document.getElementById("devGameTitle").value = "";
-      document.getElementById("devGameUrl").value = "";
-      showToast("✅ Game submitted with Verified Gmail! Admin approval ke baad live ho jayega.");
     };
 
     applyThemeMode(currentThemeMode);
