@@ -95,6 +95,36 @@
     .animate-float-slow {
       animation: floatSlow 3.4s ease-in-out infinite;
     }
+    @keyframes winPopBounce {
+      0% { opacity: 0; transform: scale(0.65) translateY(24px); }
+      60% { opacity: 1; transform: scale(1.06) translateY(-6px); }
+      80% { transform: scale(0.97) translateY(2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes loseWobbleDrop {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+      35% { opacity: 1; transform: translateX(-8px) rotate(-2deg); }
+      55% { transform: translateX(8px) rotate(2deg); }
+      75% { transform: translateX(-4px) rotate(-1deg); }
+      100% { opacity: 1; transform: translateX(0) rotate(0deg); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(220px) rotate(540deg); opacity: 0; }
+    }
+    .animate-win-popup {
+      animation: winPopBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-lose-popup {
+      animation: loseWobbleDrop 0.6s ease-out both;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      animation: confettiFall 2.2s linear infinite;
+    }
     .animate-pulse-ring {
       animation: pulseRing 2.2s infinite;
     }
@@ -906,6 +936,29 @@
           <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
           <button type="submit" data-i18n="btnSend" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
         </form>
+      </div>
+    </div>
+
+    <!-- Animated Win / Lose / Draw Match Result Overlay -->
+    <div id="matchResultOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 no-select">
+      <div id="matchResultCard" class="relative overflow-hidden glass rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center border border-indigo-500/40 shadow-2xl space-y-4">
+        <div id="matchConfettiLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+        <div id="matchResultIcon" class="text-6xl mx-auto drop-shadow-lg">🏆</div>
+        <div class="space-y-1 relative z-10">
+          <h3 id="matchResultHeading" class="text-2xl font-extrabold text-emerald-400">You Won!</h3>
+          <p id="matchResultSubtext" class="text-xs text-slate-300">Victory achieved!</p>
+        </div>
+        <p id="matchAutoExitText" class="text-[11px] font-bold text-amber-300 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-full inline-block relative z-10">
+          Returning to Home Screen in 4s...
+        </p>
+        <div class="flex items-center justify-center gap-2 pt-1 relative z-10">
+          <button type="button" id="matchOverlayRematchBtn" onclick="requestMatchRematch()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+            🔄 Rematch
+          </button>
+          <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition cursor-pointer">
+            🏠 Home
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1907,6 +1960,18 @@
               },
               onOpponentScore: function(cb) {
                 if (typeof cb === "function") scoreListeners.push(cb);
+              },
+              reportWin: function() {
+                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*");
+              },
+              reportLose: function() {
+                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*");
+              },
+              reportDraw: function() {
+                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*");
+              },
+              reportResult: function(outcome) {
+                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
               }
             };
             window.addEventListener("message", function(ev) {
@@ -2080,6 +2145,15 @@
             ts: Date.now()
           }).catch(() => {});
         }
+      } else if (event.data.gwType === "GW_MATCH_RESULT") {
+        const out = String(event.data.outcome || "").toLowerCase();
+        if (out === "win") {
+          handleMatchOutcomeTriggered(currentUserUid, playerName, false);
+        } else if (out === "lose") {
+          handleMatchOutcomeTriggered(currentOpponentUid || "opponent", currentOpponentName, false);
+        } else if (out === "draw") {
+          handleMatchOutcomeTriggered("", "", true);
+        }
       }
     });
 
@@ -2218,6 +2292,7 @@
         const statusEl = document.getElementById("dbConnectionStatus");
         statusEl.innerText = "● Live Synced";
         attachPendingGamesListener();
+        bindUserFriendListeners(user.uid);
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
         if (isVerifiedGmailAccount(user)) {
@@ -2295,27 +2370,48 @@
       }
     });
 
+    let boundFriendsUid = null;
+    let friendsListRef = null;
+    let friendRequestsRef = null;
+    function bindUserFriendListeners(uid) {
+      if (!uid || boundFriendsUid === uid) return;
+      boundFriendsUid = uid;
+      if (friendsListRef) off(friendsListRef);
+      if (friendRequestsRef) off(friendRequestsRef);
+
+      friendsListRef = ref(db, `friends/${uid}`);
+      onValue(friendsListRef, (snap) => {
+        myFriendsMap = snap.exists() ? snap.val() : {};
+        renderMyFriends();
+        renderOnlinePlayers(latestOnlineList);
+      }, (err) => console.warn("friends read:", err && err.code));
+
+      friendRequestsRef = ref(db, `friend_requests/${uid}`);
+      onValue(friendRequestsRef, (snap) => {
+        const reqs = [];
+        if (snap.exists()) {
+          snap.forEach(child => {
+            const val = child.val();
+            if (val && typeof val === "object") {
+              reqs.push({ fromUid: child.key, fromName: val.fromName || "Player", ts: val.ts || 0 });
+            }
+          });
+        }
+        const prevCount = Number(document.getElementById("friendReqBadge").innerText || "0");
+        renderFriendRequests(reqs);
+        if (reqs.length > prevCount && reqs.length > 0) {
+          showToast(`🔔 New friend request from ${reqs[reqs.length - 1].fromName}!`);
+        }
+      }, (err) => console.warn("friend_requests read:", err && err.code));
+    }
+
     function initRealtimeListeners() {
       attachPendingGamesListener();
       onValue(ref(db, "presence"), (snap) => {
         evaluatePresenceSnapshot(snap);
       });
 
-      onValue(ref(db, `friends/${currentUserUid}`), (snap) => {
-        myFriendsMap = snap.exists() ? snap.val() : {};
-        renderMyFriends();
-        renderOnlinePlayers(latestOnlineList);
-      }, () => {});
-
-      onValue(ref(db, `friend_requests/${currentUserUid}`), (snap) => {
-        const reqs = [];
-        if (snap.exists()) {
-          snap.forEach(child => {
-            reqs.push({ fromUid: child.key, ...child.val() });
-          });
-        }
-        renderFriendRequests(reqs);
-      }, () => {});
+      bindUserFriendListeners(currentUserUid);
 
       onValue(ref(db, "disabled_builtin_games"), (snap) => {
         disabledBuiltinMap = snap.exists() ? snap.val() : {};
@@ -2658,24 +2754,58 @@
 
     // ==================== FRIEND REQUEST & 1-ON-1 PRIVATE CHAT SYSTEM ====================
     window.sendFriendRequest = async function(targetUid, targetName) {
-      if (!currentUserUid || !targetUid || targetUid === currentUserUid) return;
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (!myUid) {
+        showToast("⏳ Connecting... Please try again in a second.");
+        return false;
+      }
+      if (!targetUid || targetUid === myUid || targetUid === "bot_uid") {
+        showToast("⚠️ Cannot send friend request to this player.");
+        return false;
+      }
       if (myFriendsMap[targetUid]) {
         showToast(`${targetName} is already in your friends list!`);
-        return;
+        return false;
       }
-      await set(ref(db, `friend_requests/${targetUid}/${currentUserUid}`), {
-        fromName: playerName,
-        ts: Date.now()
-      });
-      showToast(`✅ Friend request sent to ${targetName}!`);
+      try {
+        await set(ref(db, `friend_requests/${targetUid}/${myUid}`), {
+          fromUid: myUid,
+          fromName: playerName,
+          ts: Date.now()
+        });
+        showToast(`✅ Friend request sent to ${targetName}!`);
+        return true;
+      } catch (err) {
+        console.error("Friend request write failed:", err);
+        showToast(`⚠️ Friend request blocked (${err.code || "error"}): Check Firebase Rules`);
+        return false;
+      }
     };
 
-    window.sendFriendReqFromMatch = function() {
-      if (!currentOpponentUid || isBotMatch) return;
-      sendFriendRequest(currentOpponentUid, currentOpponentName);
-      const btn = document.getElementById("roomAddFriendBtn");
-      btn.innerText = "✓ Sent";
-      btn.disabled = true;
+    window.sendFriendReqFromMatch = async function() {
+      if (isBotMatch) return;
+      let targetUid = currentOpponentUid;
+      let targetName = currentOpponentName;
+      if ((!targetUid || targetUid === currentUserUid) && currentRoomId) {
+        const snap = await get(ref(db, `game_rooms/${currentRoomId}`)).catch(() => null);
+        if (snap && snap.exists()) {
+          const rd = snap.val();
+          targetUid = rd.player1Uid === currentUserUid ? rd.player2Uid : rd.player1Uid;
+          targetName = (rd.player1Uid === currentUserUid ? rd.player2 : rd.player1) || targetName;
+          currentOpponentUid = targetUid;
+          currentOpponentName = targetName;
+        }
+      }
+      if (!targetUid) {
+        showToast("⚠️ Opponent still connecting...");
+        return;
+      }
+      const ok = await sendFriendRequest(targetUid, targetName);
+      if (ok) {
+        const btn = document.getElementById("roomAddFriendBtn");
+        btn.innerText = "✓ Sent";
+        btn.disabled = true;
+      }
     };
 
     window.acceptFriendRequest = async function(fromUid, fromName) {
@@ -2926,6 +3056,27 @@
       setupRoomHost(`GW_${code}`, true);
     };
 
+    function resolveGameObjectFromRoomData(rData, fallbackId = "") {
+      const targetId = (rData && rData.gameId) || fallbackId;
+      const found = allLiveGames.find(g => g.id === targetId);
+      if (found) return found;
+      if (rData && rData.gameTitle) {
+        return {
+          id: targetId || "custom_room_game",
+          title: String(rData.gameTitle),
+          category: String(rData.gameCategory || "Multiplayer"),
+          author: String(rData.gameAuthor || "GameWise"),
+          type: rData.gameType || ((rData.gameUrl || rData.gameCode) ? "custom" : "builtin"),
+          url: String(rData.gameUrl || ""),
+          code: String(rData.gameCode || ""),
+          iconData: String(rData.gameIconData || ""),
+          color: "from-fuchsia-600 to-purple-700",
+          icon: "🕹️"
+        };
+      }
+      return allLiveGames[0] || builtInGames[0];
+    }
+
     window.joinPrivateRoom = async function() {
       const rawCode = document.getElementById("joinCodeInput").value.trim().toUpperCase();
       if (rawCode.length < 4) {
@@ -2939,9 +3090,10 @@
         return;
       }
       const rData = roomSnap.val();
-      activeGameObj = allLiveGames.find(g => g.id === rData.gameId) || allLiveGames[0];
+      activeGameObj = resolveGameObjectFromRoomData(rData);
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       document.getElementById("roomCodeModal").classList.add("hidden");
-      await joinExistingRoom(roomId, rData.player1Uid, rData.player1);
+      await joinExistingRoom(roomId, rData.player1Uid, rData.player1, rData);
     };
 
 
@@ -3035,9 +3187,17 @@
       const nextShardKey = `shard_${maxShardIndex + 1}`;
       const newRoomId = getOrCreateHiddenRoomId();
       const newShardRef = ref(db, `game_shards/${game.id}/${nextShardKey}`);
-      activeShardRef = newShardRef;
+      const hostSlotRef = ref(db, `game_shards/${game.id}/${nextShardKey}/players/${currentUserUid}`);
+      activeShardRef = hostSlotRef;
       await set(newShardRef, {
         gameId: game.id,
+        gameTitle: game.title || "GameWise Match",
+        gameCategory: game.category || "Arcade",
+        gameType: game.type || "builtin",
+        gameUrl: game.url || "",
+        gameCode: game.code || "",
+        gameIconData: game.iconData || "",
+        gameAuthor: game.author || "GameWise",
         roomId: newRoomId,
         hostUid: currentUserUid,
         hostName: playerName,
@@ -3055,7 +3215,7 @@
         createdAt: Date.now(),
         updatedAt: Date.now()
       }).catch(() => {});
-      onDisconnect(newShardRef).remove().catch(() => {});
+      onDisconnect(hostSlotRef).remove().catch(() => {});
 
       return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
     }
@@ -3092,10 +3252,20 @@
       const roomRef = ref(db, `game_rooms/${roomId}`);
       await set(roomRef, {
         gameId: activeGameObj.id,
+        gameTitle: activeGameObj.title,
+        gameCategory: activeGameObj.category || "Arcade",
+        gameType: activeGameObj.type || "builtin",
+        gameUrl: activeGameObj.url || "",
+        gameCode: activeGameObj.code || "",
+        gameIconData: activeGameObj.iconData || "",
+        gameAuthor: activeGameObj.author || "GameWise",
         player1Uid: currentUserUid,
         player1: playerName,
         player2Uid: "",
         player2: "",
+        players: {
+          [currentUserUid]: { uid: currentUserUid, name: playerName, role: "p1", ts: Date.now() }
+        },
         status: "waiting",
         state: {
           board: ["", "", "", "", "", "", "", "", ""],
@@ -3105,7 +3275,7 @@
           p2Score: 0
         }
       });
-      onDisconnect(roomRef).remove();
+      onDisconnect(ref(db, `game_rooms/${roomId}/players/${currentUserUid}`)).remove().catch(() => {});
 
       let secondsLeft = isPrivateCode ? 60 : 15;
       document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
@@ -3127,6 +3297,9 @@
           off(roomRef);
           activeRoomWatchRef = null;
           activeLobbyWaitRef = null;
+          if (rData.gameTitle) {
+            activeGameObj = resolveGameObjectFromRoomData(rData, activeGameObj.id);
+          }
           enterGameRoom(roomId, rData.player2Uid, rData.player2, false);
         }
       });
@@ -3136,18 +3309,40 @@
       }, secondsLeft * 1000);
     }
 
-    async function joinExistingRoom(roomId, hostUid, hostName) {
+    async function joinExistingRoom(roomId, hostUid, hostName, preloadedRoomData = null) {
       myRole = "p2";
       isBotMatch = false;
       currentRoomId = roomId;
 
+      let roomData = preloadedRoomData;
+      if (!roomData) {
+        const snap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+        if (snap && snap.exists()) roomData = snap.val();
+      }
+      if (roomData) {
+        activeGameObj = resolveGameObjectFromRoomData(roomData, activeGameObj && activeGameObj.id);
+        if (!hostUid && roomData.player1Uid) hostUid = roomData.player1Uid;
+        if ((!hostName || hostName === "Player") && roomData.player1) hostName = roomData.player1;
+      }
+
       document.getElementById("gameModal").classList.remove("hidden");
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+
       await update(ref(db, `game_rooms/${roomId}`), {
         player2Uid: currentUserUid,
         player2: playerName,
         status: "matched"
-      });
-      enterGameRoom(roomId, hostUid, hostName, false);
+      }).catch(() => {});
+      const myRoomPlayerRef = ref(db, `game_rooms/${roomId}/players/${currentUserUid}`);
+      await set(myRoomPlayerRef, {
+        uid: currentUserUid,
+        name: playerName,
+        role: "p2",
+        ts: Date.now()
+      }).catch(() => {});
+      onDisconnect(myRoomPlayerRef).remove().catch(() => {});
+
+      enterGameRoom(roomId, hostUid, hostName || "Player", false);
     }
 
     window.playWithSmartBotNow = function() {
@@ -3170,6 +3365,135 @@
       enterGameRoom(currentRoomId || "BOT_ROOM", "bot_uid", botName, true);
     };
 
+
+    // ==================== ANIMATED WIN / LOSE POPUP & AUTO-RETURN TO HOME SCREEN ====================
+    let matchAutoExitTimer = null;
+    let matchAutoExitCountdown = null;
+    let currentResultShownKey = "";
+    let activeRoomPlayersRef = null;
+    let activeRoomResultRef = null;
+    let peakRoomPlayersCount = 1;
+
+    function clearMatchResultTimers() {
+      if (matchAutoExitTimer) { clearTimeout(matchAutoExitTimer); matchAutoExitTimer = null; }
+      if (matchAutoExitCountdown) { clearInterval(matchAutoExitCountdown); matchAutoExitCountdown = null; }
+    }
+
+    function showMatchResultAnimation(outcome, winnerDisplayName = "") {
+      const overlay = document.getElementById("matchResultOverlay");
+      const card = document.getElementById("matchResultCard");
+      const iconEl = document.getElementById("matchResultIcon");
+      const headEl = document.getElementById("matchResultHeading");
+      const subEl = document.getElementById("matchResultSubtext");
+      const timerEl = document.getElementById("matchAutoExitText");
+      const confettiBox = document.getElementById("matchConfettiLayer");
+      if (!overlay || !card) return;
+
+      clearMatchResultTimers();
+      card.classList.remove("animate-win-popup", "animate-lose-popup");
+      void card.offsetWidth;
+      confettiBox.innerHTML = "";
+
+      if (outcome === "win") {
+        card.classList.add("animate-win-popup");
+        card.style.borderColor = "rgba(16, 185, 129, 0.55)";
+        iconEl.innerText = "🏆";
+        headEl.innerText = "🎉 You Won!";
+        headEl.className = "text-2xl sm:text-3xl font-extrabold text-emerald-400";
+        subEl.innerText = `Awesome victory, ${playerName}!`;
+        const colors = ["#34d399", "#38bdf8", "#fbbf24", "#f472b6", "#a78bfa"];
+        let pieces = "";
+        for (let c = 0; c < 22; c++) {
+          const left = Math.floor(Math.random() * 96);
+          const delay = (Math.random() * 1.2).toFixed(2);
+          const col = colors[c % colors.length];
+          pieces += `<span class="confetti-piece" style="left:${left}%;top:-10px;background:${col};animation-delay:${delay}s;"></span>`;
+        }
+        confettiBox.innerHTML = pieces;
+      } else if (outcome === "lose") {
+        card.classList.add("animate-lose-popup");
+        card.style.borderColor = "rgba(244, 63, 94, 0.55)";
+        iconEl.innerText = "💔";
+        headEl.innerText = "😢 You Lost!";
+        headEl.className = "text-2xl sm:text-3xl font-extrabold text-rose-400";
+        subEl.innerText = winnerDisplayName ? `${winnerDisplayName} won this round!` : "Better luck next time!";
+      } else {
+        card.classList.add("animate-win-popup");
+        card.style.borderColor = "rgba(251, 191, 36, 0.55)";
+        iconEl.innerText = "🤝";
+        headEl.innerText = "Match Draw!";
+        headEl.className = "text-2xl sm:text-3xl font-extrabold text-amber-400";
+        subEl.innerText = "Well played by everyone!";
+      }
+
+      overlay.classList.remove("hidden");
+      let secsLeft = 4;
+      timerEl.innerText = `Returning to Home Screen in ${secsLeft}s...`;
+      matchAutoExitCountdown = setInterval(() => {
+        secsLeft--;
+        if (secsLeft > 0) {
+          timerEl.innerText = `Returning to Home Screen in ${secsLeft}s...`;
+        } else {
+          clearInterval(matchAutoExitCountdown);
+          matchAutoExitCountdown = null;
+        }
+      }, 1000);
+
+      matchAutoExitTimer = setTimeout(() => {
+        window.closeGameModal();
+        window.switchTab("arcade");
+      }, 4000);
+    }
+
+    async function handleMatchOutcomeTriggered(winnerUid, winnerName, isDraw = false) {
+      const resultKey = isDraw ? "draw" : `win_${winnerUid}`;
+      if (currentResultShownKey === resultKey) return;
+      currentResultShownKey = resultKey;
+
+      if (!isBotMatch && currentRoomId) {
+        await set(ref(db, `game_rooms/${currentRoomId}/matchResult`), {
+          winnerUid: isDraw ? "" : winnerUid,
+          winnerName: isDraw ? "" : winnerName,
+          isDraw: Boolean(isDraw),
+          ts: Date.now()
+        }).catch(() => {});
+      }
+
+      if (isDraw) {
+        showMatchResultAnimation("draw", "");
+      } else if (winnerUid === currentUserUid) {
+        showMatchResultAnimation("win", playerName);
+      } else {
+        showMatchResultAnimation("lose", winnerName || currentOpponentName);
+      }
+    }
+
+    window.requestMatchRematch = async function() {
+      clearMatchResultTimers();
+      currentResultShownKey = "";
+      document.getElementById("matchResultOverlay").classList.add("hidden");
+      if (!isBotMatch && currentRoomId) {
+        await remove(ref(db, `game_rooms/${currentRoomId}/matchResult`)).catch(() => {});
+        if (activeGameObj && activeGameObj.id === "tictactoe") {
+          await set(ref(db, `game_rooms/${currentRoomId}/state`), {
+            board: Array(9).fill(""),
+            turn: "p1",
+            winner: "",
+            p1Score: 0,
+            p2Score: 0
+          }).catch(() => {});
+        } else if (activeGameObj && activeGameObj.id === "target") {
+          await update(ref(db, `game_rooms/${currentRoomId}/state`), {
+            p1Score: 0,
+            p2Score: 0
+          }).catch(() => {});
+        }
+      }
+      if (activeGameObj) {
+        loadSyncedPlayableGame(activeGameObj, currentRoomId, currentOpponentName, isBotMatch);
+      }
+    };
+
     function enterGameRoom(roomId, oppUid, oppName, botFlag) {
       currentRoomId = roomId;
       currentOpponentUid = oppUid;
@@ -3178,13 +3502,36 @@
 
       document.getElementById("matchmakingOverlay").classList.add("hidden");
       document.getElementById("arenaContainer").classList.remove("hidden");
+      if (activeGameObj && activeGameObj.title) {
+        document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+      }
       document.getElementById("opponentBadge").innerText = `${playerName} vs ${oppName}`;
       document.getElementById("matchStatusText").innerText = botFlag ? "Smart AI Match" : `● Live Synced • #${roomId.replace("GW_", "")}`;
 
       const addFriendBtn = document.getElementById("roomAddFriendBtn");
-      if (!botFlag && oppUid && !myFriendsMap[oppUid]) {
+      addFriendBtn.innerHTML = `➕ <span data-i18n="btnAddFriend">${escapeHTML(t("btnAddFriend"))}</span>`;
+      if (!botFlag && oppUid && oppUid !== currentUserUid && !myFriendsMap[oppUid]) {
         addFriendBtn.classList.remove("hidden");
         addFriendBtn.disabled = false;
+      } else if (!botFlag && roomId && !oppUid) {
+        // Fallback: fetch opponent UID directly from room node if shard omitted it
+        get(ref(db, `game_rooms/${roomId}`)).then((snap) => {
+          if (!snap.exists()) return;
+          const rd = snap.val();
+          const resolvedOppUid = rd.player1Uid === currentUserUid ? rd.player2Uid : rd.player1Uid;
+          const resolvedOppName = rd.player1Uid === currentUserUid ? rd.player2 : rd.player1;
+          if (resolvedOppUid && resolvedOppUid !== currentUserUid) {
+            currentOpponentUid = resolvedOppUid;
+            if (resolvedOppName) {
+              currentOpponentName = resolvedOppName;
+              document.getElementById("opponentBadge").innerText = `${playerName} vs ${resolvedOppName}`;
+            }
+            if (!myFriendsMap[resolvedOppUid]) {
+              addFriendBtn.classList.remove("hidden");
+              addFriendBtn.disabled = false;
+            }
+          }
+        }).catch(() => {});
       } else {
         addFriendBtn.classList.add("hidden");
       }
@@ -3205,6 +3552,71 @@
         box.scrollTop = box.scrollHeight;
       });
 
+      clearMatchResultTimers();
+      currentResultShownKey = "";
+      peakRoomPlayersCount = botFlag ? 1 : 2;
+      const resOverlay = document.getElementById("matchResultOverlay");
+      if (resOverlay) resOverlay.classList.add("hidden");
+
+      if (activeRoomResultRef) off(activeRoomResultRef);
+      if (activeRoomPlayersRef) off(activeRoomPlayersRef);
+
+      if (!botFlag && roomId) {
+        activeRoomResultRef = ref(db, `game_rooms/${roomId}/matchResult`);
+        onValue(activeRoomResultRef, (snap) => {
+          if (!snap.exists()) {
+            currentResultShownKey = "";
+            if (resOverlay) resOverlay.classList.add("hidden");
+            return;
+          }
+          const res = snap.val();
+          const key = res.isDraw ? "draw" : `win_${res.winnerUid}`;
+          if (currentResultShownKey === key) return;
+          currentResultShownKey = key;
+          if (res.isDraw) {
+            showMatchResultAnimation("draw", "");
+          } else if (res.winnerUid === currentUserUid) {
+            showMatchResultAnimation("win", playerName);
+          } else {
+            showMatchResultAnimation("lose", res.winnerName || oppName);
+          }
+        });
+
+        activeRoomPlayersRef = ref(db, `game_rooms/${roomId}/players`);
+        onValue(activeRoomPlayersRef, (snap) => {
+          const modalHidden = document.getElementById("gameModal").classList.contains("hidden");
+          if (modalHidden || isBotMatch) return;
+
+          const activeList = [];
+          if (snap.exists()) {
+            snap.forEach(c => {
+              const p = c.val();
+              if (p && p.uid) activeList.push(p);
+            });
+          }
+
+          if (activeList.length > peakRoomPlayersCount) {
+            peakRoomPlayersCount = activeList.length;
+          }
+
+          const others = activeList.filter(p => p.uid !== currentUserUid);
+          if (activeList.length >= 2) {
+            const namesSummary = others.map(o => o.name || "Player").join(", ");
+            document.getElementById("opponentBadge").innerText = `${playerName} vs ${namesSummary}`;
+            document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}`;
+          } else if (peakRoomPlayersCount >= 2 && activeList.length <= 1) {
+            // Only 1 player left in the room after others cancelled/left -> auto return to Home Screen!
+            showToast("🏠 All other players left — returning to Home Screen...");
+            setTimeout(() => {
+              if (!document.getElementById("gameModal").classList.contains("hidden") && !isBotMatch) {
+                window.closeGameModal();
+                window.switchTab("arcade");
+              }
+            }, 900);
+          }
+        });
+      }
+
       loadSyncedPlayableGame(activeGameObj, roomId, oppName, botFlag);
     }
 
@@ -3220,6 +3632,7 @@
     window.closeGameModal = function() {
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
+      clearMatchResultTimers();
       if (botPaceTimer) { clearInterval(botPaceTimer); botPaceTimer = null; }
       if (activeLobbyWaitRef) {
         remove(activeLobbyWaitRef).catch(() => {});
@@ -3229,16 +3642,37 @@
         remove(activeShardRef).catch(() => {});
         activeShardRef = null;
       }
-      if (activeRoomWatchRef) off(activeRoomWatchRef);
-      if (currentRoomRef) off(currentRoomRef);
-      if (currentGameStateRef) off(currentGameStateRef);
-      if (currentCustomSyncRef) off(currentCustomSyncRef);
+      if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
+      if (activeRoomResultRef) { off(activeRoomResultRef); activeRoomResultRef = null; }
+      if (activeRoomPlayersRef) { off(activeRoomPlayersRef); activeRoomPlayersRef = null; }
+      if (currentRoomRef) { off(currentRoomRef); currentRoomRef = null; }
+      if (currentGameStateRef) { off(currentGameStateRef); currentGameStateRef = null; }
+      if (currentCustomSyncRef) { off(currentCustomSyncRef); currentCustomSyncRef = null; }
+
+      if (!isBotMatch && currentRoomId && currentUserUid) {
+        const leavingRoomId = currentRoomId;
+        const leavingUid = currentUserUid;
+        remove(ref(db, `game_rooms/${leavingRoomId}/players/${leavingUid}`)).then(async () => {
+          const remSnap = await get(ref(db, `game_rooms/${leavingRoomId}/players`)).catch(() => null);
+          if (!remSnap || !remSnap.exists()) {
+            remove(ref(db, `game_rooms/${leavingRoomId}`)).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+
+      currentRoomId = null;
+      peakRoomPlayersCount = 1;
+      currentResultShownKey = "";
+      const resOverlay = document.getElementById("matchResultOverlay");
+      if (resOverlay) resOverlay.classList.add("hidden");
+
       const customFrame = document.getElementById("customPlayFrame");
       if (customFrame) {
         customFrame.removeAttribute("srcdoc");
         customFrame.src = "about:blank";
       }
       document.getElementById("gameModal").classList.add("hidden");
+      window.switchTab("arcade");
     };
 
     // ==================== INTELLIGENT AI BOT & ZERO-LAG GAME ENGINES ====================
@@ -3395,9 +3829,19 @@
           window.playSyncedTTT = function(i) {
             if (localState.board[i] || localState.winner || localState.turn !== "p1") return;
             localState.board[i] = "❌";
-            if (checkTTTWinner(localState.board, "❌")) localState.winner = "p1";
-            else if (!localState.board.includes("")) localState.winner = "draw";
-            else localState.turn = "p2";
+            if (checkTTTWinner(localState.board, "❌")) {
+              localState.winner = "p1";
+              renderSyncedTTT();
+              handleMatchOutcomeTriggered(currentUserUid, playerName, false);
+              return;
+            } else if (!localState.board.includes("")) {
+              localState.winner = "draw";
+              renderSyncedTTT();
+              handleMatchOutcomeTriggered("", "", true);
+              return;
+            } else {
+              localState.turn = "p2";
+            }
             renderSyncedTTT();
 
             if (!localState.winner && localState.turn === "p2") {
@@ -3405,9 +3849,19 @@
                 const pick = chooseSmartBotMove(localState.board, "⭕", "❌");
                 if (pick !== -1) {
                   localState.board[pick] = "⭕";
-                  if (checkTTTWinner(localState.board, "⭕")) localState.winner = "p2";
-                  else if (!localState.board.includes("")) localState.winner = "draw";
-                  else localState.turn = "p1";
+                  if (checkTTTWinner(localState.board, "⭕")) {
+                    localState.winner = "p2";
+                    renderSyncedTTT();
+                    handleMatchOutcomeTriggered("bot_uid", opponentName, false);
+                    return;
+                  } else if (!localState.board.includes("")) {
+                    localState.winner = "draw";
+                    renderSyncedTTT();
+                    handleMatchOutcomeTriggered("", "", true);
+                    return;
+                  } else {
+                    localState.turn = "p1";
+                  }
                   renderSyncedTTT();
                 }
               }, 380);
@@ -3450,6 +3904,12 @@
               turn: nextTurn,
               winner: winnerVal
             });
+
+            if (winnerVal === myRole) {
+              handleMatchOutcomeTriggered(currentUserUid, playerName, false);
+            } else if (winnerVal === "draw") {
+              handleMatchOutcomeTriggered("", "", true);
+            }
           };
 
           document.getElementById("tttRestartBtn").onclick = async () => {
@@ -3502,6 +3962,10 @@
               botScore++;
               const oppEl = document.getElementById("oppScore");
               if (oppEl) oppEl.innerText = botScore;
+              if (botScore >= 15) {
+                clearInterval(botPaceTimer);
+                handleMatchOutcomeTriggered("bot_uid", opponentName, false);
+              }
             }
           }, 950);
         }
@@ -3523,6 +3987,9 @@
           if (!botFlag && currentGameStateRef) {
             const field = myRole === "p1" ? "p1Score" : "p2Score";
             update(currentGameStateRef, { [field]: myScore });
+          }
+          if (myScore >= 15) {
+            handleMatchOutcomeTriggered(currentUserUid, playerName, false);
           }
         };
       }
