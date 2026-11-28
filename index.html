@@ -737,12 +737,12 @@
         </div>
       </div>
 
-      <!-- Pending Developer Game Approvals -->
+      <!-- Pending Developer Game Approvals (Persists even if developer logs out!) -->
       <div class="glass rounded-2xl p-5 border border-indigo-500/30">
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Har submission mein developer ka verified Gmail aur naam dikhega. Pehle Play Preview check karke Approve ya Reject karein.</p>
+            <p class="text-[11px] text-slate-400">Developer logout kar de tab bhi yahan uska Gmail Name, Gmail ID aur Game Approval dikhega. Preview, Approve ya Reject karein.</p>
           </div>
           <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
         </div>
@@ -1868,7 +1868,7 @@
       const item = list.find(g => (isPending ? g.key : g.id) === key);
       if (!item) return;
       launchFullscreenPreview({
-        title: `${item.title} (by @${item.author})`,
+        title: `${item.title} (${item.authorEmail || item.author})`,
         type: item.url ? "url" : "code",
         code: item.code || "",
         url: item.url || "",
@@ -2201,16 +2201,33 @@
         rebuildAllLiveGames();
       }, () => {});
 
+      // Pending games listener: keeps all pending submissions visible even if the developer logs out
       onValue(ref(db, "pending_games"), (snap) => {
         const list = [];
         if (snap.exists()) {
           snap.forEach(child => {
-            list.push({ key: child.key, ...child.val() });
+            const val = child.val();
+            if (val && typeof val === "object") {
+              list.push({
+                key: child.key,
+                title: String(val.title || "Untitled Game"),
+                category: String(val.category || "Arcade"),
+                author: String(val.author || "Developer"),
+                authorEmail: String(val.authorEmail || ""),
+                authorUid: String(val.authorUid || ""),
+                url: String(val.url || ""),
+                code: String(val.code || ""),
+                ts: Number(val.ts) || 0
+              });
+            }
           });
         }
+        list.sort((a, b) => b.ts - a.ts);
         pendingGamesList = list;
-        document.getElementById("adminStatPending").innerText = list.length;
+        const pendingStatEl = document.getElementById("adminStatPending");
+        if (pendingStatEl) pendingStatEl.innerText = list.length;
         renderApprovalQueue(list);
+        refreshDeveloperProfileWindow();
         updateDeveloperAndOwnerUI();
       }, () => {});
 
@@ -2318,15 +2335,16 @@
         return;
       }
       box.innerHTML = list.map(g => `
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
-            <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)} <span class="text-slate-400">(${escapeHTML(g.category)})</span></h4>
-            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • <span class="text-sky-300">${escapeHTML(g.authorEmail || "Unverified")}</span></p>
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5 min-w-0">
+            <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">🕹️ ${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
+            <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
+            <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span></p>
           </div>
-          <div class="flex flex-wrap gap-1.5 no-select">
-            <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Play Preview</button>
+          <div class="flex flex-wrap gap-1.5 no-select shrink-0">
+            <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
             <button type="button" onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✅ Approve</button>
-            <button type="button" onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Reject</button>
+            <button type="button" onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/85 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Reject</button>
           </div>
         </div>
       `).join("");
@@ -2863,7 +2881,7 @@
         off(activeRoomWatchRef);
         activeRoomWatchRef = null;
       }
-      const bots = ["Aarav_Bot", "Zoya_Pro", "Kabir_AI", "Mia_Gamer"];
+      const bots = ["Aarav_AI", "Zoya_IQ", "Kabir_Pro", "Mia_Bot"];
       const botName = bots[Math.floor(Math.random() * bots.length)];
       enterGameRoom(currentRoomId || "BOT_ROOM", "bot_uid", botName, true);
     };
@@ -2877,7 +2895,7 @@
       document.getElementById("matchmakingOverlay").classList.add("hidden");
       document.getElementById("arenaContainer").classList.remove("hidden");
       document.getElementById("opponentBadge").innerText = `${playerName} vs ${oppName}`;
-      document.getElementById("matchStatusText").innerText = botFlag ? "AI Practice" : `● Live Synced • #${roomId.replace("GW_", "")}`;
+      document.getElementById("matchStatusText").innerText = botFlag ? "Smart AI Match" : `● Live Synced • #${roomId.replace("GW_", "")}`;
 
       const addFriendBtn = document.getElementById("roomAddFriendBtn");
       if (!botFlag && oppUid && !myFriendsMap[oppUid]) {
@@ -2934,7 +2952,54 @@
       document.getElementById("gameModal").classList.add("hidden");
     };
 
-    // ==================== 100% ZERO-LAG SYNCED GAME ENGINES ====================
+    // ==================== INTELLIGENT AI BOT & ZERO-LAG GAME ENGINES ====================
+    function chooseSmartBotMove(board, botSym, humanSym) {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      const emptyIndices = board.map((v, idx) => (v === "" ? idx : null)).filter(v => v !== null);
+      if (!emptyIndices.length) return -1;
+
+      // 1. Immediate winning move
+      for (const idx of emptyIndices) {
+        const test = [...board];
+        test[idx] = botSym;
+        if (lines.some(w => w.every(k => test[k] === botSym))) return idx;
+      }
+
+      // 2. Block opponent's immediate winning move
+      for (const idx of emptyIndices) {
+        const test = [...board];
+        test[idx] = humanSym;
+        if (lines.some(w => w.every(k => test[k] === humanSym))) return idx;
+      }
+
+      // 3. Take center if open
+      if (board[4] === "") return 4;
+
+      // 4. Create fork threat if available
+      for (const idx of emptyIndices) {
+        const test = [...board];
+        test[idx] = botSym;
+        let winThreats = 0;
+        for (const w of lines) {
+          const vals = w.map(k => test[k]);
+          if (vals.filter(x => x === botSym).length === 2 && vals.filter(x => x === "").length === 1) {
+            winThreats++;
+          }
+        }
+        if (winThreats >= 2) return idx;
+      }
+
+      // 5. Prefer corners, then edges
+      const corners = [0, 2, 6, 8].filter(idx => board[idx] === "");
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+
+      return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+    }
+
     function loadSyncedPlayableGame(game, roomId, opponentName, botFlag) {
       const stage = document.getElementById("gameStage");
       if (currentGameStateRef) off(currentGameStateRef);
@@ -3048,15 +3113,15 @@
 
             if (!localState.winner && localState.turn === "p2") {
               setTimeout(() => {
-                const empty = localState.board.map((v, idx) => v === "" ? idx : null).filter(v => v !== null);
-                if (empty.length) {
-                  localState.board[empty[Math.floor(Math.random() * empty.length)]] = "⭕";
+                const pick = chooseSmartBotMove(localState.board, "⭕", "❌");
+                if (pick !== -1) {
+                  localState.board[pick] = "⭕";
                   if (checkTTTWinner(localState.board, "⭕")) localState.winner = "p2";
                   else if (!localState.board.includes("")) localState.winner = "draw";
                   else localState.turn = "p1";
                   renderSyncedTTT();
                 }
-              }, 450);
+              }, 380);
             }
           };
           document.getElementById("tttRestartBtn").onclick = () => {
@@ -3110,6 +3175,9 @@
         }
       } else {
         let myScore = 0;
+        let botScore = 0;
+        let lastDotPos = { top: 40, left: 45 };
+
         stage.innerHTML = `
           <div class="text-center space-y-3 w-full max-w-sm no-select">
             <div class="flex justify-between text-xs font-bold bg-slate-900 border border-slate-800 px-4 py-2.5 rounded-xl">
@@ -3131,18 +3199,38 @@
               document.getElementById("oppScore").innerText = oppSc;
             }
           });
+        } else {
+          // Adaptive AI pacing so real players enjoy a competitive, balanced match
+          const botPaceTimer = setInterval(() => {
+            const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
+            if (modalClosed || !isBotMatch) {
+              clearInterval(botPaceTimer);
+              return;
+            }
+            const targetLead = myScore > 6 ? myScore - 1 : Math.max(botScore, Math.floor(myScore * 0.85));
+            if (botScore < targetLead + (Math.random() < 0.65 ? 1 : 0)) {
+              botScore++;
+              const oppEl = document.getElementById("oppScore");
+              if (oppEl) oppEl.innerText = botScore;
+            }
+          }, 950);
         }
 
         window.hitSyncedTarget = function() {
           myScore++;
           document.getElementById("tScore").innerText = myScore;
           const dot = document.getElementById("targetDot");
-          dot.style.top = Math.floor(10 + Math.random() * 72) + "%";
-          dot.style.left = Math.floor(10 + Math.random() * 75) + "%";
+          let nextTop = Math.floor(12 + Math.random() * 70);
+          let nextLeft = Math.floor(12 + Math.random() * 72);
+          if (Math.hypot(nextTop - lastDotPos.top, nextLeft - lastDotPos.left) < 22) {
+            nextTop = ((nextTop + 28) % 68) + 12;
+            nextLeft = ((nextLeft + 30) % 68) + 12;
+          }
+          lastDotPos = { top: nextTop, left: nextLeft };
+          dot.style.top = nextTop + "%";
+          dot.style.left = nextLeft + "%";
 
-          if (botFlag) {
-            document.getElementById("oppScore").innerText = Math.max(0, myScore - Math.floor(Math.random() * 2));
-          } else if (currentGameStateRef) {
+          if (!botFlag && currentGameStateRef) {
             const field = myRole === "p1" ? "p1Score" : "p2Score";
             update(currentGameStateRef, { [field]: myScore });
           }
