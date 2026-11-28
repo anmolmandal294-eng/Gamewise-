@@ -3625,7 +3625,7 @@
       });
       onDisconnect(ref(db, `game_rooms/${roomId}/players/${currentUserUid}`)).remove().catch(() => {});
 
-      let secondsLeft = isPrivateCode ? 60 : 15;
+      let secondsLeft = isPrivateCode ? 60 : 4;
       document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
 
       clearInterval(countdownInterval);
@@ -3733,6 +3733,19 @@
       const bots = ["Aarav_AI", "Zoya_IQ", "Kabir_Pro", "Mia_Bot"];
       const botName = bots[Math.floor(Math.random() * bots.length)];
       enterGameRoom(currentRoomId || "BOT_ROOM", "bot_uid", botName, true);
+      const cf = document.getElementById("customPlayFrame");
+      if (cf && cf.contentWindow) {
+        cf.contentWindow.postMessage({
+          gwType: "GW_SDK_CONTEXT",
+          context: {
+            role: myRole,
+            playerName: playerName,
+            opponentName: botName,
+            isBotMatch: true,
+            language: currentLang
+          }
+        }, "*");
+      }
     };
 
 
@@ -4112,6 +4125,7 @@
     }
 
     function loadSyncedPlayableGame(game, roomId, opponentName, botFlag) {
+      if (botPaceTimer) { clearInterval(botPaceTimer); botPaceTimer = null; }
       const stage = document.getElementById("gameStage");
       if (currentGameStateRef) off(currentGameStateRef);
       if (currentCustomSyncRef) off(currentCustomSyncRef);
@@ -4134,7 +4148,38 @@
           f.srcdoc = buildOptimizedGameSrcdoc(game.code);
         }
 
-        if (!botFlag) {
+        if (botFlag) {
+          if (botPaceTimer) clearInterval(botPaceTimer);
+          let customBotScore = 0;
+          botPaceTimer = setInterval(() => {
+            const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
+            if (modalClosed || !isBotMatch) {
+              clearInterval(botPaceTimer);
+              return;
+            }
+            const myScVal = Number((document.getElementById("customMyScore") && document.getElementById("customMyScore").innerText) || 0);
+            const desiredBotSc = myScVal >= 3 ? Math.min(14, Math.max(customBotScore, myScVal - 1)) : Math.max(customBotScore + 1, 1);
+            if (customBotScore < desiredBotSc && Math.random() < 0.75) {
+              customBotScore += 1;
+              const oppEl = document.getElementById("customOppScore");
+              if (oppEl) oppEl.innerText = customBotScore;
+            }
+            if (f && f.contentWindow) {
+              f.contentWindow.postMessage({ gwType: "GW_REMOTE_SCORE", score: customBotScore }, "*");
+              f.contentWindow.postMessage({
+                gwType: "GW_REMOTE_MOVE",
+                payload: {
+                  type: "AI_TURN",
+                  aiName: opponentName,
+                  score: customBotScore,
+                  x: Math.floor(40 + Math.random() * 260),
+                  y: Math.floor(40 + Math.random() * 260),
+                  ts: Date.now()
+                }
+              }, "*");
+            }
+          }, 1100);
+        } else {
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
