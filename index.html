@@ -1034,7 +1034,47 @@
     window.setThemeMode = function(mode) {
       currentThemeMode = ["dark", "light", "system"].includes(mode) ? mode : "dark";
       safeSetStorage("gw_theme_mode", currentThemeMode);
-      applyThemeMode(currentThemeMode);
+  
+    let pendingGamesListenerAttached = false;
+    function attachPendingGamesListener() {
+      if (pendingGamesListenerAttached) return;
+      pendingGamesListenerAttached = true;
+      onValue(ref(db, "pending_games"), (snap) => {
+        const list = [];
+        if (snap && snap.exists()) {
+          snap.forEach(child => {
+            const val = child.val();
+            if (val && typeof val === "object") {
+              list.push({
+                key: child.key,
+                title: String(val.title || "Untitled Game"),
+                category: String(val.category || "Arcade"),
+                author: String(val.author || "Developer"),
+                authorEmail: String(val.authorEmail || ""),
+                authorUid: String(val.authorUid || ""),
+                url: String(val.url || ""),
+                code: String(val.code || ""),
+                ts: Number(val.ts) || 0
+              });
+            }
+          });
+        }
+        list.sort((a, b) => b.ts - a.ts);
+        pendingGamesList = list;
+        const pendingStatEl = document.getElementById("adminStatPending");
+        if (pendingStatEl) pendingStatEl.innerText = list.length;
+        renderApprovalQueue(list);
+        refreshDeveloperProfileWindow();
+        updateDeveloperAndOwnerUI();
+      }, (err) => {
+        console.error("pending_games read error:", err);
+        showToast("⚠️ Firebase Rules check: pending_games read blocked (" + err.code + ")");
+      });
+    }
+
+    attachPendingGamesListener();
+
+    applyThemeMode(currentThemeMode);
     };
 
     if (systemDarkMedia && typeof systemDarkMedia.addEventListener === "function") {
@@ -1365,6 +1405,7 @@
     let currentOpponentUid = null;
     let currentOpponentName = "AI Bot";
     let isBotMatch = false;
+    let botPaceTimer = null;
 
     // Friends & Private Chat state
     let myFriendsMap = {};
@@ -2201,36 +2242,6 @@
         rebuildAllLiveGames();
       }, () => {});
 
-      // Pending games listener: keeps all pending submissions visible even if the developer logs out
-      onValue(ref(db, "pending_games"), (snap) => {
-        const list = [];
-        if (snap.exists()) {
-          snap.forEach(child => {
-            const val = child.val();
-            if (val && typeof val === "object") {
-              list.push({
-                key: child.key,
-                title: String(val.title || "Untitled Game"),
-                category: String(val.category || "Arcade"),
-                author: String(val.author || "Developer"),
-                authorEmail: String(val.authorEmail || ""),
-                authorUid: String(val.authorUid || ""),
-                url: String(val.url || ""),
-                code: String(val.code || ""),
-                ts: Number(val.ts) || 0
-              });
-            }
-          });
-        }
-        list.sort((a, b) => b.ts - a.ts);
-        pendingGamesList = list;
-        const pendingStatEl = document.getElementById("adminStatPending");
-        if (pendingStatEl) pendingStatEl.innerText = list.length;
-        renderApprovalQueue(list);
-        refreshDeveloperProfileWindow();
-        updateDeveloperAndOwnerUI();
-      }, () => {});
-
       // Active Logged-In Developers listener: strictly shows currently logged-in Gmail devs and removes on logout
       onValue(ref(db, "developers"), (snap) => {
         const devs = [];
@@ -2936,6 +2947,7 @@
     window.closeGameModal = function() {
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
+      if (botPaceTimer) { clearInterval(botPaceTimer); botPaceTimer = null; }
       if (activeLobbyWaitRef) {
         remove(activeLobbyWaitRef);
         activeLobbyWaitRef = null;
@@ -3200,8 +3212,9 @@
             }
           });
         } else {
+          if (botPaceTimer) clearInterval(botPaceTimer);
           // Adaptive AI pacing so real players enjoy a competitive, balanced match
-          const botPaceTimer = setInterval(() => {
+          botPaceTimer = setInterval(() => {
             const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
             if (modalClosed || !isBotMatch) {
               clearInterval(botPaceTimer);
@@ -3372,22 +3385,34 @@
         return;
       }
 
-      push(ref(db, "pending_games"), {
+      const newItem = {
         title,
         category,
         author: devGoogleProfile.name || playerName,
         authorEmail: devGoogleProfile.email,
-        authorUid: devGoogleProfile.uid,
+        authorUid: devGoogleProfile.uid || currentUserUid || "",
         verifiedGmail: true,
         url: type === "url" ? url : "",
         code: type === "code" ? code : "",
         ts: Date.now()
-      }).then(() => {
+      };
+
+      push(ref(db, "pending_games"), newItem).then((createdRef) => {
+        const existsAlready = pendingGamesList.some(item => item.key === createdRef.key);
+        if (!existsAlready) {
+          pendingGamesList = [{ key: createdRef.key, ...newItem }, ...pendingGamesList];
+          const pendingStatEl = document.getElementById("adminStatPending");
+          if (pendingStatEl) pendingStatEl.innerText = pendingGamesList.length;
+          renderApprovalQueue(pendingGamesList);
+          refreshDeveloperProfileWindow();
+          updateDeveloperAndOwnerUI();
+        }
         document.getElementById("devGameTitle").value = "";
         document.getElementById("devGameUrl").value = "";
-        showToast("✅ Game submitted with Verified Gmail! Admin approval ke baad live ho jayega.");
+        showToast("✅ Game submitted! Admin Panel ke Pending mein show ho gaya hai.");
       }).catch((err) => {
-        showToast(`⚠️ Submit error: ${err.message}`);
+        console.error("pending_games push error:", err);
+        showToast(`⚠️ Submit error (${err.code || "permission"}): ${err.message}`);
       });
     };
 
