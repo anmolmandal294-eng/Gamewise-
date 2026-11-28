@@ -1990,28 +1990,74 @@
             window.GameWiseSDK = sdkObj;
             window.GameWiseSync = sdkObj;
             window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() }, "*");
+            function triggerRealElementTap(el) {
+              if (!el) return;
+              try {
+                var r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 10, top: 10, width: 40, height: 40 };
+                var cx = r.left + r.width / 2;
+                var cy = r.top + r.height / 2;
+                ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
+                  var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
+                  el.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+                });
+                if (typeof el.click === "function") el.click();
+              } catch (e) {}
+            }
+
+            function findPlayableGameTargets() {
+              var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td"));
+              return allEls.filter(function(el) {
+                if (!el || el.disabled) return false;
+                if (el.id === "__gw_err_box") return false;
+                var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (!rect || rect.width < 24 || rect.height < 24 || rect.width > 220 || rect.height > 260) return false;
+                var txt = (el.innerText || "").trim();
+                if (/new round|sound|restart|exit|back|opponent|your turn|turns:|score/i.test(txt)) return false;
+                var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                var hasPointer = style && style.cursor === "pointer";
+                var isCardLike = /card|cell|tile|slot|square|box/i.test(String(el.className || ""));
+                var isShortOrHidden = txt === "" || txt === "✦" || txt === "?" || txt.length <= 2;
+                return (hasPointer || isCardLike || el.tagName === "BUTTON") && isShortOrHidden;
+              });
+            }
+
+            function performAiMoveOnce() {
+              try {
+                var targets = findPlayableGameTargets();
+                if (!targets.length) return;
+                var firstIdx = Math.floor(Math.random() * targets.length);
+                triggerRealElementTap(targets[firstIdx]);
+                if (targets.length > 1) {
+                  setTimeout(function() {
+                    var remaining = findPlayableGameTargets();
+                    if (remaining.length > 0) {
+                      var secondIdx = Math.floor(Math.random() * remaining.length);
+                      triggerRealElementTap(remaining[secondIdx]);
+                    }
+                  }, 520);
+                }
+              } catch (e) {}
+            }
+
+            setInterval(function() {
+              if (!sdkObj.isBotMatch) return;
+              var bodyTxt = (document.body && document.body.innerText) || "";
+              if (/opponent'?s? turn|ai turn|bot'?s? turn/i.test(bodyTxt)) {
+                performAiMoveOnce();
+              }
+            }, 1300);
+
             window.addEventListener("message", function(ev) {
               if (!ev.data || !ev.data.gwType) return;
-              if (ev.data.gwType === "GW_REMOTE_MOVE") {
+              if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
+                Object.assign(sdkObj, ev.data.context);
+                if (sdkObj.isBotMatch) {
+                  setTimeout(performAiMoveOnce, 500);
+                }
+              } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
                 var p = ev.data.payload || {};
                 if (p.type === "AI_TURN" && sdkObj.isBotMatch) {
-                  try {
-                    var candidates = Array.from(document.querySelectorAll("button, [role='button'], .card, .cell, .tile")).filter(function(el) {
-                      if (!el || el.disabled) return false;
-                      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-                      if (!rect || rect.width < 20 || rect.height < 20 || rect.width > 240) return false;
-                      var txt = (el.innerText || "").trim();
-                      if (/new round|sound|restart|exit|back/i.test(txt)) return false;
-                      // Prefer unflipped/hidden card tiles (e.g., containing spark/star/question/empty)
-                      return txt === "" || txt === "✦" || txt === "?" || txt.length <= 2;
-                    });
-                    if (candidates.length > 0) {
-                      var pick = candidates[Math.floor(Math.random() * candidates.length)];
-                      setTimeout(function() {
-                        try { pick.click(); } catch (e) {}
-                      }, 450);
-                    }
-                  } catch (e) {}
+                  performAiMoveOnce();
                 }
                 moveListeners.forEach(fn => { try { fn(p); } catch(e){} });
               } else if (ev.data.gwType === "GW_REMOTE_SCORE") {
@@ -4175,6 +4221,24 @@
         }
 
         if (botFlag) {
+          if (f) {
+            f.addEventListener("load", function() {
+              try {
+                if (f.contentWindow) {
+                  f.contentWindow.postMessage({
+                    gwType: "GW_SDK_CONTEXT",
+                    context: {
+                      role: myRole,
+                      playerName: playerName,
+                      opponentName: opponentName,
+                      isBotMatch: true,
+                      language: currentLang
+                    }
+                  }, "*");
+                }
+              } catch (e) {}
+            });
+          }
           if (botPaceTimer) clearInterval(botPaceTimer);
           let customBotScore = 0;
           botPaceTimer = setInterval(() => {
