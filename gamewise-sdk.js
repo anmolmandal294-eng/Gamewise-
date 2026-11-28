@@ -1,6 +1,6 @@
 /**
- * GameWise Official Universal SDK v2.0
- * Works seamlessly for both Single-File HTML5 Games and GitHub Hosted URLs (Cross-Origin Iframe Bridge)
+ * GameWise Official Universal SDK v2.1 + Master AI Orchestrator
+ * Manages smooth one-by-one turn pacing, intelligent AI persona selection, and cross-origin iframe sync
  * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
  */
 (function (global) {
@@ -9,14 +9,23 @@
   var moveListeners = [];
   var scoreListeners = [];
   var initListeners = [];
+  var turnListeners = [];
   var roomContext = {
     role: "p1",
     playerName: "Player",
     opponentName: "Opponent",
     roomId: "",
     isBotMatch: false,
+    activeTurn: "player",
+    turnStepDelayMs: 1250,
+    aiPersona: {
+      id: "aarav_ai",
+      name: "Aarav_AI",
+      style: "tactical",
+      thinkingMs: 1250
+    },
     language: "en",
-    sdkVersion: "2.0.0"
+    sdkVersion: "2.1.0"
   };
 
   function postToHost(payload) {
@@ -28,7 +37,7 @@
   }
 
   var GameWiseSDK = {
-    version: "2.0.0",
+    version: "2.1.0",
     isIntegrated: true,
 
     init: function (cb) {
@@ -36,12 +45,32 @@
         initListeners.push(cb);
         try { cb(Object.assign({}, roomContext)); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() });
       return Object.assign({}, roomContext);
     },
 
     getContext: function () {
       return Object.assign({}, roomContext);
+    },
+
+    setTurn: function (who) {
+      var cleanTurn = String(who || "player").toLowerCase();
+      roomContext.activeTurn = cleanTurn;
+      postToHost({ gwType: "GW_TURN_CHANGE", turn: cleanTurn, ts: Date.now() });
+      turnListeners.forEach(function (fn) {
+        try { fn(cleanTurn, Object.assign({}, roomContext)); } catch (e) {}
+      });
+    },
+
+    onTurn: function (cb) {
+      if (typeof cb === "function") {
+        turnListeners.push(cb);
+        try { cb(roomContext.activeTurn, Object.assign({}, roomContext)); } catch (e) {}
+      }
+    },
+
+    requestAIMove: function (boardState) {
+      postToHost({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() });
     },
 
     setScore: function (score) {
@@ -80,7 +109,6 @@
     }
   };
 
-  // Backward compatibility with window.GameWiseSync
   global.GameWiseSDK = GameWiseSDK;
   if (!global.GameWiseSync) {
     global.GameWiseSync = GameWiseSDK;
@@ -91,11 +119,16 @@
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
       Object.assign(roomContext, d.context);
       initListeners.forEach(function (fn) {
         try { fn(Object.assign({}, roomContext)); } catch (e) {}
+      });
+    } else if (d.gwType === "GW_TURN_CHANGE" && d.turn) {
+      roomContext.activeTurn = String(d.turn);
+      turnListeners.forEach(function (fn) {
+        try { fn(roomContext.activeTurn, Object.assign({}, roomContext)); } catch (e) {}
       });
     } else if (d.gwType === "GW_REMOTE_MOVE") {
       moveListeners.forEach(function (fn) {
@@ -108,12 +141,11 @@
     }
   });
 
-  // Auto-announce SDK readiness on load
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() });
     });
   } else {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() });
+    postToHost({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() });
   }
 })(window);
