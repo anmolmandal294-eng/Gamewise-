@@ -2001,10 +2001,28 @@
           })();
         <\/script>
       `;
-      if (/<head>/i.test(rawHtml)) {
-        return rawHtml.replace(/<head>/i, "<head>" + optimizerHeader);
+      var errorCatcher = `
+        <script>
+          window.addEventListener("error", function(err) {
+            try {
+              var bar = document.getElementById("__gw_err_box");
+              if (!bar) {
+                bar = document.createElement("div");
+                bar.id = "__gw_err_box";
+                bar.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:rgba(127,29,29,0.95);color:#fecaca;border:1px solid #f87171;padding:10px 12px;border-radius:10px;font-family:monospace;font-size:11px;word-break:break-word;";
+                document.body && document.body.appendChild(bar);
+              }
+              bar.textContent = "Game Script Error: " + (err && err.message ? err.message : "Unknown error");
+            } catch(e) {}
+          });
+        <\/script>
+      `;
+      var safeHtml = String(rawHtml || "").replace(/<\/script>/gi, "<\/script>");
+      if (/<head[^>]*>/i.test(safeHtml)) {
+        return safeHtml.replace(/<head[^>]*>/i, function(m) { return m + optimizerHeader; })
+          .replace(/<\/body>/i, errorCatcher + "</body>");
       }
-      return "<!DOCTYPE html><html><head>" + optimizerHeader + "</head><body>" + rawHtml + "</body></html>";
+      return "<!DOCTYPE html><html><head>" + optimizerHeader + "</head><body>" + safeHtml + errorCatcher + "</body></html>";
     }
 
     // ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW LOGIC ====================
@@ -4524,10 +4542,10 @@
         showToast("✅ GameWise SDK pehle se integrated hai!");
         return;
       }
-      if (/<head>/i.test(raw)) {
-        raw = raw.replace(/<head>/i, "<head>\n  " + GAMEWISE_SDK_TAG);
-      } else if (/<html>/i.test(raw)) {
-        raw = raw.replace(/<html>/i, "<html><head>\n  " + GAMEWISE_SDK_TAG + "\n</head>");
+      if (/<head[^>]*>/i.test(raw)) {
+        raw = raw.replace(/<head[^>]*>/i, function(match) { return match + "\n  " + GAMEWISE_SDK_TAG; });
+      } else if (/<html[^>]*>/i.test(raw)) {
+        raw = raw.replace(/<html[^>]*>/i, function(match) { return match + "<head>\n  " + GAMEWISE_SDK_TAG + "\n</head>"; });
       } else {
         raw = "<!DOCTYPE html>\n<html>\n<head>\n  " + GAMEWISE_SDK_TAG + "\n</head>\n<body>\n" + raw + "\n</body>\n</html>";
       }
