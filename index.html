@@ -2180,6 +2180,7 @@
 
         const statusEl = document.getElementById("dbConnectionStatus");
         statusEl.innerText = "● Live Synced";
+        attachPendingGamesListener();
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
         if (isVerifiedGmailAccount(user)) {
@@ -3559,6 +3560,7 @@
     let pendingGamesListenerAttached = false;
     function attachPendingGamesListener() {
       if (pendingGamesListenerAttached) return;
+      if (!auth.currentUser && !currentUserUid) return;
       pendingGamesListenerAttached = true;
       onValue(ref(db, "pending_games"), (snap) => {
         const list = [];
@@ -3578,6 +3580,23 @@
                 code: String(val.code || ""),
                 ts: Number(val.ts) || 0
               });
+            }
+          });
+        }
+        list.sort((a, b) => b.ts - a.ts);
+        pendingGamesList = list;
+        const pendingStatEl = document.getElementById("adminStatPending");
+        if (pendingStatEl) pendingStatEl.innerText = list.length;
+        renderApprovalQueue(list);
+        refreshDeveloperProfileWindow();
+        updateDeveloperAndOwnerUI();
+      }, (err) => {
+        console.error("pending_games read error:", err);
+        if (isOwnerVerified) {
+          showToast("⚠️ Enable read/write on pending_games in Firebase Rules.");
+        }
+      });
+    });
             }
           });
         }
@@ -3726,6 +3745,7 @@
           pendingGamesList = pendingGamesList.map(g => g.key === idOrKey ? { ...g, iconData: newIconData } : g);
         } else if (pathType === "approved_games") {
           communityGamesList = communityGamesList.map(g => g.id === idOrKey ? { ...g, iconData: newIconData } : g);
+          allLiveGames = allLiveGames.map(g => g.id === idOrKey ? { ...g, iconData: newIconData } : g);
           rebuildAllLiveGames();
         }
         refreshDeveloperProfileWindow();
