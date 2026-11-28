@@ -903,8 +903,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
-      signInWithPopup, signInWithRedirect, getRedirectResult, signOut
+      getAuth, setPersistence, browserLocalPersistence, signInAnonymously, onAuthStateChanged,
+      GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getDatabase, ref, push, set, get, update, remove, onValue, off, onDisconnect, query, limitToLast, runTransaction
@@ -922,6 +922,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
     const db = getDatabase(app);
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -971,7 +972,7 @@
       const hasGoogleProvider = Array.isArray(userObj.providerData) &&
         userObj.providerData.some(p => p && p.providerId === "google.com");
       const isGmailAddress = emailLower.endsWith("@gmail.com") || emailLower.endsWith("@googlemail.com");
-      return Boolean(hasGoogleProvider && isGmailAddress && userObj.emailVerified !== false);
+      return Boolean(hasGoogleProvider && isGmailAddress);
     }
 
     function isAuthorizedOwnerUser(userObj) {
@@ -1544,7 +1545,6 @@
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
       }
 
-      // Non-blocking developers directory sync (won't block login if DB rule restricts it)
       update(ref(db, `developers/${userObj.uid}`), {
         uid: userObj.uid,
         name: devGoogleProfile.name,
@@ -1585,7 +1585,6 @@
       }
     });
 
-    // Direct, reliable Google Sign-In flow (signInWithPopup + automatic redirect fallback)
     window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
       if (authInProgress) return;
       authInProgress = true;
@@ -2037,7 +2036,6 @@
 
         const userPresenceRef = ref(db, `presence/${user.uid}`);
         const writeMyPresence = () => {
-          if (document.visibilityState === "hidden") return;
           set(userPresenceRef, {
             uid: user.uid,
             deviceId: deviceId,
@@ -2072,8 +2070,6 @@
           document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible" && currentUserUid) {
               writeMyPresence();
-            } else if (document.visibilityState === "hidden" && currentUserUid) {
-              remove(ref(db, `presence/${currentUserUid}`)).catch(() => {});
             }
           });
           initRealtimeListeners();
