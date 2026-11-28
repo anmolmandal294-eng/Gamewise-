@@ -1428,7 +1428,7 @@
 
       const listBox = document.getElementById("developerGamesBreakdownList");
       if (!totalSubmitted) {
-        listBox.innerHTML = `<p class="text-xs text-slate-500">Aapne abhi tak koi game submit nahi kiya hai. Studio se game upload karein.</p>`;
+        listBox.innerHTML = `<p class="text-xs text-slate-500">No games submitted yet. Upload a game from Studio to track status.</p>`;
         return;
       }
 
@@ -1463,7 +1463,7 @@
 
     window.openDeveloperProfileWindow = function() {
       if (!devGoogleProfile || !devGoogleProfile.email) {
-        showToast("🔒 Pehle apni Gmail ID se login karein!");
+        showToast("🔒 Please sign in with your Gmail account first.");
         return;
       }
       refreshDeveloperProfileWindow();
@@ -1614,7 +1614,7 @@
           await handleVerifiedGoogleUser(res.user, true);
           if (isAuthorizedOwnerUser(res.user)) {
             document.getElementById("adminFullScreenWindow").classList.remove("hidden");
-            showToast("🛡️ Owner Admin Control Center Unlocked!");
+            showToast("🛡️ Owner Admin Control Center Unlocked.");
           } else {
             showToast(`✅ Gmail Verified: ${res.user.email}`);
           }
@@ -1624,7 +1624,7 @@
           isOwnerVerified = false;
           updateDeveloperAndOwnerUI();
           await signInAnonymously(auth);
-          showToast("❌ Sirf asli @gmail.com Google account se login allowed hai!");
+          showToast("❌ Only verified @gmail.com Google accounts are supported.");
         }
       }
     }).catch((err) => {
@@ -1660,10 +1660,10 @@
                 showToast("🛡️ Owner Verified! Admin Control Center Unlocked.");
               } else {
                 closeOwnerAuthModal();
-                showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
+                showToast("⛔ Access Denied: Owner Gmail account required.");
               }
             } else {
-              showToast(`✅ Gmail Verified (${result.user.email})! Developer Profile khul raha hai...`);
+              showToast(`✅ Gmail Verified (${result.user.email})`);
             }
           } else {
             await signOut(auth);
@@ -1671,7 +1671,7 @@
             isOwnerVerified = false;
             updateDeveloperAndOwnerUI();
             await signInAnonymously(auth);
-            showToast("❌ Sirf verified @gmail.com account se hi login hoga!");
+            showToast("❌ Only verified @gmail.com Google accounts are supported.");
           }
         }
       } catch (err) {
@@ -1693,11 +1693,11 @@
         }
 
         if (err.code === "auth/operation-not-allowed") {
-          showToast("⚠️ Firebase Console → Authentication → Sign-in method → Google ko Enable karein!");
+          showToast("⚠️ Enable Google sign-in in Firebase Console.");
         } else if (err.code === "auth/unauthorized-domain") {
-          showToast("⚠️ Firebase Console → Authentication → Settings → Authorized domains mein apna domain add karein!");
+          showToast("⚠️ Add your domain to Firebase Authorized domains.");
         } else if (err.code !== "auth/popup-closed-by-user") {
-          showToast(`⚠️ Gmail Login error (${err.code || "check config"}): ${err.message}`);
+          showToast(`⚠️ Sign-in error: ${err.message}`);
         }
       } finally {
         authInProgress = false;
@@ -1726,7 +1726,7 @@
         document.getElementById("developerProfileWindow").classList.add("hidden");
         updateDeveloperAndOwnerUI();
         await signInAnonymously(auth);
-        showToast("🚪 Logged out! Admin panel se developer entry turant hat gayi.");
+        showToast("🚪 Signed out cleanly.");
       } catch (e) {
         console.error(e);
       }
@@ -2004,6 +2004,7 @@
       const activeRealUsers = [];
       const seenDevices = new Set();
       const seenUids = new Set();
+      const seenSessions = new Set();
 
       if (snap && snap.exists()) {
         snap.forEach(child => {
@@ -2017,7 +2018,7 @@
 
           const lastPing = Number(p.ts) || 0;
 
-          if (now - lastPing > 22000) {
+          if (now - lastPing > 18000) {
             if (uid !== currentUserUid) {
               remove(ref(db, `presence/${uid}`)).catch(() => {});
             }
@@ -2035,6 +2036,14 @@
               return;
             }
             seenDevices.add(p.deviceId);
+          }
+
+          if (p.sessionId) {
+            if (seenSessions.has(p.sessionId)) {
+              if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
+              return;
+            }
+            seenSessions.add(p.sessionId);
           }
 
           if (seenUids.has(uid)) return;
@@ -2111,7 +2120,7 @@
         onDisconnect(userPresenceRef).remove();
 
         clearInterval(heartbeatInterval);
-        heartbeatInterval = setInterval(writeMyPresence, 8000);
+        heartbeatInterval = setInterval(writeMyPresence, 7000);
 
         clearInterval(ghostSweepInterval);
         ghostSweepInterval = setInterval(() => {
@@ -2122,14 +2131,14 @@
             dSnap.forEach(child => {
               const val = child.val();
               const k = child.key;
-              if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 25000)) {
+              if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 22000)) {
                 if (k !== currentUserUid || !devGoogleProfile) {
                   remove(ref(db, `developers/${k}`)).catch(() => {});
                 }
               }
             });
           }).catch(() => {});
-        }, 10000);
+        }, 8000);
 
         if (!listenersInitialized) {
           listenersInitialized = true;
@@ -2146,6 +2155,8 @@
           document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible" && currentUserUid) {
               writeMyPresence();
+            } else if (document.visibilityState === "hidden" && currentUserUid && isIOSorMobile) {
+              update(userPresenceRef, { ts: Date.now() }).catch(() => {});
             }
           });
           initRealtimeListeners();
@@ -2212,7 +2223,7 @@
             const val = child.val();
             const isActive = val && val.activeSession === true && val.email &&
               String(val.email).toLowerCase().endsWith("@gmail.com") &&
-              (now - (Number(val.ts) || 0) <= 25000);
+              (now - (Number(val.ts) || 0) <= 22000);
             if (isActive) {
               devs.push({ key: child.key, ...val });
             } else if (child.key !== currentUserUid) {
@@ -2277,7 +2288,7 @@
         return;
       }
       if (devGoogleProfile && devGoogleProfile.email && devGoogleProfile.email !== OWNER_EMAIL) {
-        showToast("⛔ Access Denied: Yeh Gmail Owner account nahi hai.");
+        showToast("⛔ Access Denied: Owner Gmail account required.");
         return;
       }
       document.getElementById("ownerAuthModal").classList.remove("hidden");
@@ -2381,7 +2392,7 @@
       if (badge) badge.innerText = `${registeredDevelopersList.length} Active`;
 
       if (!registeredDevelopersList.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">Abhi koi developer Gmail se logged-in nahi hai (logout hone par automatically hat jata hai).</p>`;
+        box.innerHTML = `<p class="text-xs text-slate-500">No active Gmail developer sessions right now.</p>`;
         return;
       }
 
