@@ -2,25 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GameWise — Multi-Language Zero-Lag Multiplayer & Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>GameWise — Multi-Device Zero-Lag Multiplayer & Arcade</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 18l5 5 5-7 5 7 5-5-2 8H24l-2-8z' fill='%23fbbf24'/%3E%3Crect x='14' y='28' width='36' height='22' rx='11' fill='%230f172a'/%3E%3Cpath d='M23 35v8M19 39h8' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='37' r='2.3' fill='%23f472b6'/%3E%3Ccircle cx='45' cy='41' r='2.3' fill='%2334d399'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      min-height: 100dvh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #090d16;
       color: #f8fafc;
       overscroll-behavior-y: contain;
+      -webkit-text-size-adjust: 100%;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .safe-top-pad {
+      padding-top: calc(0.75rem + var(--safe-top));
+    }
+    .safe-bottom-pad {
+      padding-bottom: calc(0.25rem + var(--safe-bottom));
     }
     .no-select {
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .glass {
-      background: rgba(17, 24, 39, 0.88);
+      background: rgba(17, 24, 39, 0.9);
+      -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
@@ -31,12 +50,13 @@
     }
     .gpu-layer {
       transform: translateZ(0);
+      -webkit-transform: translateZ(0);
       will-change: transform;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Custom Smooth Scrollbar for Code Box & Fullscreen Windows */
+    /* Cross-Device Smooth Scrollbar (iOS Safari, Android, Tablet, Windows/Mac Desktop) */
     .smooth-scroll {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -56,13 +76,24 @@
       border-radius: 8px;
     }
 
+    /* Prevent iOS Safari auto-zoom on input focus (<16px font triggers zoom on iPhone/iPad) */
+    @media screen and (max-width: 768px) {
+      input[type="text"],
+      input[type="url"],
+      input[type="password"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+
     /* Functional Light Theme Overrides */
     html.light-theme body {
       background-color: #f1f5f9;
       color: #0f172a;
     }
     html.light-theme .glass {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       border: 1px solid rgba(15, 23, 42, 0.12);
       color: #0f172a;
       box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
@@ -111,9 +142,9 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-16 xl:pb-0">
+<body class="flex flex-col pb-20 xl:pb-6">
 
-  <!-- Left Edge Non-Intrusive Ad (Desktop Only) -->
+  <!-- Left Edge Non-Intrusive Ad (Wide Desktop/Laptop Only >=1280px) -->
   <aside id="leftEdgeAd" class="hidden xl:flex fixed left-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
     <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
     <div id="leftAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
@@ -121,7 +152,7 @@
     </div>
   </aside>
 
-  <!-- Right Edge Non-Intrusive Ad (Desktop Only) -->
+  <!-- Right Edge Non-Intrusive Ad (Wide Desktop/Laptop Only >=1280px) -->
   <aside id="rightEdgeAd" class="hidden xl:flex fixed right-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
     <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
     <div id="rightAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
@@ -129,36 +160,36 @@
     </div>
   </aside>
 
-  <!-- Slim Bottom Edge Ad (Mobile/Tablet Non-Intrusive Bar) -->
-  <div id="mobileBottomAdBar" class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center">
-    <div id="mobileAdSlot" class="w-[320px] h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
+  <!-- Slim Bottom Edge Ad (Phone, iOS & Tablet Non-Intrusive Bar with Safe Area) -->
+  <div id="mobileBottomAdBar" class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 pt-1 safe-bottom-pad flex items-center justify-center">
+    <div id="mobileAdSlot" class="w-[320px] max-w-[calc(100vw-44px)] h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
       GameWise Partner Banner (320x50)
     </div>
-    <button onclick="document.getElementById('mobileBottomAdBar').classList.add('hidden')" class="ml-2 text-xs text-slate-500 hover:text-white px-2 py-1">×</button>
+    <button type="button" onclick="document.getElementById('mobileBottomAdBar').classList.add('hidden')" aria-label="Close ad" class="ml-1.5 text-sm text-slate-400 hover:text-white px-2.5 py-2">×</button>
   </div>
 
-  <!-- Top Navbar with Corner Menu Bar beside Logo -->
-  <header class="sticky top-0 z-40 glass px-3 sm:px-4 py-3 flex items-center justify-between no-select gap-2">
+  <!-- Top Navbar with Corner Menu Bar beside Logo (iOS Notch Safe) -->
+  <header class="sticky top-0 z-40 glass px-3 sm:px-5 pb-3 safe-top-pad flex items-center justify-between no-select gap-2">
     <div class="flex items-center gap-2 relative">
       <!-- Corner Menu Button beside Logo -->
-      <button onclick="toggleCornerMenu()" id="cornerMenuBtn" aria-label="Menu" class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition active:scale-95 shrink-0">
+      <button type="button" onclick="toggleCornerMenu()" id="cornerMenuBtn" aria-label="Menu" class="w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 transition active:scale-95 shrink-0 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
 
       <!-- Corner Dropdown Menu -->
-      <div id="cornerMenuDropdown" class="hidden absolute left-0 top-12 w-64 rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
-        <button onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
+      <div id="cornerMenuDropdown" class="hidden absolute left-0 top-12 w-64 max-w-[calc(100vw-24px)] rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
+        <button type="button" onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>🎮</span> <span data-i18n="menuArcade">GameWise Arcade</span>
         </button>
-        <button onclick="switchTab('friends'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
+        <button type="button" onclick="switchTab('friends'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>👥</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
         </button>
-        <button onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
+        <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>💬</span> <span data-i18n="menuLounge">Live Lounge</span>
         </button>
-        <button onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
+        <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span>
         </button>
 
@@ -197,7 +228,7 @@
 
         <div class="my-1.5 border-t border-slate-800"></div>
 
-        <button onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
+        <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
           <span class="flex items-center gap-2"><span>🛡️</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
           <span class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded">Owner</span>
         </button>
@@ -228,51 +259,51 @@
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2">
-      <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5">
+      <span class="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1.5 rounded-full font-semibold flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="onlineCountText">1</span> <span data-i18n="onlineLabel">Online</span>
       </span>
-      <button onclick="openNameEditModal()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-sky-300 transition truncate max-w-[110px] sm:max-w-none">
+      <button type="button" onclick="openNameEditModal()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition truncate max-w-[115px] sm:max-w-[160px] cursor-pointer">
         👤 Player
       </button>
     </div>
   </header>
 
-  <!-- Navigation Tabs -->
-  <nav class="px-4 pt-3 pb-2 max-w-4xl w-full mx-auto no-select">
+  <!-- Navigation Tabs (Responsive across Phone, iPad/Tablet & Desktop) -->
+  <nav class="px-3 sm:px-4 pt-3 pb-2 max-w-5xl w-full mx-auto no-select">
     <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-      <button onclick="switchTab('arcade')" id="tab-arcade" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition">
+      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer">
         🎮 <span data-i18n="tabArcade">Arcade</span>
       </button>
-      <button onclick="switchTab('friends')" id="tab-friends" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative">
+      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer">
         👥 <span data-i18n="tabFriends">Friends</span>
         <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
-      <button onclick="switchTab('lounge')" id="tab-lounge" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition">
+      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
         💬 <span data-i18n="tabLounge">Lounge</span>
       </button>
-      <button onclick="switchTab('studio')" id="tab-studio" class="py-2 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition">
+      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
         🛠️ <span data-i18n="tabStudio">Studio</span>
       </button>
     </div>
   </nav>
 
   <!-- Main Content Area -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pb-10">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pb-10">
 
     <!-- ==================== TAB 1: ARCADE ==================== -->
     <section id="view-arcade" class="space-y-5 mt-2">
-      <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/80 via-slate-900 to-sky-900/70 border border-indigo-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/80 via-slate-900 to-sky-900/70 border border-indigo-500/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">Zero-Lag Global Sync Engine</span>
           <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-1.5">Play Live With Anyone</h2>
           <p data-i18n="heroSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Match with global players in real-time, send friend requests, and chat privately.</p>
         </div>
-        <div class="flex flex-wrap gap-2 w-full sm:w-auto no-select">
-          <button onclick="quickRandomGame()" class="flex-1 sm:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-500/25 transition">
+        <div class="flex flex-wrap gap-2 w-full md:w-auto no-select">
+          <button type="button" onclick="quickRandomGame()" class="flex-1 md:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition cursor-pointer">
             ⚡ <span data-i18n="btnRandomMatch">Random Match</span>
           </button>
-          <button onclick="openRoomCodeModal()" class="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
+          <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
             🔑 <span data-i18n="btnRoomCode">Room Code</span>
           </button>
         </div>
@@ -314,7 +345,7 @@
               <h3 id="privateChatHeader" data-i18n="privateChatTitle" class="text-sm font-extrabold text-white">🔒 Private Chat</h3>
               <p id="privateChatSub" data-i18n="privateChatSub" class="text-[11px] text-slate-400">Select a friend from the left list</p>
             </div>
-            <button id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg no-select">
+            <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg no-select cursor-pointer">
               🎮 <span data-i18n="btnChallenge">Challenge</span>
             </button>
           </div>
@@ -344,7 +375,7 @@
             <h3 data-i18n="statusTitle" class="text-sm font-bold text-white">✨ GameWise 24h Text Status</h3>
             <p data-i18n="statusSub" class="text-[11px] text-slate-400">Share your mood or game challenge (Live synced)</p>
           </div>
-          <button onclick="openStatusModal()" data-i18n="btnPostStatus" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-1.5 rounded-lg transition no-select">
+          <button type="button" onclick="openStatusModal()" data-i18n="btnPostStatus" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-2 rounded-lg transition no-select cursor-pointer">
             + Post Status
           </button>
         </div>
@@ -354,10 +385,10 @@
       <div class="glass rounded-2xl overflow-hidden flex flex-col h-[430px]">
         <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 no-select">
           <div class="flex gap-2">
-            <button onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition">
+            <button type="button" onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer">
               🇮🇳 Hindi Lounge
             </button>
-            <button onclick="switchChatRoom('global')" id="chat-btn-global" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition">
+            <button type="button" onclick="switchChatRoom('global')" id="chat-btn-global" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer">
               🌍 Global Chat
             </button>
           </div>
@@ -381,6 +412,56 @@
 
     <!-- ==================== TAB 4: DEVELOPER STUDIO ==================== -->
     <section id="view-studio" class="hidden space-y-5 mt-2">
+      <!-- Developer Gmail Login & Creator Program Card -->
+      <div class="glass rounded-2xl p-4 sm:p-5 border border-indigo-500/25 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="devAvatarBadge" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-base font-extrabold text-white shrink-0">
+              👨‍💻
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 id="devAccountName" class="text-sm font-extrabold text-white">Developer Creator Account</h3>
+                <span id="devVerifiedPill" class="hidden text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                  ✓ Gmail Linked
+                </span>
+              </div>
+              <p id="devAccountEmail" class="text-[11px] text-slate-400">Sign in with Gmail to link your developer profile, track games & unlock future Creator Earnings.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 no-select shrink-0">
+            <button id="devGoogleLoginBtn" type="button" onclick="signInDeveloperWithGoogle()" class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow flex items-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+              </svg>
+              <span>Continue with Gmail</span>
+            </button>
+            <button id="devGoogleLogoutBtn" type="button" onclick="signOutDeveloperGoogle()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
+              Switch Account
+            </button>
+          </div>
+        </div>
+
+        <!-- Creator Monetization Roadmap Banner -->
+        <div class="rounded-xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-emerald-500/10 border border-amber-500/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">💰</span>
+            <div>
+              <p class="text-xs font-extrabold text-amber-300">GameWise Creator Earnings — Coming Soon</p>
+              <p class="text-[11px] text-slate-400">Approved developers with linked Gmail will earn ad-share & rewards as platform traffic grows.</p>
+            </div>
+          </div>
+          <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-sky-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
+            0 Games Submitted
+          </span>
+        </div>
+      </div>
+
+      <!-- Upload & Fullscreen Test Form -->
       <div class="glass rounded-2xl p-4 sm:p-6">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -422,11 +503,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label data-i18n="lblPasteCode" class="text-xs font-bold text-slate-300">Single-File HTML/JS Game Code *</label>
               <div class="flex items-center gap-2 no-select">
-                <label class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg font-bold transition">
+                <label class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold transition">
                   📂 Load .html File
-                  <input type="file" accept=".html,.htm" onchange="loadHtmlFileIntoStudio(event)" class="hidden" />
+                  <input type="file" accept=".html,.htm,text/html" onchange="loadHtmlFileIntoStudio(event)" class="hidden" />
                 </label>
-                <button type="button" onclick="clearDevCode()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-bold transition">
+                <button type="button" onclick="clearDevCode()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">
                   Clear
                 </button>
               </div>
@@ -444,10 +525,10 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 no-select">
-            <button type="button" onclick="openDeveloperFullscreenPreview()" class="bg-gradient-to-r from-sky-500 to-cyan-600 hover:opacity-95 text-slate-950 font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
+            <button type="button" onclick="openDeveloperFullscreenPreview()" class="bg-gradient-to-r from-sky-500 to-cyan-600 hover:opacity-95 text-slate-950 font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
               🖥️ <span data-i18n="btnPreview">Full-Screen Optimized Preview</span>
             </button>
-            <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+            <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2 cursor-pointer">
               🚀 <span data-i18n="btnUploadGame">Submit Game for Approval</span>
             </button>
           </div>
@@ -458,31 +539,31 @@
 
   <!-- ==================== DEDICATED FULL-SCREEN GAME PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
   <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[60] bg-slate-950 flex flex-col">
-    <div class="px-3 sm:px-5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
+    <div class="px-3 sm:px-5 pb-2.5 safe-top-pad bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
-        <button onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition shrink-0">
+        <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition shrink-0 cursor-pointer">
           ← Back
         </button>
         <div class="truncate">
           <div class="flex items-center gap-2">
             <h3 id="previewModalGameTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Game Full-Screen Preview</h3>
-            <span id="previewModeBadge" class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
+            <span id="previewModeBadge" class="hidden sm:inline-block text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
               ⚡ Zero-Lag Optimized
             </span>
           </div>
-          <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">60FPS GPU Accelerated • Touch & Scroll Ready</p>
+          <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">iOS, Android, Tablet & Desktop GPU Accelerated</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 transition" title="Restart Game">
+        <button type="button" onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold px-2.5 py-2 rounded-xl border border-slate-700 transition cursor-pointer" title="Restart Game">
           🔄 Restart
         </button>
         <div id="adminPreviewActionGroup" class="hidden flex items-center gap-1.5">
-          <button onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition">
-            ✅ Approve & Publish
+          <button type="button" onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow transition cursor-pointer">
+            ✅ Approve
           </button>
-          <button onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition">
+          <button type="button" onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow transition cursor-pointer">
             🗑️ Reject
           </button>
         </div>
@@ -496,21 +577,21 @@
 
   <!-- ==================== DEDICATED FULL-SCREEN ADMIN PANEL WINDOW ==================== -->
   <div id="adminFullScreenWindow" class="hidden fixed inset-0 z-50 bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
-    <div class="px-4 py-3.5 border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
+    <div class="px-4 pb-3.5 safe-top-pad border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">🛡️</span>
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Admin Control Center</h2>
-          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Play-Test, Approve & Manage</p>
+          <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Complete Game & Developer Directory</p>
         </div>
       </div>
-      <button onclick="closeAdminWindow()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition">
-        ✕ Close Admin Window
+      <button type="button" onclick="closeAdminWindow()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+        ✕ Close
       </button>
     </div>
 
     <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Online Now</p>
           <p id="adminStatOnline" class="text-xl font-extrabold text-emerald-400 mt-0.5">1</p>
@@ -523,25 +604,49 @@
           <p class="text-[11px] text-slate-400">Live Games</p>
           <p id="adminStatLive" class="text-xl font-extrabold text-sky-400 mt-0.5">2</p>
         </div>
+        <div class="glass rounded-2xl p-3.5 text-center">
+          <p class="text-[11px] text-slate-400">Developers</p>
+          <p id="adminStatDevs" class="text-xl font-extrabold text-pink-400 mt-0.5">0</p>
+        </div>
       </div>
 
+      <!-- Pending Developer Game Approvals -->
       <div class="glass rounded-2xl p-5 border border-indigo-500/30">
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Pehle "🎮 Play Preview" par click karke game full-screen mein khel kar dekhein, phir Approve ya Reject karein.</p>
+            <p class="text-[11px] text-slate-400">Har submission mein developer ka Gmail aur naam dikhega. Pehle Play Preview check karke Approve ya Reject karein.</p>
           </div>
           <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
         </div>
         <div id="approvalQueueList" class="space-y-2.5"></div>
       </div>
 
-      <div class="glass rounded-2xl p-5">
-        <h3 class="text-sm font-bold text-white mb-1">🎮 Published Community Games</h3>
-        <p class="text-[11px] text-slate-400 mb-3">Live Arcade games ko test karein ya remove karein.</p>
-        <div id="adminPublishedGamesList" class="space-y-2"></div>
+      <!-- COMPLETE ALL GAMES MANAGER (BUILT-IN + COMMUNITY GAMES) -->
+      <div class="glass rounded-2xl p-5 border border-sky-500/30">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">🎮 All Active Games on App (Complete List)</h3>
+            <p class="text-[11px] text-slate-400">Yahan app ke sabhi games (Built-in + Community) ki list hai. Agar koi game kaam na kare toh yahan se Remove/Disable kar sakte hain.</p>
+          </div>
+          <span id="allGamesAdminBadge" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">2 Active</span>
+        </div>
+        <div id="adminAllGamesList" class="space-y-2.5"></div>
       </div>
 
+      <!-- Registered Developers Directory (Gmail + Info for Future Earnings) -->
+      <div class="glass rounded-2xl p-5 border border-emerald-500/30">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">👨‍💻 Registered Developers (Gmail Directory)</h3>
+            <p class="text-[11px] text-slate-400">Gmail se login karne wale sabhi developers ki details aur unke games ka record yahan save rehta hai.</p>
+          </div>
+          <span id="devDirectoryBadge" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Devs</span>
+        </div>
+        <div id="adminDevelopersList" class="space-y-2"></div>
+      </div>
+
+      <!-- Edge-Ad Manager -->
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
         <div>
           <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Edge-Ad Manager (Adsterra / AdSense)</h3>
@@ -557,7 +662,7 @@
             <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
           </div>
         </div>
-        <button onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition">
+        <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
           💾 Save & Publish Edge Ads Live
         </button>
       </div>
@@ -566,9 +671,9 @@
 
   <!-- ==================== GAMEPLAY + ZERO-LAG REAL-TIME SYNC MODAL ==================== -->
   <div id="gameModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
-    <div class="px-3 sm:px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select gap-2">
+    <div class="px-3 sm:px-4 pb-2.5 safe-top-pad border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select gap-2">
       <div class="flex items-center gap-2">
-        <button onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
+        <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-2 rounded-lg cursor-pointer">
           ← <span data-i18n="btnExit">Exit</span>
         </button>
         <div>
@@ -578,7 +683,7 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full transition shadow">
+        <button type="button" id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full transition shadow cursor-pointer">
           ➕ <span data-i18n="btnAddFriend">Add Friend</span>
         </button>
         <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[160px] sm:max-w-xs">
@@ -592,7 +697,7 @@
       <h3 data-i18n="searchingTitle" class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
       <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time (15s)...</p>
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
-      <button onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-xl border border-slate-700">
+      <button type="button" onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer">
         🤖 <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
       </button>
     </div>
@@ -600,7 +705,7 @@
     <div id="arenaContainer" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden">
       <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 smooth-scroll gpu-layer"></div>
 
-      <div class="h-44 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col">
+      <div class="h-44 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col safe-bottom-pad">
         <div class="px-3 py-2 border-b border-slate-800 text-xs font-bold text-slate-300 flex justify-between no-select">
           <span>💬 <span data-i18n="liveMatchChat">Live Match Chat</span></span>
           <span class="text-emerald-400">● Synced</span>
@@ -619,19 +724,19 @@
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4">
       <div class="flex justify-between items-center">
         <h3 data-i18n="privateRoomTitle" class="text-base font-extrabold text-white">🔑 Private Room Match</h3>
-        <button onclick="document.getElementById('roomCodeModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">×</button>
+        <button type="button" onclick="document.getElementById('roomCodeModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <div class="space-y-2">
         <label data-i18n="selectGameLabel" class="text-xs font-bold text-slate-300">Select Game:</label>
         <select id="roomGameSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
-        <button onclick="createPrivateRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl">
+        <button type="button" onclick="createPrivateRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
           ➕ <span data-i18n="btnCreateRoom">Create Room</span>
         </button>
         <div class="flex gap-1">
           <input id="joinCodeInput" type="text" maxlength="4" placeholder="1234" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-center font-bold text-amber-300 uppercase" />
-          <button onclick="joinPrivateRoom()" data-i18n="btnJoin" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl">
+          <button type="button" onclick="joinPrivateRoom()" data-i18n="btnJoin" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
             Join
           </button>
         </div>
@@ -645,8 +750,8 @@
       <h3 data-i18n="postStatusModalTitle" class="text-base font-extrabold">Post 24h Text Status</h3>
       <textarea id="statusInput" rows="3" maxlength="100" placeholder="Challenge players..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
       <div class="flex justify-end gap-2 no-select">
-        <button onclick="closeStatusModal()" data-i18n="btnCancel" class="text-xs font-bold text-slate-400 px-3 py-2">Cancel</button>
-        <button onclick="addNewStatus()" data-i18n="btnPostLive" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Post Live</button>
+        <button type="button" onclick="closeStatusModal()" data-i18n="btnCancel" class="text-xs font-bold text-slate-400 px-3 py-2">Cancel</button>
+        <button type="button" onclick="addNewStatus()" data-i18n="btnPostLive" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">Post Live</button>
       </div>
     </div>
   </div>
@@ -656,7 +761,7 @@
     <form onsubmit="submitAdminPinForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/30">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-amber-300">🔐 Owner Admin Access</h3>
-        <button type="button" onclick="closeAdminPinModal()" class="text-slate-400 hover:text-white text-lg">×</button>
+        <button type="button" onclick="closeAdminPinModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <p class="text-[11px] text-slate-400">Enter Owner PIN to unlock GameWise Admin Control Center:</p>
       <input id="adminPinInput" type="password" maxlength="20" placeholder="Enter PIN..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
@@ -671,7 +776,7 @@
     <form onsubmit="submitPlayerNameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-sky-500/30">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-sky-300">👤 Edit Player Name</h3>
-        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg">×</button>
+        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <input id="playerNameInput" type="text" maxlength="12" placeholder="Max 12 characters" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
       <div class="flex justify-end gap-2 pt-1 no-select">
@@ -687,7 +792,10 @@
   <!-- Firebase Modular SDK Integration -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
+      signInWithPopup, linkWithPopup, signInWithRedirect, getRedirectResult, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getDatabase, ref, push, set, get, update, remove, onValue, off, onDisconnect, query, limitToLast, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -705,10 +813,32 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
 
     const OWNER_PIN = "arvind6200";
 
-    // Toast notification helper (replaces blocking browser alert popups)
+    // Detect iOS / Safari / Mobile devices for smooth popup/redirect handling
+    const isIOSorMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    // Safe Storage Wrapper (works even in Safari Private Browsing / strict WebViews)
+    const memoryStorage = {};
+    function safeGetStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return memoryStorage[key] || null;
+      }
+    }
+    function safeSetStorage(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {
+        memoryStorage[key] = val;
+      }
+    }
+
+    // Toast notification helper
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("gwToast");
@@ -718,19 +848,19 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.add("hidden");
-      }, 3000);
+      }, 3200);
     }
 
-    // Persistent Device ID so multiple tabs on the same phone never create ghost players
-    let deviceId = localStorage.getItem("gw_device_id");
+    // Persistent Device ID so multiple tabs on the same phone/tablet/PC never create ghost players
+    let deviceId = safeGetStorage("gw_device_id");
     if (!deviceId) {
       deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem("gw_device_id", deviceId);
+      safeSetStorage("gw_device_id", deviceId);
     }
 
     // ==================== DARK / LIGHT / SYSTEM THEME ENGINE ====================
-    const systemDarkMedia = window.matchMedia("(prefers-color-scheme: dark)");
-    let currentThemeMode = localStorage.getItem("gw_theme_mode") || "dark";
+    const systemDarkMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : { matches: true };
+    let currentThemeMode = safeGetStorage("gw_theme_mode") || "dark";
 
     function applyThemeMode(mode) {
       const rootEl = document.documentElement;
@@ -754,15 +884,17 @@
 
     window.setThemeMode = function(mode) {
       currentThemeMode = ["dark", "light", "system"].includes(mode) ? mode : "dark";
-      localStorage.setItem("gw_theme_mode", currentThemeMode);
+      safeSetStorage("gw_theme_mode", currentThemeMode);
       applyThemeMode(currentThemeMode);
     };
 
-    systemDarkMedia.addEventListener("change", () => {
-      if (currentThemeMode === "system") {
-        applyThemeMode("system");
-      }
-    });
+    if (systemDarkMedia && typeof systemDarkMedia.addEventListener === "function") {
+      systemDarkMedia.addEventListener("change", () => {
+        if (currentThemeMode === "system") {
+          applyThemeMode("system");
+        }
+      });
+    }
 
     // ==================== MULTI-LANGUAGE DICTIONARY (EN, HINDI, BENGALI, SPANISH) ====================
     const translations = {
@@ -1016,7 +1148,7 @@
       }
     };
 
-    let currentLang = localStorage.getItem("gw_lang") || "en";
+    let currentLang = safeGetStorage("gw_lang") || "en";
     document.getElementById("menuLanguageSelect").value = currentLang;
 
     function t(key) {
@@ -1025,7 +1157,7 @@
 
     window.changeAppLanguage = function(lang) {
       currentLang = translations[lang] ? lang : "en";
-      localStorage.setItem("gw_lang", currentLang);
+      safeSetStorage("gw_lang", currentLang);
       document.getElementById("menuLanguageSelect").value = currentLang;
       applyTranslations();
       renderGames();
@@ -1048,19 +1180,24 @@
       if (chipsBar) {
         const chips = t("quickChips");
         chipsBar.innerHTML = `
-          <button onclick="sendQuickText('🔥')" class="hover:scale-125 transition">🔥</button>
-          <button onclick="sendQuickText('🎮')" class="hover:scale-125 transition">🎮</button>
-          <button onclick="sendQuickText('😂')" class="hover:scale-125 transition">😂</button>
-          <button onclick="sendQuickText('🏆')" class="hover:scale-125 transition">🏆</button>
-          ${chips.map(c => `<button onclick="sendQuickText('${escapeHTML(c)}')" class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300 hover:text-white shrink-0">${escapeHTML(c)}</button>`).join("")}
+          <button type="button" onclick="sendQuickText('🔥')" class="hover:scale-125 transition">🔥</button>
+          <button type="button" onclick="sendQuickText('🎮')" class="hover:scale-125 transition">🎮</button>
+          <button type="button" onclick="sendQuickText('😂')" class="hover:scale-125 transition">😂</button>
+          <button type="button" onclick="sendQuickText('🏆')" class="hover:scale-125 transition">🏆</button>
+          ${chips.map(c => `<button type="button" onclick="sendQuickText('${escapeHTML(c)}')" class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300 hover:text-white shrink-0">${escapeHTML(c)}</button>`).join("")}
         `;
       }
     }
 
     let currentUserUid = null;
-    let playerName = localStorage.getItem("gw_player_name") || "Player_" + Math.floor(100 + Math.random() * 899);
+    let playerName = safeGetStorage("gw_player_name") || "Player_" + Math.floor(100 + Math.random() * 899);
     let currentChatRoom = "hindi";
     let activeGameObj = null;
+    let listenersInitialized = false;
+
+    // Developer Gmail Profile State
+    let devGoogleProfile = null;
+    let registeredDevelopersList = [];
 
     // Real-time Match & Room state
     let currentRoomId = null;
@@ -1083,6 +1220,7 @@
     let activePrivateChatRef = null;
     let isAdminUnlocked = false;
     let communityGamesList = [];
+    let disabledBuiltinMap = {};
     let pendingGamesList = [];
     let latestOnlineList = [];
     let latestStatusList = [];
@@ -1110,12 +1248,132 @@
       return escapeHTML(clean);
     }
 
-    // ==================== HIGH-PERFORMANCE ZERO-LAG GAME AUTO-OPTIMIZER ====================
+    // ==================== DEVELOPER GMAIL LOGIN & PROFILE SYNC ====================
+    function updateDeveloperProfileUI() {
+      const nameEl = document.getElementById("devAccountName");
+      const emailEl = document.getElementById("devAccountEmail");
+      const pillEl = document.getElementById("devVerifiedPill");
+      const loginBtn = document.getElementById("devGoogleLoginBtn");
+      const logoutBtn = document.getElementById("devGoogleLogoutBtn");
+      const avatarEl = document.getElementById("devAvatarBadge");
+      const badgeEl = document.getElementById("devSubmittedCountBadge");
+
+      if (devGoogleProfile && devGoogleProfile.email) {
+        nameEl.innerText = devGoogleProfile.name || playerName;
+        emailEl.innerText = devGoogleProfile.email;
+        pillEl.classList.remove("hidden");
+        loginBtn.classList.add("hidden");
+        logoutBtn.classList.remove("hidden");
+        if (devGoogleProfile.photoURL) {
+          avatarEl.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Dev" class="w-full h-full object-cover rounded-xl" />`;
+        }
+        const myCount = communityGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length
+                      + pendingGamesList.filter(g => g.authorEmail === devGoogleProfile.email).length;
+        badgeEl.innerText = `${myCount} Games Linked`;
+      } else {
+        nameEl.innerText = "Developer Creator Account";
+        emailEl.innerText = "Sign in with Gmail to link your developer profile, track games & unlock future Creator Earnings.";
+        pillEl.classList.add("hidden");
+        loginBtn.classList.remove("hidden");
+        logoutBtn.classList.add("hidden");
+        avatarEl.innerHTML = "👨‍💻";
+        badgeEl.innerText = "Guest Mode";
+      }
+    }
+
+    async function saveDeveloperRecordToFirebase(userObj) {
+      if (!userObj || !userObj.email) return;
+      devGoogleProfile = {
+        uid: userObj.uid,
+        name: userObj.displayName || playerName,
+        email: userObj.email,
+        photoURL: userObj.photoURL || ""
+      };
+      updateDeveloperProfileUI();
+
+      if (userObj.displayName && playerName.startsWith("Player_")) {
+        playerName = userObj.displayName.trim().slice(0, 12);
+        safeSetStorage("gw_player_name", playerName);
+        document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+      }
+
+      await update(ref(db, `developers/${userObj.uid}`), {
+        uid: userObj.uid,
+        name: devGoogleProfile.name,
+        email: devGoogleProfile.email,
+        photoURL: devGoogleProfile.photoURL,
+        lastActive: Date.now()
+      });
+    }
+
+    // Handle redirect completion on iOS Safari / Mobile browsers
+    getRedirectResult(auth).then(async (res) => {
+      if (res && res.user && res.user.email) {
+        await saveDeveloperRecordToFirebase(res.user);
+        showToast(`✅ Gmail Linked: ${res.user.email}`);
+      }
+    }).catch((err) => {
+      if (err && err.code !== "auth/no-auth-event") {
+        console.warn("Redirect Auth:", err.message);
+      }
+    });
+
+    window.signInDeveloperWithGoogle = async function() {
+      try {
+        let result;
+        if (auth.currentUser && auth.currentUser.isAnonymous) {
+          try {
+            result = await linkWithPopup(auth.currentUser, googleProvider);
+          } catch (linkErr) {
+            if (linkErr.code === "auth/credential-already-in-use" || linkErr.code === "auth/provider-already-linked") {
+              result = await signInWithPopup(auth, googleProvider);
+            } else {
+              throw linkErr;
+            }
+          }
+        } else {
+          result = await signInWithPopup(auth, googleProvider);
+        }
+        if (result && result.user) {
+          await saveDeveloperRecordToFirebase(result.user);
+          showToast(`✅ Gmail Linked: ${result.user.email}`);
+        }
+      } catch (err) {
+        console.error("Google Sign-In Error:", err);
+        // Fallback to Redirect on iOS Safari / Tablet / Mobile if popup is blocked
+        if (err.code === "auth/popup-blocked" || (isIOSorMobile && err.code === "auth/cancelled-popup-request")) {
+          showToast("Redirecting to Google Sign-In...");
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
+        if (err.code === "auth/operation-not-allowed") {
+          showToast("⚠️ Enable Google Sign-In in Firebase Console first!");
+        } else if (err.code === "auth/unauthorized-domain") {
+          showToast("⚠️ Add this domain to Firebase Authorized Domains!");
+        } else if (err.code !== "auth/popup-closed-by-user") {
+          showToast(`⚠️ Gmail Sign-In: ${err.message}`);
+        }
+      }
+    };
+
+    window.signOutDeveloperGoogle = async function() {
+      try {
+        await signOut(auth);
+        devGoogleProfile = null;
+        updateDeveloperProfileUI();
+        await signInAnonymously(auth);
+        showToast("Switched back to Guest mode.");
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function buildOptimizedGameSrcdoc(rawHtml) {
       const optimizerHeader = `
-        <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
         <style>
-          * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+          * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
           html, body {
             margin: 0;
             padding: 0;
@@ -1126,6 +1384,7 @@
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             transform: translateZ(0);
+            -webkit-transform: translateZ(0);
           }
           canvas {
             display: block;
@@ -1133,7 +1392,7 @@
             touch-action: none;
             will-change: transform;
           }
-          button, a, input { touch-action: manipulation; }
+          button, a, input, select { touch-action: manipulation; }
         </style>
         <script>
           (function() {
@@ -1188,7 +1447,6 @@
         adminBtns.classList.add("hidden");
       }
 
-      // Reset iframe completely so previous game state/loops don't lag
       frame.src = "about:blank";
       frame.removeAttribute("srcdoc");
 
@@ -1213,7 +1471,6 @@
       const frame = document.getElementById("fullscreenPreviewFrame");
       modal.classList.add("hidden");
       document.body.style.overflow = "";
-      // Stop running game loops/audio immediately on close
       frame.removeAttribute("srcdoc");
       frame.src = "about:blank";
     };
@@ -1342,6 +1599,7 @@
         title: "Tic-Tac-Toe Live",
         category: "Board 1v1",
         author: "GameWise Official",
+        authorEmail: "official@gamewise.app",
         color: "from-sky-500 to-indigo-600",
         icon: "❌⭕",
         type: "builtin"
@@ -1351,12 +1609,22 @@
         title: "Target Reflex Race",
         category: "Arcade 1v1",
         author: "GameWise Official",
+        authorEmail: "official@gamewise.app",
         color: "from-emerald-500 to-teal-600",
         icon: "🎯",
         type: "builtin"
       }
     ];
     let allLiveGames = [...builtInGames];
+
+    function rebuildAllLiveGames() {
+      const activeBuiltIns = builtInGames.filter(g => !disabledBuiltinMap[g.id]);
+      allLiveGames = [...activeBuiltIns, ...communityGamesList];
+      document.getElementById("adminStatLive").innerText = allLiveGames.length;
+      renderGames();
+      renderAdminAllGamesList();
+      updateDeveloperProfileUI();
+    }
 
     signInAnonymously(auth).catch(err => {
       const statusEl = document.getElementById("dbConnectionStatus");
@@ -1365,12 +1633,19 @@
       console.error(err);
     });
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUserUid = user.uid;
         const statusEl = document.getElementById("dbConnectionStatus");
         statusEl.innerText = "● Live Synced";
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
+
+        if (user.email) {
+          await saveDeveloperRecordToFirebase(user);
+        } else {
+          devGoogleProfile = null;
+          updateDeveloperProfileUI();
+        }
 
         const userPresenceRef = ref(db, `presence/${user.uid}`);
         const writeMyPresence = () => {
@@ -1390,11 +1665,13 @@
         clearInterval(heartbeatInterval);
         heartbeatInterval = setInterval(writeMyPresence, 12000);
 
-        window.addEventListener("beforeunload", () => {
-          remove(userPresenceRef);
-        });
-
-        initRealtimeListeners();
+        if (!listenersInitialized) {
+          listenersInitialized = true;
+          window.addEventListener("pagehide", () => {
+            if (currentUserUid) remove(ref(db, `presence/${currentUserUid}`));
+          });
+          initRealtimeListeners();
+        }
       }
     });
 
@@ -1462,6 +1739,11 @@
         renderFriendRequests(reqs);
       });
 
+      onValue(ref(db, "disabled_builtin_games"), (snap) => {
+        disabledBuiltinMap = snap.exists() ? snap.val() : {};
+        rebuildAllLiveGames();
+      });
+
       onValue(ref(db, "approved_games"), (snap) => {
         const community = [];
         if (snap.exists()) {
@@ -1470,10 +1752,7 @@
           });
         }
         communityGamesList = community;
-        allLiveGames = [...builtInGames, ...community];
-        document.getElementById("adminStatLive").innerText = allLiveGames.length;
-        renderGames();
-        renderAdminPublishedGames();
+        rebuildAllLiveGames();
       });
 
       onValue(ref(db, "pending_games"), (snap) => {
@@ -1486,6 +1765,19 @@
         pendingGamesList = list;
         document.getElementById("adminStatPending").innerText = list.length;
         renderApprovalQueue(list);
+        updateDeveloperProfileUI();
+      });
+
+      onValue(ref(db, "developers"), (snap) => {
+        const devs = [];
+        if (snap.exists()) {
+          snap.forEach(child => {
+            devs.push({ key: child.key, ...child.val() });
+          });
+        }
+        registeredDevelopersList = devs;
+        document.getElementById("adminStatDevs").innerText = devs.length;
+        renderAdminDevelopersList();
       });
 
       onValue(query(ref(db, "statuses"), limitToLast(15)), (snap) => {
@@ -1584,36 +1876,108 @@
         <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)} <span class="text-slate-400">(${escapeHTML(g.category)})</span></h4>
-            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • ${g.url ? 'Hosted URL' : 'Single-File HTML'}</p>
+            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)} • <span class="text-sky-300">${escapeHTML(g.authorEmail || "Guest (No Gmail)")}</span></p>
           </div>
           <div class="flex flex-wrap gap-1.5 no-select">
-            <button onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🎮 Play Preview</button>
-            <button onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">✅ Approve</button>
-            <button onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">Reject</button>
+            <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Play Preview</button>
+            <button type="button" onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✅ Approve</button>
+            <button type="button" onclick="rejectPendingGame('${escapeHTML(g.key)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Reject</button>
           </div>
         </div>
       `).join("");
     }
 
-    function renderAdminPublishedGames() {
-      const box = document.getElementById("adminPublishedGamesList");
-      if (!communityGamesList.length) {
-        box.innerHTML = `<p class="text-xs text-slate-500">No community games published yet.</p>`;
-        return;
-      }
-      box.innerHTML = communityGamesList.map(g => `
-        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+    function renderAdminAllGamesList() {
+      const box = document.getElementById("adminAllGamesList");
+      const badge = document.getElementById("allGamesAdminBadge");
+      if (!box) return;
+
+      const activeBuiltInsCount = builtInGames.filter(g => !disabledBuiltinMap[g.id]).length;
+      const totalActive = activeBuiltInsCount + communityGamesList.length;
+      if (badge) badge.innerText = `${totalActive} Active`;
+
+      const builtInRows = builtInGames.map(g => {
+        const isDisabled = Boolean(disabledBuiltinMap[g.id]);
+        return `
+          <div class="bg-slate-900/80 border ${isDisabled ? 'border-rose-500/30 opacity-65' : 'border-slate-800'} rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-base">${g.icon}</span>
+                <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${isDisabled ? 'bg-rose-500/20 text-rose-300' : 'bg-indigo-500/20 text-indigo-300'}">
+                  ${isDisabled ? 'Hidden from App' : 'Official Built-In'}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(g.category)} • By ${escapeHTML(g.author)}</p>
+            </div>
+            <div class="flex gap-1.5 no-select">
+              ${isDisabled
+                ? `<button type="button" onclick="toggleBuiltinGameState('${escapeHTML(g.id)}', false)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">♻️ Restore Game</button>`
+                : `<button type="button" onclick="toggleBuiltinGameState('${escapeHTML(g.id)}', true)" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🗑️ Remove from App</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const communityRows = communityGamesList.map(g => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
-            <p class="text-[11px] text-slate-400">By @${escapeHTML(g.author)}</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-base">🕹️</span>
+              <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Live Community</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Guest")})</p>
           </div>
           <div class="flex gap-1.5 no-select">
-            <button onclick="openAdminGamePreview('${escapeHTML(g.id)}', false)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Preview</button>
-            <button onclick="removePublishedGame('${escapeHTML(g.id)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Remove</button>
+            <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.id)}', false)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
+            <button type="button" onclick="removePublishedGame('${escapeHTML(g.id)}')" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🗑️ Remove</button>
           </div>
         </div>
       `).join("");
+
+      box.innerHTML = builtInRows + communityRows;
     }
+
+    function renderAdminDevelopersList() {
+      const box = document.getElementById("adminDevelopersList");
+      const badge = document.getElementById("devDirectoryBadge");
+      if (!box) return;
+      if (badge) badge.innerText = `${registeredDevelopersList.length} Devs`;
+
+      if (!registeredDevelopersList.length) {
+        box.innerHTML = `<p class="text-xs text-slate-500">Abhi kisi developer ne Gmail se login nahi kiya hai.</p>`;
+        return;
+      }
+
+      box.innerHTML = registeredDevelopersList.map(d => {
+        const gameCount = communityGamesList.filter(g => g.authorEmail === d.email).length
+                        + pendingGamesList.filter(g => g.authorEmail === d.email).length;
+        return `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-white truncate">👨‍💻 ${escapeHTML(d.name || "Developer")}</h4>
+              <p class="text-[11px] text-sky-300 truncate">${escapeHTML(d.email)}</p>
+            </div>
+            <span class="text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg shrink-0">
+              ${gameCount} Games
+            </span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.toggleBuiltinGameState = async function(gameId, shouldDisable) {
+      if (!isAdminUnlocked) return;
+      if (shouldDisable) {
+        await set(ref(db, `disabled_builtin_games/${gameId}`), true);
+        showToast("🗑️ Game hidden from Arcade.");
+      } else {
+        await remove(ref(db, `disabled_builtin_games/${gameId}`));
+        showToast("♻️ Game restored to Arcade!");
+      }
+    };
 
     window.approvePendingGame = async function(key) {
       if (!isAdminUnlocked) return;
@@ -1634,7 +1998,7 @@
     window.removePublishedGame = async function(id) {
       if (!isAdminUnlocked) return;
       await remove(ref(db, `approved_games/${id}`));
-      showToast("Game removed from Arcade.");
+      showToast("🗑️ Game removed from App.");
     };
 
     // ==================== NAVIGATION & PROFILE ====================
@@ -1666,7 +2030,7 @@
       const name = document.getElementById("playerNameInput").value.trim();
       if (name) {
         playerName = name.slice(0, 12);
-        localStorage.setItem("gw_player_name", playerName);
+        safeSetStorage("gw_player_name", playerName);
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
         if (currentUserUid) {
           update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() });
@@ -1739,8 +2103,8 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-white">👤 ${escapeHTML(r.fromName)}</span>
           <div class="flex gap-1.5 no-select">
-            <button onclick="acceptFriendRequest('${escapeHTML(r.fromUid)}', '${escapeHTML(r.fromName)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-lg">Accept</button>
-            <button onclick="rejectFriendRequest('${escapeHTML(r.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-lg">Ignore</button>
+            <button type="button" onclick="acceptFriendRequest('${escapeHTML(r.fromUid)}', '${escapeHTML(r.fromName)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">Accept</button>
+            <button type="button" onclick="rejectFriendRequest('${escapeHTML(r.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">Ignore</button>
           </div>
         </div>
       `).join("");
@@ -1755,7 +2119,7 @@
         return;
       }
       box.innerHTML = friends.map(f => `
-        <button onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border ${activePrivateFriend?.uid === f.uid ? 'border-pink-500' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between transition">
+        <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border ${activePrivateFriend?.uid === f.uid ? 'border-pink-500' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between transition cursor-pointer">
           <span class="text-xs font-bold text-white">👤 ${escapeHTML(f.name)}</span>
           <span class="text-[10px] text-pink-400 font-semibold">Chat →</span>
         </button>
@@ -1780,7 +2144,7 @@
             </div>
             ${isFriend
               ? `<span class="text-[10px] text-emerald-400 font-bold shrink-0">✓</span>`
-              : `<button onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name)}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg shrink-0">+ Add</button>`
+              : `<button type="button" onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name)}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">+ Add</button>`
             }
           </div>
         `;
@@ -1839,6 +2203,10 @@
 
     window.inviteCurrentFriendToGame = async function() {
       if (!activePrivateFriend) return;
+      if (!allLiveGames.length) {
+        showToast("⚠️ No active games available right now.");
+        return;
+      }
       const code = String(Math.floor(1000 + Math.random() * 9000));
       await push(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
         senderUid: currentUserUid,
@@ -1854,6 +2222,10 @@
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
       document.getElementById("gameCountLabel").innerText = `${allLiveGames.length} Live`;
+      if (!allLiveGames.length) {
+        grid.innerHTML = `<div class="col-span-full glass rounded-2xl p-6 text-center text-xs text-slate-400">No active games right now. Check back soon!</div>`;
+        return;
+      }
       grid.innerHTML = allLiveGames.map(g => `
         <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition gpu-layer">
           <div>
@@ -1872,7 +2244,7 @@
             </div>
           </div>
           <div class="px-4 pb-4 no-select">
-            <button onclick="startMatchmaking('${escapeHTML(g.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20">
+            <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20 cursor-pointer">
               ${escapeHTML(t("btnPlayLive"))}
             </button>
           </div>
@@ -1886,11 +2258,13 @@
     }
 
     window.quickRandomGame = function() {
+      if (!allLiveGames.length) return;
       const randomGame = allLiveGames[Math.floor(Math.random() * allLiveGames.length)];
       startMatchmaking(randomGame.id);
     };
 
     window.openRoomCodeModal = function() {
+      if (!allLiveGames.length) return;
       document.getElementById("roomCodeModal").classList.remove("hidden");
     };
 
@@ -1926,6 +2300,7 @@
         return;
       }
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
+      if (!activeGameObj) return;
 
       const lobbyRef = ref(db, `waiting_lobby/${activeGameObj.id}`);
       let claimedRoom = null;
@@ -2173,7 +2548,7 @@
             </div>
             <p id="tttStatus" class="text-sm font-extrabold text-sky-400">Syncing...</p>
             <div id="tttGrid" class="grid grid-cols-3 gap-2.5 w-64 h-64 mx-auto"></div>
-            <button id="tttRestartBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3.5 py-1.5 rounded-lg text-slate-300">${escapeHTML(t("rematch"))}</button>
+            <button type="button" id="tttRestartBtn" class="text-xs bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-lg text-slate-300 cursor-pointer">${escapeHTML(t("rematch"))}</button>
           </div>
         `;
 
@@ -2184,7 +2559,7 @@
         function renderSyncedTTT() {
           const b = localState.board || Array(9).fill("");
           grid.innerHTML = b.map((cell, i) => `
-            <button onclick="playSyncedTTT(${i})" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-3xl font-extrabold flex items-center justify-center transition active:scale-95">${cell || ""}</button>
+            <button type="button" onclick="playSyncedTTT(${i})" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-3xl font-extrabold flex items-center justify-center transition active:scale-95 cursor-pointer">${cell || ""}</button>
           `).join("");
 
           if (localState.winner) {
@@ -2292,7 +2667,7 @@
               <span class="text-pink-400">${escapeHTML(opponentName)}: <b id="oppScore">0</b></span>
             </div>
             <div class="relative w-full h-64 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-              <button id="targetDot" onclick="hitSyncedTarget()" class="absolute w-12 h-12 rounded-full bg-emerald-500 shadow-lg font-bold text-slate-950 transition-all active:scale-90" style="top:40%;left:45%">🎯</button>
+              <button type="button" id="targetDot" onclick="hitSyncedTarget()" class="absolute w-12 h-12 rounded-full bg-emerald-500 shadow-lg font-bold text-slate-950 transition-all active:scale-90 cursor-pointer" style="top:40%;left:45%">🎯</button>
             </div>
           </div>
         `;
@@ -2344,7 +2719,7 @@
             <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
               <div class="flex items-center gap-1.5 mb-0.5">
                 <span class="text-[10px] text-slate-400">${escapeHTML(m.user)}</span>
-                ${!isMe && m.uid && !myFriendsMap[m.uid] ? `<button onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
+                ${!isMe && m.uid && !myFriendsMap[m.uid] ? `<button type="button" onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
               </div>
               <div class="px-3 py-2 rounded-2xl max-w-[80%] text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
                 ${cleanText(m.text)}
@@ -2360,11 +2735,11 @@
     window.switchChatRoom = function(room) {
       currentChatRoom = room;
       document.getElementById("chat-btn-hindi").className = room === "hindi"
-        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition"
-        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition";
+        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer"
+        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition cursor-pointer";
       document.getElementById("chat-btn-global").className = room === "global"
-        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 transition"
-        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition";
+        ? "text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 transition cursor-pointer"
+        : "text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 transition cursor-pointer";
       listenToLoungeChat();
     };
 
@@ -2405,7 +2780,7 @@
             <span class="text-[10px] font-extrabold bg-black/30 px-2 py-0.5 rounded-full">@${escapeHTML(s.user)}</span>
             <p class="text-xs font-semibold text-white mt-2 leading-snug break-words">${cleanText(s.text)}</p>
           </div>
-          <button onclick="startMatchmaking('${escapeHTML(s.gameId || 'tictactoe')}')" class="mt-3 w-full bg-black/35 hover:bg-black/50 text-white text-[11px] font-bold py-1.5 rounded-lg transition no-select">
+          <button type="button" onclick="startMatchmaking('${escapeHTML(s.gameId || 'tictactoe')}')" class="mt-3 w-full bg-black/35 hover:bg-black/50 text-white text-[11px] font-bold py-1.5 rounded-lg transition no-select cursor-pointer">
             ${escapeHTML(t("btnChallengeNow"))}
           </button>
         </div>
@@ -2454,10 +2829,16 @@
         return;
       }
 
+      const authorDisplay = devGoogleProfile && devGoogleProfile.name ? devGoogleProfile.name : playerName;
+      const authorEmail = devGoogleProfile && devGoogleProfile.email ? devGoogleProfile.email : "";
+      const authorUid = devGoogleProfile && devGoogleProfile.uid ? devGoogleProfile.uid : currentUserUid;
+
       push(ref(db, "pending_games"), {
         title,
         category,
-        author: playerName,
+        author: authorDisplay,
+        authorEmail,
+        authorUid,
         url: type === "url" ? url : "",
         code: type === "code" ? code : "",
         ts: Date.now()
@@ -2470,7 +2851,7 @@
 
     applyThemeMode(currentThemeMode);
     applyTranslations();
-    renderGames();
+    rebuildAllLiveGames();
     renderMyFriends();
     renderOnlinePlayers([]);
   </script>
