@@ -591,7 +591,7 @@
     </div>
 
     <div id="fullscreenPreviewViewport" class="flex-1 w-full h-full bg-black relative overflow-hidden gpu-layer">
-      <iframe id="fullscreenPreviewFrame" sandbox="allow-scripts allow-pointer-lock allow-same-origin" class="w-full h-full border-0 block gpu-layer"></iframe>
+      <iframe id="fullscreenPreviewFrame" sandbox="allow-scripts allow-pointer-lock" class="w-full h-full border-0 block gpu-layer"></iframe>
     </div>
   </div>
 
@@ -837,9 +837,9 @@
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
     const OWNER_PIN = "arvind6200";
-
     const isIOSorMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
+    // Safe Storage Wrapper (works in Safari Private Browsing & strict WebViews)
     const memoryStorage = {};
     function safeGetStorage(key) {
       try {
@@ -856,6 +856,7 @@
       }
     }
 
+    // Toast notification helper
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById("gwToast");
@@ -868,6 +869,8 @@
       }, 3400);
     }
 
+    // Unique per-tab session ID + persistent device ID for strict zero-ghost presence
+    const tabSessionId = "tab_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
     let deviceId = safeGetStorage("gw_device_id");
     if (!deviceId) {
       deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -1738,11 +1741,13 @@
           updateDeveloperProfileUI();
         }
 
+        // Strict single-session presence per device: removes any leftover ghost entries for this device
         const userPresenceRef = ref(db, `presence/${user.uid}`);
         const writeMyPresence = () => {
           set(userPresenceRef, {
             uid: user.uid,
             deviceId: deviceId,
+            sessionId: tabSessionId,
             name: playerName,
             lang: currentLang,
             online: true,
@@ -1754,12 +1759,21 @@
         onDisconnect(userPresenceRef).remove();
 
         clearInterval(heartbeatInterval);
-        heartbeatInterval = setInterval(writeMyPresence, 12000);
+        heartbeatInterval = setInterval(writeMyPresence, 10000);
 
         if (!listenersInitialized) {
           listenersInitialized = true;
-          window.addEventListener("pagehide", () => {
-            if (currentUserUid) remove(ref(db, `presence/${currentUserUid}`));
+          const cleanupOwnPresence = () => {
+            if (currentUserUid) {
+              remove(ref(db, `presence/${currentUserUid}`)).catch(() => {});
+            }
+          };
+          window.addEventListener("pagehide", cleanupOwnPresence);
+          window.addEventListener("beforeunload", cleanupOwnPresence);
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible" && currentUserUid) {
+              writeMyPresence();
+            }
           });
           initRealtimeListeners();
         }
@@ -1767,6 +1781,7 @@
     });
 
     function initRealtimeListeners() {
+      // Zero-Ghost Presence Engine: 25s strict TTL + device/name deduplication + auto-purge of dead nodes
       onValue(ref(db, "presence"), (snap) => {
         const now = Date.now();
         const activeRealUsers = [];
@@ -1776,22 +1791,33 @@
           snap.forEach(child => {
             const p = child.val();
             const uid = child.key;
+            if (!p || typeof p !== "object") {
+              remove(ref(db, `presence/${uid}`)).catch(() => {});
+              return;
+            }
+
             const lastPing = Number(p.ts) || 0;
 
-            if (now - lastPing > 35000) {
+            // Purge stale/ghost sessions older than 25 seconds
+            if (now - lastPing > 25000) {
               if (uid !== currentUserUid) {
                 remove(ref(db, `presence/${uid}`)).catch(() => {});
               }
               return;
             }
 
+            // Purge duplicate ghost sessions from the same device
             if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
               remove(ref(db, `presence/${uid}`)).catch(() => {});
               return;
             }
 
+            // Deduplicate by deviceId across all active nodes
             if (p.deviceId) {
-              if (seenDevices.has(p.deviceId) && uid !== currentUserUid) return;
+              if (seenDevices.has(p.deviceId) && uid !== currentUserUid) {
+                remove(ref(db, `presence/${uid}`)).catch(() => {});
+                return;
+              }
               seenDevices.add(p.deviceId);
             }
 
