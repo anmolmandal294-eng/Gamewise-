@@ -1993,7 +1993,27 @@
             window.addEventListener("message", function(ev) {
               if (!ev.data || !ev.data.gwType) return;
               if (ev.data.gwType === "GW_REMOTE_MOVE") {
-                moveListeners.forEach(fn => { try { fn(ev.data.payload); } catch(e){} });
+                var p = ev.data.payload || {};
+                if (p.type === "AI_TURN" && sdkObj.isBotMatch) {
+                  try {
+                    var candidates = Array.from(document.querySelectorAll("button, [role='button'], .card, .cell, .tile")).filter(function(el) {
+                      if (!el || el.disabled) return false;
+                      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                      if (!rect || rect.width < 20 || rect.height < 20 || rect.width > 240) return false;
+                      var txt = (el.innerText || "").trim();
+                      if (/new round|sound|restart|exit|back/i.test(txt)) return false;
+                      // Prefer unflipped/hidden card tiles (e.g., containing spark/star/question/empty)
+                      return txt === "" || txt === "✦" || txt === "?" || txt.length <= 2;
+                    });
+                    if (candidates.length > 0) {
+                      var pick = candidates[Math.floor(Math.random() * candidates.length)];
+                      setTimeout(function() {
+                        try { pick.click(); } catch (e) {}
+                      }, 450);
+                    }
+                  } catch (e) {}
+                }
+                moveListeners.forEach(fn => { try { fn(p); } catch(e){} });
               } else if (ev.data.gwType === "GW_REMOTE_SCORE") {
                 scoreListeners.forEach(fn => { try { fn(ev.data.score); } catch(e){} });
               }
@@ -3734,17 +3754,23 @@
       const botName = bots[Math.floor(Math.random() * bots.length)];
       enterGameRoom(currentRoomId || "BOT_ROOM", "bot_uid", botName, true);
       const cf = document.getElementById("customPlayFrame");
-      if (cf && cf.contentWindow) {
-        cf.contentWindow.postMessage({
-          gwType: "GW_SDK_CONTEXT",
-          context: {
-            role: myRole,
-            playerName: playerName,
-            opponentName: botName,
-            isBotMatch: true,
-            language: currentLang
-          }
-        }, "*");
+      const sendBotCtx = () => {
+        if (cf && cf.contentWindow) {
+          cf.contentWindow.postMessage({
+            gwType: "GW_SDK_CONTEXT",
+            context: {
+              role: myRole,
+              playerName: playerName,
+              opponentName: botName,
+              isBotMatch: true,
+              language: currentLang
+            }
+          }, "*");
+        }
+      };
+      sendBotCtx();
+      if (cf) {
+        cf.addEventListener("load", sendBotCtx, { once: true });
       }
     };
 
