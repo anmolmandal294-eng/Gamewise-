@@ -553,6 +553,30 @@
           </button>
         </div>
 
+        <div class="rounded-xl bg-sky-500/10 border border-sky-500/30 p-3 mt-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🔌</span>
+              <div>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Official SDK v2.0 (Mandatory for AI & Multiplayer Sync)</h4>
+                <p class="text-[11px] text-slate-300">Single-file HTML me <strong>Auto-Inject SDK</strong> dabayein, ya GitHub hosted URL ke <code>&lt;head&gt;</code> me SDK script tag lagayein.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 no-select">
+              <button type="button" onclick="autoInjectGameWiseSDK()" id="btnAutoInjectSdk" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                ⚡ Auto-Inject SDK
+              </button>
+              <button type="button" onclick="copyGameWiseSdkSnippet()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                📋 Copy URL Script Tag
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
+            <code class="text-[10px] text-amber-300 truncate">&lt;script src="https://arvind6150881.github.io/Gamewise-/gamewise-sdk.js"&gt;&lt;/script&gt;</code>
+            <span id="studioSdkStatusBadge" class="text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2">✅ SDK Ready</span>
+          </div>
+        </div>
+
         <form onsubmit="submitDeveloperGame(event)" class="space-y-4 mt-4">
           <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -616,9 +640,7 @@
                 </button>
               </div>
             </div>
-            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSync) GameWiseSync.setScore(v);" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
-
-</body></html></textarea>
+            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://arvind6150881.github.io/Gamewise-/gamewise-sdk.js"><\/script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
               <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
@@ -1724,6 +1746,8 @@
         email: cleanEmail,
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
+        sdkVerified: true,
+        sdkVersion: "2.0.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -1921,10 +1945,20 @@
           (function() {
             const moveListeners = [];
             const scoreListeners = [];
-            window.GameWiseSync = {
+            var sdkObj = {
+              version: "2.0.0",
+              isIntegrated: true,
               role: "${myRole}",
               playerName: ${JSON.stringify(playerName)},
+              opponentName: ${JSON.stringify(currentOpponentName || "Opponent")},
+              isBotMatch: ${Boolean(isBotMatch)},
               language: "${currentLang}",
+              init: function(cb) {
+                if (typeof cb === "function") { try { cb(sdkObj); } catch(e){} }
+                window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() }, "*");
+                return sdkObj;
+              },
+              getContext: function() { return sdkObj; },
               setScore: function(val) {
                 window.parent.postMessage({ gwType: "GW_SCORE", score: Number(val) || 0 }, "*");
               },
@@ -1948,8 +1982,14 @@
               },
               reportResult: function(outcome) {
                 window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
+              },
+              matchOver: function(outcome) {
+                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
               }
             };
+            window.GameWiseSDK = sdkObj;
+            window.GameWiseSync = sdkObj;
+            window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.0.0", ts: Date.now() }, "*");
             window.addEventListener("message", function(ev) {
               if (!ev.data || !ev.data.gwType) return;
               if (ev.data.gwType === "GW_REMOTE_MOVE") {
@@ -1988,6 +2028,13 @@
       modal.classList.remove("hidden");
       document.body.style.overflow = "hidden";
 
+      frame.onload = () => {
+        try {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ gwType: "GW_SDK_PING", ts: Date.now() }, "*");
+          }
+        } catch (e) {}
+      };
       requestAnimationFrame(() => {
         if (type === "url") {
           frame.src = url;
@@ -2108,6 +2155,11 @@
 
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
+      if (event.data.gwType === "GW_SDK_READY") {
+        lastVerifiedHostedSdkUrl = (activePreviewPayload && activePreviewPayload.url) || document.getElementById("devGameUrl").value.trim() || lastVerifiedHostedSdkUrl;
+        updateStudioSdkBadge();
+        return;
+      }
       if (event.data.gwType === "GW_SCORE") {
         const sc = Number(event.data.score) || 0;
         const myScEl = document.getElementById("customMyScore");
@@ -2549,7 +2601,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v2.0 Verified</span></p>
               </div>
             </div>
           </div>
@@ -4424,6 +4476,70 @@
       document.getElementById("devCodeBox").classList.toggle("hidden", type !== "code");
     };
 
+    let lastVerifiedHostedSdkUrl = "";
+    const GAMEWISE_SDK_TAG = '<script src="https://arvind6150881.github.io/Gamewise-/gamewise-sdk.js"><\/script>';
+
+    function hasGameWiseSdkInCode(htmlStr) {
+      const s = String(htmlStr || "");
+      return /gamewise-sdk\.js|GameWiseSDK|GameWiseSync/i.test(s);
+    }
+
+    function updateStudioSdkBadge() {
+      const badge = document.getElementById("studioSdkStatusBadge");
+      if (!badge) return;
+      const type = document.getElementById("devSubmitType").value;
+      if (type === "code") {
+        const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
+        badge.innerText = ok ? "✅ SDK v2.0 Integrated" : "⚠️ SDK Missing (Click Auto-Inject)";
+        badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-amber-300 shrink-0 ml-2";
+      } else {
+        const urlVal = document.getElementById("devGameUrl").value.trim();
+        const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
+        badge.innerText = ok ? "✅ Hosted SDK Verified" : "ℹ️ Preview URL to Verify SDK";
+        badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
+      }
+    }
+
+    window.copyGameWiseSdkSnippet = function() {
+      const tag = '<script src="https://arvind6150881.github.io/Gamewise-/gamewise-sdk.js"><\/script>';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tag).then(() => {
+          showToast("📋 GameWise SDK <script> tag copied! Paste inside <head>.");
+        }).catch(() => showToast("📋 Copy: " + tag));
+      } else {
+        showToast("📋 Copy: " + tag);
+      }
+    };
+
+    window.autoInjectGameWiseSDK = function() {
+      const codeEl = document.getElementById("devGameCode");
+      if (!codeEl) return;
+      let raw = codeEl.value.trim();
+      if (!raw) {
+        showToast("⚠️ Pehle apna HTML game code paste karein!");
+        return;
+      }
+      if (hasGameWiseSdkInCode(raw)) {
+        updateStudioSdkBadge();
+        showToast("✅ GameWise SDK pehle se integrated hai!");
+        return;
+      }
+      if (/<head>/i.test(raw)) {
+        raw = raw.replace(/<head>/i, "<head>\n  " + GAMEWISE_SDK_TAG);
+      } else if (/<html>/i.test(raw)) {
+        raw = raw.replace(/<html>/i, "<html><head>\n  " + GAMEWISE_SDK_TAG + "\n</head>");
+      } else {
+        raw = "<!DOCTYPE html>\n<html>\n<head>\n  " + GAMEWISE_SDK_TAG + "\n</head>\n<body>\n" + raw + "\n</body>\n</html>";
+      }
+      codeEl.value = raw;
+      updateCodeSizeCounter();
+      updateStudioSdkBadge();
+      showToast("⚡ GameWise SDK v2.0 auto-injected successfully!");
+    };
+
+    document.getElementById("devGameCode").addEventListener("input", updateStudioSdkBadge);
+    document.getElementById("devGameUrl").addEventListener("input", updateStudioSdkBadge);
+
     window.submitDeveloperGame = function(e) {
       e.preventDefault();
       if (!devGoogleProfile || !devGoogleProfile.email || !String(devGoogleProfile.email).toLowerCase().endsWith("@gmail.com")) {
@@ -4442,15 +4558,27 @@
       const category = document.getElementById("devGameCategory").value;
       const type = document.getElementById("devSubmitType").value;
       const url = document.getElementById("devGameUrl").value.trim();
-      const code = document.getElementById("devGameCode").value.trim();
+      let code = document.getElementById("devGameCode").value.trim();
 
-      if (type === "url" && !url.startsWith("https://")) {
-        showToast("⚠️ Valid HTTPS URL required!");
-        return;
+      if (type === "url") {
+        if (!url.startsWith("https://")) {
+          showToast("⚠️ Valid HTTPS URL required!");
+          return;
+        }
+        if (lastVerifiedHostedSdkUrl !== url) {
+          showToast("🔌 Hosted URL me GameWise SDK verify karne ke liye pehle 'Full-Screen Optimized Preview' par click karein!");
+          return;
+        }
       }
-      if (type === "code" && (!code || new Blob([code]).size > 250000)) {
-        showToast("⚠️ Valid HTML code required (max 250KB).");
-        return;
+      if (type === "code") {
+        if (!code || new Blob([code]).size > 250000) {
+          showToast("⚠️ Valid HTML code required (max 250KB).");
+          return;
+        }
+        if (!hasGameWiseSdkInCode(code)) {
+          showToast("🔌 GameWise SDK zaroori hai! Upar '⚡ Auto-Inject SDK' button dabayein.");
+          return;
+        }
       }
 
       const newItem = {
