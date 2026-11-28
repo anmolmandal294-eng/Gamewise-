@@ -374,6 +374,14 @@
 
     <!-- ==================== TAB 2: FRIENDS & 1-ON-1 PRIVATE CHAT ==================== -->
     <section id="view-friends" class="hidden space-y-5 mt-2">
+      <!-- Incoming 60s Game Challenges Banner -->
+      <div id="incomingGameChallengesBox" class="hidden glass rounded-2xl p-4 border border-amber-500/35 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-amber-300">⚔️ Incoming Game Challenges (60s Limit)</h3>
+          <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full">Expires in 60s</span>
+        </div>
+        <div id="incomingGameChallengesList" class="space-y-2"></div>
+      </div>
       <div id="incomingRequestsBox" class="hidden glass rounded-2xl p-4 border border-pink-500/30">
         <h3 data-i18n="incomingReqTitle" class="text-sm font-extrabold text-pink-400 mb-2.5">🔔 Incoming Friend Requests</h3>
         <div id="incomingRequestsList" class="space-y-2"></div>
@@ -642,6 +650,46 @@
       }
     });
   </script>
+
+  <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
+  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
+          <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
+        </div>
+        <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
+      <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== REPORT FRIEND MODAL ==================== -->
+  <div id="reportFriendModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
+        <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
+      <select id="reportReasonSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+        <option value="Abusive / Toxic behaviour">Abusive / Toxic behaviour</option>
+        <option value="Spam / Unwanted messages">Spam / Unwanted messages</option>
+        <option value="Cheating / Unfair gameplay">Cheating / Unfair gameplay</option>
+        <option value="Other violation">Other violation</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeReportFriendModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
+      </div>
+    </form>
+  </div>
+
 </body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
@@ -2403,6 +2451,29 @@
           showToast(`🔔 New friend request from ${reqs[reqs.length - 1].fromName}!`);
         }
       }, (err) => console.warn("friend_requests read:", err && err.code));
+
+      onValue(ref(db, `blocked_users/${uid}`), (snap) => {
+        blockedUsersMap = snap.exists() ? snap.val() : {};
+        renderMyFriends();
+      }, () => {});
+
+      onValue(ref(db, `game_challenges/${uid}`), (snap) => {
+        const list = [];
+        if (snap.exists()) {
+          snap.forEach(c => {
+            const val = c.val();
+            if (val && typeof val === "object") {
+              list.push({ fromUid: c.key, ...val });
+            }
+          });
+        }
+        incomingChallengesList = list;
+        renderIncomingGameChallenges();
+        clearInterval(challengeTickTimer);
+        if (list.length) {
+          challengeTickTimer = setInterval(renderIncomingGameChallenges, 1000);
+        }
+      }, () => {});
     }
 
     function initRealtimeListeners() {
@@ -2856,6 +2927,225 @@
       `).join("");
     }
 
+    // ==================== FRIEND BLOCK/UNBLOCK, REPORT, UNFRIEND & 60S GAME CHALLENGE ====================
+    let blockedUsersMap = {};
+    let incomingChallengesList = [];
+    let challengeTickTimer = null;
+    let pendingChallengeFriend = null;
+    let reportingFriendTarget = null;
+
+    window.toggleBlockFriend = async function(friendUid, friendName) {
+      if (!currentUserUid || !friendUid) return;
+      const isCurrentlyBlocked = Boolean(blockedUsersMap[friendUid] || (myFriendsMap[friendUid] && myFriendsMap[friendUid].blocked));
+      const nextBlocked = !isCurrentlyBlocked;
+      if (nextBlocked) {
+        blockedUsersMap[friendUid] = true;
+        await set(ref(db, `blocked_users/${currentUserUid}/${friendUid}`), { name: friendName, ts: Date.now() }).catch(() => {});
+      } else {
+        delete blockedUsersMap[friendUid];
+        await remove(ref(db, `blocked_users/${currentUserUid}/${friendUid}`)).catch(() => {});
+      }
+      if (myFriendsMap[friendUid]) {
+        await update(ref(db, `friends/${currentUserUid}/${friendUid}`), { blocked: nextBlocked }).catch(() => {});
+      }
+      renderMyFriends();
+      if (activePrivateFriend && activePrivateFriend.uid === friendUid) {
+        const inp = document.getElementById("privateChatInput");
+        const btn = document.getElementById("privateChatSendBtn");
+        if (nextBlocked) {
+          inp.disabled = true;
+          btn.disabled = true;
+          inp.placeholder = `${friendName} is blocked. Unblock to chat.`;
+        } else {
+          inp.disabled = false;
+          btn.disabled = false;
+          inp.placeholder = `Message ${friendName}...`;
+        }
+      }
+      showToast(nextBlocked ? `🚫 Blocked ${friendName}` : `✅ Unblocked ${friendName}`);
+    };
+
+    window.unfriendPlayer = async function(friendUid, friendName) {
+      if (!currentUserUid || !friendUid) return;
+      await remove(ref(db, `friends/${currentUserUid}/${friendUid}`)).catch(() => {});
+      await remove(ref(db, `friends/${friendUid}/${currentUserUid}`)).catch(() => {});
+      if (activePrivateFriend && activePrivateFriend.uid === friendUid) {
+        activePrivateFriend = null;
+        document.getElementById("privateChatHeader").innerText = "🔒 Private Chat";
+        document.getElementById("privateChatSub").innerText = "Select a friend from the left list";
+        document.getElementById("privateChatInput").disabled = true;
+        document.getElementById("privateChatSendBtn").disabled = true;
+        document.getElementById("inviteFriendGameBtn").classList.add("hidden");
+      }
+      renderMyFriends();
+      showToast(`👋 Unfriended ${friendName}`);
+    };
+
+    window.openReportFriendModal = function(friendUid, friendName) {
+      reportingFriendTarget = { uid: friendUid, name: friendName };
+      document.getElementById("reportTargetFriendLabel").innerText = `Reporting: ${friendName}`;
+      document.getElementById("reportFriendModal").classList.remove("hidden");
+    };
+
+    window.closeReportFriendModal = function() {
+      reportingFriendTarget = null;
+      document.getElementById("reportFriendModal").classList.add("hidden");
+    };
+
+    window.submitFriendReportForm = async function(e) {
+      e.preventDefault();
+      if (!reportingFriendTarget || !currentUserUid) return;
+      const reason = document.getElementById("reportReasonSelect").value;
+      await push(ref(db, "reports"), {
+        reportedUid: reportingFriendTarget.uid,
+        reportedName: reportingFriendTarget.name,
+        reporterUid: currentUserUid,
+        reporterName: playerName,
+        reason,
+        ts: Date.now()
+      }).catch(() => {});
+      showToast(`🚩 Report submitted against ${reportingFriendTarget.name}`);
+      closeReportFriendModal();
+    };
+
+    window.openChallengeGamePicker = function(friendUid = null, friendName = null) {
+      const target = friendUid ? { uid: friendUid, name: friendName } : activePrivateFriend;
+      if (!target || !target.uid) {
+        showToast("⚠️ Select a friend first to challenge!");
+        return;
+      }
+      pendingChallengeFriend = target;
+      document.getElementById("challengeTargetFriendLabel").innerText = `Challenge ${target.name} (60s Accept Window)`;
+      const pool = Array.isArray(allLiveGames) && allLiveGames.length ? allLiveGames : builtInGames;
+      document.getElementById("challengeGamesList").innerHTML = pool.map(g => `
+        <button type="button" onclick="sendSixtySecGameChallenge('${escapeHTML(g.id)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2 transition cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xl shrink-0">${g.iconData ? `<img src="${escapeHTML(g.iconData)}" class="w-8 h-8 rounded-lg object-cover"/>` : (g.icon || "🕹️")}</span>
+            <div class="truncate">
+              <p class="text-xs font-extrabold text-white truncate">${escapeHTML(g.title)}</p>
+              <p class="text-[10px] text-slate-400">${escapeHTML(g.category || "Multiplayer")}</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold bg-indigo-600 text-white px-2.5 py-1 rounded-lg shrink-0">⚔️ Send (60s)</span>
+        </button>
+      `).join("");
+      document.getElementById("challengeGamePickerModal").classList.remove("hidden");
+    };
+
+    window.closeChallengePickerModal = function() {
+      pendingChallengeFriend = null;
+      document.getElementById("challengeGamePickerModal").classList.add("hidden");
+    };
+
+    window.sendSixtySecGameChallenge = async function(gameId) {
+      if (!pendingChallengeFriend || !currentUserUid) return;
+      const target = pendingChallengeFriend;
+      const gameObj = allLiveGames.find(g => g.id === gameId) || builtInGames[0];
+      const roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      const roomId = `GW_${roomCode}`;
+      const now = Date.now();
+      const expiresAt = now + 60000;
+
+      activeGameObj = gameObj;
+      window.closeChallengePickerModal();
+
+      await set(ref(db, `game_challenges/${target.uid}/${currentUserUid}`), {
+        fromUid: currentUserUid,
+        fromName: playerName,
+        toUid: target.uid,
+        toName: target.name,
+        gameId: gameObj.id,
+        gameTitle: gameObj.title,
+        gameCategory: gameObj.category || "Multiplayer",
+        gameType: gameObj.type || "builtin",
+        gameUrl: gameObj.url || "",
+        gameCode: gameObj.code || "",
+        gameIconData: gameObj.iconData || "",
+        gameAuthor: gameObj.author || "GameWise",
+        roomId,
+        status: "pending",
+        createdAt: now,
+        expiresAt
+      }).catch(() => {});
+
+      showToast(`⚔️ Challenge sent for ${gameObj.title}! Waiting up to 60s for ${target.name} to accept...`);
+      await setupRoomHost(roomId, true);
+    };
+
+    window.acceptGameChallenge = async function(fromUid) {
+      if (!currentUserUid || !fromUid) return;
+      const snap = await get(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => null);
+      if (!snap || !snap.exists()) {
+        showToast("❌ Challenge not found.");
+        return;
+      }
+      const ch = snap.val();
+      if (Date.now() > Number(ch.expiresAt || 0)) {
+        await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
+        showToast("⏰ 60 seconds expired! Ask them to send a new challenge.");
+        renderIncomingGameChallenges();
+        return;
+      }
+      await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
+      activeGameObj = resolveGameObjectFromRoomData({
+        gameId: ch.gameId,
+        gameTitle: ch.gameTitle,
+        gameCategory: ch.gameCategory,
+        gameType: ch.gameType,
+        gameUrl: ch.gameUrl,
+        gameCode: ch.gameCode,
+        gameIconData: ch.gameIconData,
+        gameAuthor: ch.gameAuthor
+      }, ch.gameId);
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+      await joinExistingRoom(ch.roomId, ch.fromUid, ch.fromName);
+    };
+
+    window.declineGameChallenge = async function(fromUid) {
+      if (!currentUserUid || !fromUid) return;
+      await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
+      renderIncomingGameChallenges();
+      showToast("❌ Game challenge declined.");
+    };
+
+    function renderIncomingGameChallenges() {
+      const box = document.getElementById("incomingGameChallengesBox");
+      const list = document.getElementById("incomingGameChallengesList");
+      if (!box || !list) return;
+
+      const now = Date.now();
+      const valid = (incomingChallengesList || []).filter(ch => {
+        const rem = Math.ceil((Number(ch.expiresAt || 0) - now) / 1000);
+        if (rem <= 0 && currentUserUid && ch.fromUid) {
+          remove(ref(db, `game_challenges/${currentUserUid}/${ch.fromUid}`)).catch(() => {});
+          return false;
+        }
+        return true;
+      });
+
+      if (!valid.length) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      list.innerHTML = valid.map(ch => {
+        const secsLeft = Math.max(0, Math.ceil((Number(ch.expiresAt || 0) - now) / 1000));
+        return `
+          <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold text-white">🎮 ${escapeHTML(ch.gameTitle || "Game")} <span class="text-amber-300 font-bold">(${secsLeft}s left)</span></p>
+              <p class="text-[11px] text-slate-300">Challenged by <strong>${escapeHTML(ch.fromName || "Player")}</strong></p>
+            </div>
+            <div class="flex gap-1.5 no-select">
+              <button type="button" onclick="acceptGameChallenge('${escapeHTML(ch.fromUid)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">✅ Accept (${secsLeft}s)</button>
+              <button type="button" onclick="declineGameChallenge('${escapeHTML(ch.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Decline</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderMyFriends() {
       const box = document.getElementById("myFriendsList");
       const friends = Object.values(myFriendsMap);
@@ -2864,12 +3154,28 @@
         box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("noFriendsMsg"))}</p>`;
         return;
       }
-      box.innerHTML = friends.map(f => `
-        <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border ${activePrivateFriend?.uid === f.uid ? 'border-pink-500' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between transition cursor-pointer">
-          <span class="text-xs font-bold text-white">👤 ${escapeHTML(f.name)}</span>
-          <span class="text-[10px] text-pink-400 font-semibold">Chat →</span>
-        </button>
-      `).join("");
+      box.innerHTML = friends.map(f => {
+        const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
+        return `
+        <div class="bg-slate-900/90 border ${activePrivateFriend?.uid === f.uid ? 'border-pink-500' : 'border-slate-800'} rounded-xl p-2.5 space-y-2 transition">
+          <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-white truncate">👤 ${escapeHTML(f.name)} ${isBlocked ? '<span class="text-[10px] text-rose-400">(Blocked)</span>' : ''}</span>
+            <span class="text-[10px] text-pink-400 font-semibold shrink-0">Chat →</span>
+          </button>
+          <div class="flex flex-wrap gap-1 no-select">
+            <button type="button" onclick="toggleBlockFriend('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] ${isBlocked ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/30' : 'bg-amber-600/20 text-amber-300 border-amber-500/30'} border font-bold px-2 py-0.5 rounded-lg cursor-pointer">
+              ${isBlocked ? '🔓 Unblock' : '🚫 Block'}
+            </button>
+            <button type="button" onclick="openReportFriendModal('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] bg-rose-600/20 text-rose-300 border border-rose-500/30 font-bold px-2 py-0.5 rounded-lg cursor-pointer">
+              🚩 Report
+            </button>
+            <button type="button" onclick="unfriendPlayer('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] bg-slate-800 text-slate-300 border border-slate-700 font-bold px-2 py-0.5 rounded-lg cursor-pointer">
+              ✕ Unfriend
+            </button>
+          </div>
+        </div>
+      `;
+      }).join("");
     }
 
     function renderOnlinePlayers(players) {
@@ -2947,21 +3253,9 @@
       inp.value = "";
     };
 
-    window.inviteCurrentFriendToGame = async function() {
+    window.inviteCurrentFriendToGame = function() {
       if (!activePrivateFriend) return;
-      if (!allLiveGames.length) {
-        showToast("⚠️ No active games available right now.");
-        return;
-      }
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      await push(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
-        senderUid: currentUserUid,
-        senderName: playerName,
-        text: `🎮 Game Room Invite! Room Code: ${code}`,
-        ts: Date.now()
-      });
-      activeGameObj = allLiveGames[0];
-      setupRoomHost(`GW_${code}`, true);
+      openChallengeGamePicker(activePrivateFriend.uid, activePrivateFriend.name);
     };
 
     // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING ====================
