@@ -38,10 +38,15 @@
       -webkit-touch-callout: none;
     }
     .glass {
-      background: rgba(17, 24, 39, 0.9);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid rgba(56, 189, 248, 0.65);
+      outline-offset: 1px;
     }
     .gradient-text {
       background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
@@ -202,11 +207,11 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .gw-floating-chat-box {
-      background: rgba(9, 13, 22, 0.38);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      background: rgba(9, 13, 22, 0.72);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
     }
     .gw-floating-chat-box .gw-chat-header {
       background: rgba(15, 23, 42, 0.36);
@@ -404,7 +409,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v28)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Connecting...</p>
         </div>
       </div>
     </div>
@@ -666,8 +671,8 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔌</span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Official SDK v2.0 (Mandatory for AI & Multiplayer Sync)</h4>
-                <p class="text-[11px] text-slate-300">Single-file HTML me <strong>Auto-Inject SDK</strong> dabayein, ya GitHub hosted URL ke <code>&lt;head&gt;</code> me SDK script tag lagayein.</p>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.0 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
+                <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5 no-select">
@@ -1986,7 +1991,7 @@
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
         sdkVerified: true,
-        sdkVersion: "2.0.0",
+        sdkVersion: "3.0.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -2345,13 +2350,16 @@
         const oppScoreWrap = document.getElementById("customOppScoreWrap");
         if (!pill) return;
 
-        // Strictly apply Your Turn / AI Turn ONLY to Board and Puzzle categories (NEVER Action/Arcade)
+          // Show live mode pill for Action/Arcade matches, and strict Turn Pill for Turn-Based games
         if (!this.isTurnBasedCategory(activeGameObj)) {
-          pill.classList.add("hidden");
+          pill.classList.remove("hidden");
+          pill.innerText = isBotMatch ? "⚡ Live vs AI" : "⚡ Live Match";
+          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/45 shrink-0 transition-all duration-200";
           if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
           if (oppScoreWrap) oppScoreWrap.classList.remove("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
           return;
         }
+        pill.classList.remove("hidden");
 
         const raw = String(turnOwner || "player").trim().toLowerCase();
         const oppInfo = this.getActiveOpponentEntityInfo();
@@ -2399,52 +2407,84 @@
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function __gwIframeBootstrap(initCfg) {
+      var SDK_VER = "3.0.0";
       var moveListeners = [];
       var scoreListeners = [];
       var turnListeners = [];
+      var initListeners = [];
+      var customBridge = null;
       var aiMemoryByIndex = {};
       var lastPickedIndex = -1;
       var aiStepBusy = false;
+      var aiBusySince = 0;
       var lastAiMoveAt = 0;
       var gameBootTime = Date.now();
       var lastReportedTurn = "";
+      var lastReportedResult = "";
+      var lastScoreSent = null;
+      var lastScoreAt = 0;
+      var lastExplicitSdkActionAt = 0;
+      var aiShieldEl = null;
+      var aiShieldTimer = null;
+      var rtAiScore = 0;
+      var rtAiTicker = null;
 
       var sdkObj = {
-        version: "2.8.0",
+        version: SDK_VER,
         isIntegrated: true,
+        _initialized: true,
         role: initCfg.role || "p1",
+        maxPlayers: Number(initCfg.maxPlayers) || 2,
+        turnOrder: Array.isArray(initCfg.turnOrder) ? initCfg.turnOrder : ["p1", "p2"],
+        currentTurnSlot: initCfg.currentTurnSlot || "p1",
         playerName: initCfg.playerName || "Player",
         opponentName: initCfg.opponentName || "Opponent",
         isBotMatch: Boolean(initCfg.isBotMatch),
         gameCategory: initCfg.gameCategory || "",
-        isTurnBasedGame: Boolean(initCfg.isTurnBasedGame),
+        isTurnBasedGame: initCfg.isTurnBasedGame !== false,
         activeTurn: initCfg.activeTurn || "player",
-        turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1150,
+        turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1050,
+        aiPersona: initCfg.aiPersona || null,
         language: initCfg.language || "en",
         _aiRegistry: initCfg._aiRegistry || null,
         init: function(cb) {
-          if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
-          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() }, "*");
+          if (typeof cb === "function") {
+            initListeners.push(cb);
+            try { cb(sdkObj.getContext()); } catch(e){}
+          }
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: SDK_VER, ts: Date.now() }, "*");
           return sdkObj.getContext();
         },
+        registerBridge: function(b) { if (b && typeof b === "object") customBridge = b; },
         getContext: function() {
           var safeCopy = Object.assign({}, sdkObj);
           delete safeCopy._aiRegistry;
           return safeCopy;
         },
+        isMyTurn: function() { return sdkObj.activeTurn === "player"; },
+        isBotMatchMode: function() { return isOppBotHidden(); },
+        getRole: function() { return sdkObj.role || "p1"; },
+        getTurnOrder: function() { return Array.isArray(sdkObj.turnOrder) ? sdkObj.turnOrder.slice() : ["p1", "p2"]; },
         _getManagerEntityRegistry: function() {
           return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
         },
         setTurn: function(who) {
-          if (!sdkObj.isTurnBasedGame) return;
-          sdkObj.activeTurn = String(who || "player").toLowerCase();
-          lastReportedTurn = sdkObj.activeTurn;
+          lastExplicitSdkActionAt = Date.now();
+          var cleanT = String(who || "player").toLowerCase();
+          if (cleanT === "bot" || cleanT === "cpu") cleanT = "ai";
+          sdkObj.activeTurn = cleanT;
+          lastReportedTurn = cleanT;
           var activeEntId = null;
           if (sdkObj._aiRegistry) {
-            activeEntId = (sdkObj.activeTurn === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
+            activeEntId = (cleanT === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
           }
-          window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: sdkObj.activeTurn, activeEntityId: activeEntId, ts: Date.now() }, "*");
-          turnListeners.forEach(function(fn) { try { fn(sdkObj.activeTurn, sdkObj.getContext()); } catch(e){} });
+          window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: cleanT, activeEntityId: activeEntId, ts: Date.now() }, "*");
+          turnListeners.forEach(function(fn) { try { fn(cleanT, sdkObj.getContext()); } catch(e){} });
+          if (isOppBotHidden() && cleanT === "ai") {
+            setTimeout(performSingleCalmAiStep, 350);
+          } else if (cleanT === "player") {
+            setAiShield(false);
+          }
         },
         onTurn: function(cb) {
           if (typeof cb === "function") {
@@ -2453,49 +2493,81 @@
           }
         },
         requestAIMove: function(boardState) {
+          lastExplicitSdkActionAt = Date.now();
+          sdkObj.activeTurn = "ai";
+          lastReportedTurn = "ai";
           window.parent.postMessage({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() }, "*");
+          if (isOppBotHidden()) setTimeout(performSingleCalmAiStep, 350);
         },
         setScore: function(val) {
-          window.parent.postMessage({ gwType: "GW_SCORE", score: Number(val) || 0 }, "*");
+          var num = Number(val) || 0;
+          var now = Date.now();
+          if (lastScoreSent === num && now - lastScoreAt < 200) return;
+          lastScoreSent = num;
+          lastScoreAt = now;
+          window.parent.postMessage({ gwType: "GW_SCORE", score: num, ts: now }, "*");
         },
         sendMove: function(payload) {
+          lastExplicitSdkActionAt = Date.now();
           window.parent.postMessage({ gwType: "GW_MOVE", payload: payload, ts: Date.now() }, "*");
-          if (sdkObj.isTurnBasedGame && !sdkObj.isBotMatch && sdkObj.activeTurn === "player") {
+          if (sdkObj.isTurnBasedGame && !isOppBotHidden() && sdkObj.activeTurn === "player") {
             sdkObj.activeTurn = "opponent";
             lastReportedTurn = "opponent";
             window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: "opponent", ts: Date.now() }, "*");
           }
         },
-        onMove: function(cb) {
-          if (typeof cb === "function") moveListeners.push(cb);
-        },
-        onOpponentScore: function(cb) {
-          if (typeof cb === "function") scoreListeners.push(cb);
-        },
-        reportWin: function() {
-          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*");
-        },
-        reportLose: function() {
-          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*");
-        },
-        reportDraw: function() {
-          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*");
-        },
-        reportResult: function(outcome) {
-          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
-        },
+        onMove: function(cb) { if (typeof cb === "function") moveListeners.push(cb); },
+        onOpponentScore: function(cb) { if (typeof cb === "function") scoreListeners.push(cb); },
+        reportWin: function() { lastReportedResult = "win"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*"); },
+        reportLose: function() { lastReportedResult = "lose"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*"); },
+        reportDraw: function() { lastReportedResult = "draw"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*"); },
+        reportResult: function(outcome) { sdkObj.matchOver(outcome); },
         matchOver: function(outcome) {
-          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
+          var c = String(outcome || "win").toLowerCase();
+          if (c !== "win" && c !== "lose" && c !== "draw") c = "win";
+          lastReportedResult = c;
+          setAiShield(false);
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: c }, "*");
         }
       };
 
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
-      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() }, "*");
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: SDK_VER, ts: Date.now() }, "*");
+
+      function isOppBotHidden() {
+        if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
+        return Boolean(sdkObj.isBotMatch);
+      }
+
+      function setAiShield(active) {
+        try {
+          if (!document || !document.body) return;
+          if (aiShieldTimer) { clearTimeout(aiShieldTimer); aiShieldTimer = null; }
+          if (!active) {
+            if (aiShieldEl) aiShieldEl.style.display = "none";
+            return;
+          }
+          if (!aiShieldEl) {
+            aiShieldEl = document.createElement("div");
+            aiShieldEl.id = "__gw_ai_shield";
+            aiShieldEl.style.cssText = "position:fixed;inset:0;z-index:99990;background:transparent;cursor:wait;display:none;";
+            document.body.appendChild(aiShieldEl);
+          }
+          aiShieldEl.style.display = "block";
+          aiShieldTimer = setTimeout(function() {
+            if (aiShieldEl) aiShieldEl.style.display = "none";
+            aiStepBusy = false;
+          }, 3200);
+        } catch(e) {}
+      }
 
       function isUtilityOrHudElement(el, txt) {
-        var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
-        return /new round|play again|rematch|sound|mute|audio|restart|reset|exit|back|menu|home|pause|settings|opponent|your turn|turns:|score|player|header|hud|navbar|chat|waiting/i.test(combined);
+        if (!el) return true;
+        var tag = String(el.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+        var combined = (String(txt || "") + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
+        return /new round|play again|rematch|sound|mute|audio|music|restart|reset|exit|back|menu|home|pause|settings|help|rules|info|opponent|your turn|turns:|score|player|header|hud|navbar|chat|waiting|__gw_/i.test(combined);
       }
 
       function triggerRealElementTap(el) {
@@ -2506,37 +2578,10 @@
           var cy = r.top + r.height / 2;
           ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
             var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
-            el.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+            el.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy }));
           });
           if (typeof el.click === "function") el.click();
         } catch (e) {}
-      }
-
-      function getAllBoardElements() {
-        var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td, canvas"));
-        return allEls.filter(function(el) {
-          if (!el || el.disabled || el.id === "__gw_err_box") return false;
-          var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-          if (!rect || rect.width < 22 || rect.height < 22) return false;
-          if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
-          if (rect.width > 240 || rect.height > 280) return false;
-          var txt = (el.innerText || "").trim();
-          if (isUtilityOrHudElement(el, txt)) return false;
-          var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
-          var hasPointer = style && style.cursor === "pointer";
-          var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece/i.test(String(el.className || ""));
-          return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && txt.length <= 3;
-        });
-      }
-
-      function observeBoardMemory(boardEls) {
-        boardEls.forEach(function(el, idx) {
-          if (!el || el.tagName === "CANVAS") return;
-          var tx = (el.innerText || "").trim();
-          if (tx && tx !== "✦" && tx !== "?") {
-            aiMemoryByIndex[idx] = tx;
-          }
-        });
       }
 
       function tapCanvasPlayfield(canvasEl) {
@@ -2544,44 +2589,66 @@
         try {
           var r = canvasEl.getBoundingClientRect();
           if (!r || r.width < 40 || r.height < 40) return;
-          var tx = r.left + r.width * (0.2 + Math.random() * 0.6);
-          var ty = r.top + r.height * (0.2 + Math.random() * 0.6);
+          var tx = r.left + r.width * (0.22 + Math.random() * 0.56);
+          var ty = r.top + r.height * (0.22 + Math.random() * 0.56);
           ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
             var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
-            canvasEl.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: tx, clientY: ty }));
+            canvasEl.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, view: window, clientX: tx, clientY: ty }));
           });
         } catch (e) {}
+      }
+
+      function getAllBoardElements() {
+        try {
+          var allEls = Array.prototype.slice.call(document.querySelectorAll("button, [role='button'], [data-cell], [data-card], [data-index], td, .cell, .card, .tile, .piece, .token, canvas"));
+          if (allEls.length < 4) {
+            allEls = Array.prototype.slice.call(document.querySelectorAll("button, [role='button'], div, span, td, canvas"));
+          }
+          return allEls.filter(function(el) {
+            if (!el || el.disabled || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") return false;
+            var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0" || style.pointerEvents === "none")) return false;
+            var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            if (!rect || rect.width < 20 || rect.height < 20) return false;
+            if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
+            if (rect.width > 260 || rect.height > 290) return false;
+            var txt = (el.innerText || "").trim();
+            if (isUtilityOrHudElement(el, txt)) return false;
+            var hasPointer = style && style.cursor === "pointer";
+            var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece|token|playable|hand/i.test(String(el.className || ""));
+            return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && txt.length <= 12;
+          });
+        } catch (e) { return []; }
+      }
+
+      function observeBoardMemory(boardEls) {
+        boardEls.forEach(function(el, idx) {
+          if (!el || el.tagName === "CANVAS") return;
+          var tx = (el.innerText || "").trim();
+          if (tx && tx !== "✦" && tx !== "?" && tx.length <= 4) aiMemoryByIndex[idx] = tx;
+        });
       }
 
       function escapeRegexStr(s) {
         return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       }
 
-      function isOppBotHidden() {
-        if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
-        return Boolean(sdkObj.isBotMatch);
-      }
-
       function classifyTurnText(txt) {
         if (!txt) return null;
         var clean = String(txt).replace(/\s+/g, " ").trim();
-        if (!clean) return null;
-        if (/\b(game\s*over|you\s*won|you\s*lost|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?)\b/i.test(clean)) return "ended";
+        if (!clean || clean.length > 90) return null;
+        if (/\b(game\s*over|you\s*won|you\s*win|you\s*lost|you\s*lose|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?|defeat!?)\b/i.test(clean)) return "ended";
         var oppRole = isOppBotHidden() ? "ai" : "opponent";
         var oppName = String(sdkObj.opponentName || "").trim();
         if (oppName && oppName.length >= 2) {
           var oppTurnRe = new RegExp(escapeRegexStr(oppName) + "(?:'s)?\\s*(turn|thinking|playing|move)", "i");
           if (oppTurnRe.test(clean)) return oppRole;
         }
-        if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*2|p2|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
-          return oppRole;
+        if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*[2-4]|p[2-4]|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
+          if (!/\b(player\s*1|p1|your|you)\b/i.test(clean)) return oppRole;
         }
-        if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*2|p2)\b/i.test(clean)) {
-          return oppRole;
-        }
-        if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*2)|(ai|bot|opponent)\s+is\s+(thinking|playing))\b/i.test(clean)) {
-          return oppRole;
-        }
+        if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*[2-4]|p[2-4])\b/i.test(clean)) return oppRole;
+        if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*[2-4])|(ai|bot|opponent|cpu)\s+is\s+(thinking|playing|rolling|moving))\b/i.test(clean)) return oppRole;
         var myName = String(sdkObj.playerName || "").trim();
         if (myName && myName.length >= 2) {
           var myTurnRe = new RegExp(escapeRegexStr(myName) + "(?:'s)?\\s*(turn|move|playing)", "i");
@@ -2594,31 +2661,70 @@
 
       function detectCurrentTurnOwner() {
         try {
-          var candidates = document.querySelectorAll("[id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
+          if (!document || !document.body) return null;
+          var candidates = document.querySelectorAll("[data-turn], [id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
           for (var i = 0; i < candidates.length; i++) {
             var el = candidates[i];
-            if (!el || el.id === "__gw_err_box") continue;
+            if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+            var dt = el.getAttribute && el.getAttribute("data-turn");
+            if (dt) {
+              var dtl = String(dt).toLowerCase();
+              if (dtl === "ai" || dtl === "bot" || dtl === "opponent" || dtl === "p2") return isOppBotHidden() ? "ai" : "opponent";
+              if (dtl === "player" || dtl === "human" || dtl === "p1" || dtl === sdkObj.role) return "player";
+            }
             var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
             if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
             var t = (el.innerText || el.textContent || "").trim();
-            if (!t || t.length > 75) continue;
+            if (!t || t.length > 85) continue;
             var res = classifyTurnText(t);
             if (res) return res;
           }
-          var bodyTxt = (document.body && document.body.innerText) || "";
-          var bodyRes = classifyTurnText(bodyTxt);
-          if (bodyRes) return bodyRes;
         } catch (e) {}
-        return sdkObj.activeTurn || "player";
+        return null;
+      }
+
+      function detectDomOutcome() {
+        try {
+          var els = document.querySelectorAll("[id*='result' i], [class*='result' i], [id*='win' i], [class*='win' i], [id*='over' i], [class*='over' i], h1, h2, h3");
+          for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+            var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
+            var txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+            if (!txt || txt.length > 80) continue;
+            if (/\b(you\s*won|you\s*win|victory!?|player\s*1\s*wins?)\b/i.test(txt)) return "win";
+            if (/\b(you\s*lost|you\s*lose|defeat!?|(ai|bot|cpu|opponent|player\s*2)\s*wins?)\b/i.test(txt)) return "lose";
+            if (/\b(match\s*draw|it'?s\s*a\s*draw|tie\s*game)\b/i.test(txt)) return "draw";
+          }
+        } catch (e) {}
+        return null;
       }
 
       function findActionOrDiceButton() {
-        var btns = Array.from(document.querySelectorAll("button, [role='button']"));
+        var btns = Array.prototype.slice.call(document.querySelectorAll("button, [role='button']"));
         return btns.find(function(b) {
           if (!b || b.disabled) return false;
-          var tx = (b.innerText || "").trim();
-          return /^(roll|roll dice|spin|draw|pass|deal|hit|play|start|start game|begin|next)$/i.test(tx);
+          var st = window.getComputedStyle ? window.getComputedStyle(b) : null;
+          if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0" || st.pointerEvents === "none")) return false;
+          var tx = (b.innerText || "").replace(/\s+/g, " ").trim();
+          return /^(roll|roll\s*dice|spin|draw|draw\s*card|pass|deal|hit|stand|play\s*card|next\s*turn|end\s*turn|move|go)$/i.test(tx);
         }) || null;
+      }
+
+      function findAutoBridge() {
+        if (customBridge) return customBridge;
+        if (window.GameWiseBridge && typeof window.GameWiseBridge === "object") return window.GameWiseBridge;
+        try {
+          var ks = Object.keys(window);
+          for (var i = 0; i < ks.length; i++) {
+            if (/Bridge$/i.test(ks[i]) && window[ks[i]] && typeof window[ks[i]] === "object") {
+              var c = window[ks[i]];
+              if (typeof c.playAIMove === "function" || typeof c.makeAIMove === "function" || typeof c.aiStep === "function" || typeof c.performAIMove === "function") return c;
+            }
+          }
+        } catch(e) {}
+        return null;
       }
 
       function chooseStrategicGridCell(boardEls) {
@@ -2639,9 +2745,7 @@
             copy[cand] = sym;
             for (var l = 0; l < lines.length; l++) {
               var w = lines[l];
-              if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) {
-                return { el: boardEls[cand], idx: cand };
-              }
+              if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) return { el: boardEls[cand], idx: cand };
             }
           }
         }
@@ -2657,84 +2761,118 @@
 
       function performSingleCalmAiStep() {
         try {
-          if (!sdkObj.isBotMatch || aiStepBusy) return;
+          if (!isOppBotHidden()) return;
           var nowT = Date.now();
-          if (nowT - gameBootTime < 1200) return;
-          var minGap = Number(sdkObj.turnStepDelayMs) || 1150;
+          if (aiStepBusy && (nowT - aiBusySince > 3500)) {
+            aiStepBusy = false;
+            setAiShield(false);
+          }
+          if (aiStepBusy) return;
+          if (nowT - gameBootTime < 900) return;
+          var minGap = Number(sdkObj.turnStepDelayMs) || 1050;
           if (nowT - lastAiMoveAt < minGap) return;
 
-          var boardEls = getAllBoardElements();
-          observeBoardMemory(boardEls);
+          var curOwner = detectCurrentTurnOwner() || sdkObj.activeTurn;
+          if (curOwner !== "ai") return;
 
-          var chosenEntry = null;
-          var actionBtn = findActionOrDiceButton();
+          aiStepBusy = true;
+          aiBusySince = nowT;
+          lastAiMoveAt = nowT;
+          setAiShield(true);
 
-          if (boardEls.length === 9) {
-            chosenEntry = chooseStrategicGridCell(boardEls);
-          }
-
-          if (!chosenEntry && boardEls.length > 0) {
-            var canvases = boardEls.filter(function(el) { return el.tagName === "CANVAS"; });
-            var hiddenEntries = [];
-            var openUnmatchedEntries = [];
-
-            boardEls.forEach(function(el, idx) {
-              if (el.tagName === "CANVAS") return;
-              var tx = (el.innerText || "").trim();
-              var cls = String(el.className || "").toLowerCase();
-              if (tx === "" || tx === "✦" || tx === "?") {
-                hiddenEntries.push({ el: el, idx: idx });
-              } else if (!/matched|solved|done|disabled/.test(cls)) {
-                openUnmatchedEntries.push({ el: el, idx: idx, sym: tx });
-              }
-            });
-
-            if (hiddenEntries.length > 0) {
-              if (openUnmatchedEntries.length === 1) {
-                var targetSym = openUnmatchedEntries[0].sym;
-                var twinMatch = hiddenEntries.find(function(h) {
-                  return aiMemoryByIndex[h.idx] === targetSym && h.idx !== openUnmatchedEntries[0].idx;
-                });
-                if (twinMatch) chosenEntry = twinMatch;
-              }
-              if (!chosenEntry && openUnmatchedEntries.length === 0) {
-                var seenSymMap = {};
-                for (var i = 0; i < hiddenEntries.length; i++) {
-                  var h = hiddenEntries[i];
-                  var memSym = aiMemoryByIndex[h.idx];
-                  if (memSym) {
-                    if (seenSymMap[memSym] !== undefined && seenSymMap[memSym] !== h.idx) {
-                      chosenEntry = h.idx !== lastPickedIndex ? h : hiddenEntries.find(function(x) { return x.idx === seenSymMap[memSym]; });
-                      break;
-                    }
-                    seenSymMap[memSym] = h.idx;
-                  }
-                }
-              }
-              if (!chosenEntry) {
-                var unseenFirst = hiddenEntries.filter(function(h) { return !aiMemoryByIndex[h.idx] && h.idx !== lastPickedIndex; });
-                var fallbackPool = hiddenEntries.filter(function(h) { return h.idx !== lastPickedIndex; });
-                var pool = unseenFirst.length ? unseenFirst : (fallbackPool.length ? fallbackPool : hiddenEntries);
-                chosenEntry = pool[Math.floor(Math.random() * pool.length)];
-              }
-            } else if (canvases.length > 0) {
-              chosenEntry = { el: canvases[0], idx: 0 };
+          var bridge = findAutoBridge();
+          if (bridge) {
+            var bFn = bridge.playAIMove || bridge.makeAIMove || bridge.aiStep || bridge.performAIMove;
+            if (typeof bFn === "function") {
+              setTimeout(function() {
+                try { bFn.call(bridge, sdkObj.getContext()); } catch(e){}
+                setTimeout(function() { aiStepBusy = false; setAiShield(false); }, 350);
+              }, 420);
+              return;
             }
           }
 
-          if (!chosenEntry && actionBtn) {
-            chosenEntry = { el: actionBtn, idx: -2 };
+          var boardEls = getAllBoardElements();
+          observeBoardMemory(boardEls);
+          var chosenEntry = null;
+          var actionBtn = findActionOrDiceButton();
+
+          if (actionBtn) chosenEntry = { el: actionBtn, idx: -2 };
+          if (!chosenEntry && boardEls.length === 9) chosenEntry = chooseStrategicGridCell(boardEls);
+
+          if (!chosenEntry && boardEls.length > 0) {
+            var canvases = boardEls.filter(function(el) { return el.tagName === "CANVAS"; });
+            var playableTokens = boardEls.filter(function(el) {
+              return el.tagName !== "CANVAS" && /playable|highlight|valid|active|selectable|glow/i.test(String(el.className || ""));
+            });
+            if (playableTokens.length > 0) {
+              var tPick = playableTokens[Math.floor(Math.random() * playableTokens.length)];
+              chosenEntry = { el: tPick, idx: boardEls.indexOf(tPick) };
+            }
+            if (!chosenEntry) {
+              var hiddenEntries = [];
+              var openUnmatchedEntries = [];
+              boardEls.forEach(function(el, idx) {
+                if (el.tagName === "CANVAS") return;
+                var tx = (el.innerText || "").trim();
+                var cls = String(el.className || "").toLowerCase();
+                if (tx === "" || tx === "✦" || tx === "?") {
+                  hiddenEntries.push({ el: el, idx: idx });
+                } else if (!/matched|solved|done|disabled/.test(cls)) {
+                  openUnmatchedEntries.push({ el: el, idx: idx, sym: tx });
+                }
+              });
+
+              if (hiddenEntries.length > 0) {
+                if (openUnmatchedEntries.length === 1) {
+                  var targetSym = openUnmatchedEntries[0].sym;
+                  var twinMatch = hiddenEntries.find(function(h) {
+                    return aiMemoryByIndex[h.idx] === targetSym && h.idx !== openUnmatchedEntries[0].idx;
+                  });
+                  if (twinMatch) chosenEntry = twinMatch;
+                }
+                if (!chosenEntry && openUnmatchedEntries.length === 0) {
+                  var seenSymMap = {};
+                  for (var i = 0; i < hiddenEntries.length; i++) {
+                    var h = hiddenEntries[i];
+                    var memSym = aiMemoryByIndex[h.idx];
+                    if (memSym) {
+                      if (seenSymMap[memSym] !== undefined && seenSymMap[memSym] !== h.idx) {
+                        chosenEntry = h.idx !== lastPickedIndex ? h : hiddenEntries[0];
+                        break;
+                      }
+                      seenSymMap[memSym] = h.idx;
+                    }
+                  }
+                }
+                if (!chosenEntry) {
+                  var unseenFirst = hiddenEntries.filter(function(h) { return !aiMemoryByIndex[h.idx] && h.idx !== lastPickedIndex; });
+                  var fallbackPool = hiddenEntries.filter(function(h) { return h.idx !== lastPickedIndex; });
+                  var pool = unseenFirst.length ? unseenFirst : (fallbackPool.length ? fallbackPool : hiddenEntries);
+                  chosenEntry = pool[Math.floor(Math.random() * pool.length)];
+                }
+              } else if (openUnmatchedEntries.length > 0) {
+                chosenEntry = openUnmatchedEntries[Math.floor(Math.random() * openUnmatchedEntries.length)];
+              } else if (canvases.length > 0) {
+                chosenEntry = { el: canvases[0], idx: 0 };
+              }
+            }
           }
 
-          if (!chosenEntry) return;
-          aiStepBusy = true;
-          lastAiMoveAt = nowT;
-          lastPickedIndex = chosenEntry.idx;
+          if (!chosenEntry) {
+            aiStepBusy = false;
+            setAiShield(false);
+            return;
+          }
 
+          lastPickedIndex = chosenEntry.idx;
+          var thinkDelay = Math.max(320, Math.min(720, Math.round(minGap * 0.42)));
           setTimeout(function() {
             try {
-              if (!sdkObj.isBotMatch || detectCurrentTurnOwner() !== "ai") {
+              var checkTurn = detectCurrentTurnOwner() || sdkObj.activeTurn;
+              if (!isOppBotHidden() || checkTurn !== "ai") {
                 aiStepBusy = false;
+                setAiShield(false);
                 return;
               }
               if (chosenEntry.el.tagName === "CANVAS") {
@@ -2742,38 +2880,53 @@
               } else {
                 triggerRealElementTap(chosenEntry.el);
               }
-              setTimeout(function() {
-                observeBoardMemory(getAllBoardElements());
-                aiStepBusy = false;
-              }, 320);
-            } catch (e) {
+            } catch (e) {}
+            setTimeout(function() {
+              observeBoardMemory(getAllBoardElements());
               aiStepBusy = false;
-            }
-          }, 400);
+              setAiShield(false);
+            }, 320);
+          }, thinkDelay);
         } catch (e) {
           aiStepBusy = false;
+          setAiShield(false);
         }
+      }
+
+      function startRealTimeAiPacing() {
+        if (rtAiTicker) { clearInterval(rtAiTicker); rtAiTicker = null; }
+        if (!isOppBotHidden() || sdkObj.isTurnBasedGame) return;
+        rtAiScore = 0;
+        rtAiTicker = setInterval(function() {
+          if (!isOppBotHidden() || sdkObj.isTurnBasedGame) { clearInterval(rtAiTicker); rtAiTicker = null; return; }
+          var pSc = Number(lastScoreSent) || 0;
+          var target = pSc > 4 ? Math.max(rtAiScore, pSc - 1) : rtAiScore + 1;
+          if (rtAiScore < target && Math.random() < 0.65) {
+            rtAiScore += 1;
+            window.parent.postMessage({ gwType: "GW_AI_SCORE_TICK", score: rtAiScore, ts: Date.now() }, "*");
+            scoreListeners.forEach(function(fn) { try { fn(rtAiScore); } catch(e){} });
+          }
+        }, 1150);
       }
 
       window.__GW_UNIVERSAL_AI__ = {
         step: performSingleCalmAiStep,
-        isActive: function() { return Boolean(sdkObj.isBotMatch); },
+        isActive: function() { return isOppBotHidden(); },
         getMemory: function() { return Object.assign({}, aiMemoryByIndex); },
-        getEntityRegistry: function() {
-          return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
-        },
-        isOpponentBot: function() {
-          return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0);
-        },
-        isOpponentRealHuman: function() {
-          return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-REAL-") === 0);
-        }
+        getEntityRegistry: function() { return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null; },
+        isOpponentBot: function() { return isOppBotHidden(); },
+        isOpponentRealHuman: function() { return !isOppBotHidden(); }
       };
 
       function syncTurnStatusAndAct() {
-        if (!sdkObj.isTurnBasedGame) return;
-        // In Real Human Multiplayer, host Firebase state (turnRole / turnDeviceId) is the single source of truth!
-        if (!sdkObj.isBotMatch) return;
+        if (!lastReportedResult) {
+          var domOut = detectDomOutcome();
+          if (domOut) {
+            lastReportedResult = domOut;
+            window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: domOut, ts: Date.now() }, "*");
+          }
+        }
+        if (!sdkObj.isTurnBasedGame || !isOppBotHidden()) return;
         var currentOwner = detectCurrentTurnOwner();
         if (currentOwner && currentOwner !== lastReportedTurn) {
           lastReportedTurn = currentOwner;
@@ -2782,15 +2935,12 @@
           if (sdkObj._aiRegistry) {
             activeEntId = (currentOwner === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
           }
-          window.parent.postMessage({
-            gwType: "GW_TURN_CHANGE",
-            turn: currentOwner,
-            activeEntityId: activeEntId,
-            ts: Date.now()
-          }, "*");
+          window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: currentOwner, activeEntityId: activeEntId, ts: Date.now() }, "*");
         }
-        if (sdkObj.isBotMatch && currentOwner === "ai") {
+        if (isOppBotHidden() && (currentOwner === "ai" || sdkObj.activeTurn === "ai")) {
           performSingleCalmAiStep();
+        } else if (currentOwner === "player") {
+          setAiShield(false);
         }
       }
 
@@ -2800,10 +2950,7 @@
         try {
           var obs = new MutationObserver(function() {
             if (moTimer) return;
-            moTimer = setTimeout(function() {
-              moTimer = null;
-              syncTurnStatusAndAct();
-            }, 70);
+            moTimer = setTimeout(function() { moTimer = null; syncTurnStatusAndAct(); }, 80);
           });
           obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
         } catch (e) {}
@@ -2813,51 +2960,67 @@
       } else {
         attachTurnObserver();
       }
-      setInterval(syncTurnStatusAndAct, 350);
+      setInterval(syncTurnStatusAndAct, 380);
+      startRealTimeAiPacing();
 
-      // Detect completed player interaction inside iframe for automatic 2s hidden pause turn transfer
       var actionNotifyTimer = null;
       document.addEventListener("pointerup", function(ev) {
-        if (!sdkObj.isTurnBasedGame || sdkObj.isBotMatch) return;
+        if (!sdkObj.isTurnBasedGame || isOppBotHidden()) return;
         if (sdkObj.activeTurn !== "player") return;
         var tgt = ev && ev.target;
-        if (tgt && isUtilityOrHudElement(tgt, (tgt.innerText || "").trim())) return;
+        if (!tgt || tgt === document.body || tgt === document.documentElement) return;
+        if (isUtilityOrHudElement(tgt, (tgt.innerText || "").trim())) return;
+        var isInteractive = (
+          tgt.tagName === "BUTTON" || tgt.tagName === "CANVAS" || tgt.tagName === "TD" ||
+          (tgt.closest && tgt.closest("button, [role='button'], [data-cell], [data-card], .cell, .card, .tile, .piece, .token"))
+        );
+        if (!isInteractive) return;
         if (actionNotifyTimer) clearTimeout(actionNotifyTimer);
+        var tapTs = Date.now();
         actionNotifyTimer = setTimeout(function() {
           actionNotifyTimer = null;
-          if (sdkObj.isTurnBasedGame && !sdkObj.isBotMatch && sdkObj.activeTurn === "player") {
+          if (lastExplicitSdkActionAt >= tapTs - 100) return;
+          if (sdkObj.isTurnBasedGame && !isOppBotHidden() && sdkObj.activeTurn === "player") {
             window.parent.postMessage({ gwType: "GW_PLAYER_TURN_COMPLETED", role: sdkObj.role, ts: Date.now() }, "*");
           }
-        }, 250);
+        }, 320);
       }, true);
 
       window.addEventListener("message", function(ev) {
         if (!ev.data || !ev.data.gwType) return;
-        if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
+        if (ev.data.gwType === "GW_SDK_PING") {
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: SDK_VER, ts: Date.now() }, "*");
+        } else if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
           Object.assign(sdkObj, ev.data.context);
+          lastReportedResult = "";
+          initListeners.forEach(function(fn) { try { fn(sdkObj.getContext()); } catch(e){} });
+          startRealTimeAiPacing();
           if (sdkObj.isTurnBasedGame) {
             setTimeout(syncTurnStatusAndAct, 120);
-            if (sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
-              setTimeout(performSingleCalmAiStep, 700);
+            if (isOppBotHidden() && (detectCurrentTurnOwner() === "ai" || sdkObj.activeTurn === "ai")) {
+              setTimeout(performSingleCalmAiStep, 600);
             }
           }
         } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
-          if (!sdkObj.isTurnBasedGame) return;
           var nextT = String(ev.data.turn).toLowerCase();
           sdkObj.activeTurn = nextT;
           lastReportedTurn = nextT;
+          if (ev.data.roleTurn) sdkObj.currentTurnSlot = ev.data.roleTurn;
           turnListeners.forEach(function(fn) { try { fn(nextT, sdkObj.getContext()); } catch(e){} });
-          if (sdkObj.isBotMatch && nextT === "ai") {
-            setTimeout(performSingleCalmAiStep, 600);
+          if (isOppBotHidden() && nextT === "ai") {
+            setTimeout(performSingleCalmAiStep, 450);
+          } else if (nextT === "player") {
+            setAiShield(false);
           }
         } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
           var p = ev.data.payload || {};
-          if (sdkObj.isTurnBasedGame && p.type === "AI_TURN" && sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
-            performSingleCalmAiStep();
+          if (sdkObj.isTurnBasedGame && p.type === "AI_TURN" && isOppBotHidden()) {
+            var curO = detectCurrentTurnOwner() || sdkObj.activeTurn;
+            if (curO === "ai") performSingleCalmAiStep();
           }
           moveListeners.forEach(function(fn) { try { fn(p); } catch(e){} });
         } else if (ev.data.gwType === "GW_REMOTE_SCORE") {
-          scoreListeners.forEach(function(fn) { try { fn(ev.data.score); } catch(e){} });
+          scoreListeners.forEach(function(fn) { try { fn(Number(ev.data.score) || 0); } catch(e){} });
         }
       });
     }
@@ -3192,8 +3355,8 @@
       if (!codeEl || !badge) return;
       const bytes = new Blob([codeEl.value]).size;
       const kb = (bytes / 1024).toFixed(1);
-      badge.innerText = `${kb} KB`;
-      badge.className = bytes > 250000 ? "font-mono text-rose-400 font-bold" : "font-mono text-emerald-400";
+      badge.innerText = `${kb} KB / 600 KB`;
+      badge.className = bytes > 600 * 1024 ? "font-mono text-rose-400 font-bold" : (bytes > 480 * 1024 ? "font-mono text-amber-300 font-bold" : "font-mono text-emerald-400");
     }
     document.getElementById("devGameCode").addEventListener("input", updateCodeSizeCounter);
     updateCodeSizeCounter();
@@ -3253,6 +3416,20 @@
       if (event.data.gwType === "GW_SDK_READY") {
         lastVerifiedHostedSdkUrl = (activePreviewPayload && activePreviewPayload.url) || document.getElementById("devGameUrl").value.trim() || lastVerifiedHostedSdkUrl;
         updateStudioSdkBadge();
+        const cf = document.getElementById("customPlayFrame");
+        if (cf && cf.contentWindow && event.source === cf.contentWindow) {
+          cf.contentWindow.postMessage({
+            gwType: "GW_SDK_CONTEXT",
+            context: GameWiseMasterAI.buildContextPayload(Boolean(isBotMatch), currentOpponentUid, currentOpponentName || "Opponent")
+          }, "*");
+        }
+        return;
+      }
+      if (event.data.gwType === "GW_AI_SCORE_TICK") {
+        if (isBotMatch) {
+          const oppEl = document.getElementById("customOppScore");
+          if (oppEl) oppEl.innerText = Number(event.data.score) || 0;
+        }
         return;
       }
       if (event.data.gwType === "GW_SCORE") {
@@ -3279,7 +3456,7 @@
             ts: Date.now()
           }).catch(() => {});
           if (GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
-            window.advanceDeviceTurnToNextPlayer(false);
+            window.advanceDeviceTurnToNextPlayer(true);
           }
         }
       } else if (event.data.gwType === "GW_MATCH_RESULT") {
@@ -3626,7 +3803,7 @@
             const val = child.val();
             const isActive = val && val.activeSession === true && val.email &&
               String(val.email).toLowerCase().endsWith("@gmail.com") &&
-              (now - (Number(val.ts) || 0) <= 22000);
+              (now - (Number(val.ts) || 0) <= 65000);
             if (isActive) {
               devs.push({ key: child.key, ...val });
             } else if (child.key !== currentUserUid) {
@@ -3749,7 +3926,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v2.0 Verified</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.0 Auto-AI Ready</span></p>
               </div>
             </div>
           </div>
@@ -4623,12 +4800,13 @@
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       renderMyFriends();
+      const isBlockedNow = Boolean(blockedUsersMap[friendUid] || (myFriendsMap[friendUid] && myFriendsMap[friendUid].blocked));
       document.getElementById("privateChatHeader").innerText = `🔒 ${friendName}`;
-      document.getElementById("privateChatSub").innerText = "● Real-time Private Messages";
-      document.getElementById("privateChatInput").disabled = false;
-      document.getElementById("privateChatInput").placeholder = `Message ${friendName}...`;
-      document.getElementById("privateChatSendBtn").disabled = false;
-      document.getElementById("inviteFriendGameBtn").classList.remove("hidden");
+      document.getElementById("privateChatSub").innerText = isBlockedNow ? "🚫 Blocked — Unblock to chat" : "● Real-time Private Messages";
+      document.getElementById("privateChatInput").disabled = isBlockedNow;
+      document.getElementById("privateChatInput").placeholder = isBlockedNow ? `${friendName} is blocked. Unblock to chat.` : `Message ${friendName}...`;
+      document.getElementById("privateChatSendBtn").disabled = isBlockedNow;
+      document.getElementById("inviteFriendGameBtn").classList.toggle("hidden", isBlockedNow);
 
       if (activePrivateChatRef) off(activePrivateChatRef);
       activePrivateChatRef = query(ref(db, `private_chats/${chatId}`), limitToLast(50));
@@ -4658,6 +4836,10 @@
     window.sendPrivateMessage = function(e) {
       e.preventDefault();
       if (!activePrivateFriend || !currentUserUid) return;
+      if (blockedUsersMap[activePrivateFriend.uid] || (myFriendsMap[activePrivateFriend.uid] && myFriendsMap[activePrivateFriend.uid].blocked)) {
+        showToast("🚫 Unblock this player first to send messages.");
+        return;
+      }
       const inp = document.getElementById("privateChatInput");
       const txt = inp.value.trim();
       if (!txt) return;
@@ -4992,7 +5174,9 @@
       return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
     }
 
+    let matchmakingBusy = false;
     window.startMatchmaking = async function(gameId) {
+      if (matchmakingBusy) return;
       if (!currentUserUid) {
         showToast("⏳ Connecting to server... Try again in 2 seconds.");
         return;
@@ -5000,13 +5184,17 @@
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
       if (!activeGameObj) return;
 
-      const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
-      if (shardResult.joinedExisting && shardResult.roomId) {
-        await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
-        return;
+      matchmakingBusy = true;
+      try {
+        const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
+        if (shardResult.joinedExisting && shardResult.roomId) {
+          const joined = await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
+          if (joined) return;
+        }
+        await setupRoomHost(shardResult.roomId || getOrCreateHiddenRoomId(), false);
+      } finally {
+        matchmakingBusy = false;
       }
-
-      setupRoomHost(shardResult.roomId, false);
     };
 
     async function setupRoomHost(roomId, isPrivateCode) {
@@ -5045,6 +5233,7 @@
           board: ["", "", "", "", "", "", "", "", ""],
           turn: "p1",
           turnRole: "p1",
+          turnSeq: 1,
           turnUid: currentUserUid,
           turnDeviceId: deviceId,
           turnHolderName: playerName,
@@ -5096,6 +5285,9 @@
       if (!roomData) {
         const snap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
         if (snap && snap.exists()) roomData = snap.val();
+      }
+      if (!roomData || roomData.status === "closed") {
+        return false;
       }
       if (roomData) {
         activeGameObj = resolveGameObjectFromRoomData(roomData, activeGameObj && activeGameObj.id);
@@ -5164,6 +5356,7 @@
       onDisconnect(myRoomPlayerRef).remove().catch(() => {});
 
       enterGameRoom(roomId, hostPlayerUid, hostPlayerName, false);
+      return true;
     }
 
     window.playWithSmartBotNow = function() {
@@ -5181,9 +5374,15 @@
         off(activeRoomWatchRef);
         activeRoomWatchRef = null;
       }
+      if (currentRoomId && !isBotMatch) {
+        const abandonedRoomId = currentRoomId;
+        update(ref(db, `game_rooms/${abandonedRoomId}`), { status: "closed" }).catch(() => {});
+        remove(ref(db, `game_rooms/${abandonedRoomId}/players/${currentUserUid}`)).catch(() => {});
+      }
       const selectedAiAgent = GameWiseMasterAI.selectAgentForGame(activeGameObj);
       const botName = selectedAiAgent.name;
-      enterGameRoom(currentRoomId || "BOT_ROOM", selectedAiAgent.id, botName, true);
+      const privateBotRoomId = "BOT_" + Math.random().toString(36).slice(2, 10);
+      enterGameRoom(privateBotRoomId, selectedAiAgent.id, botName, true);
       const cf = document.getElementById("customPlayFrame");
       const sendBotCtx = () => {
         if (cf && cf.contentWindow) {
@@ -5372,36 +5571,48 @@
 
       resetFloatingChatState();
       if (currentRoomRef) off(currentRoomRef);
-      currentRoomRef = ref(db, `game_rooms/${roomId}/chat`);
-      onValue(currentRoomRef, (snap) => {
+      if (botFlag) {
+        currentRoomRef = null;
         const box = document.getElementById("roomChatMessages");
-        const msgs = [`<div class="text-center text-[10px] text-slate-200/80">Connected with <b>${escapeHTML(oppName)}</b>!</div>`];
-        let totalMsgs = 0;
-        let lastMsg = null;
-        if (snap.exists()) {
-          snap.forEach(c => {
-            const m = c.val();
-            if (!m) return;
-            totalMsgs++;
-            lastMsg = m;
-            const isMe = m.uid === currentUserUid;
-            msgs.push(`<div class="${isMe ? 'bg-indigo-600/75 text-white ml-auto' : 'bg-slate-900/65 text-white border border-white/10'} px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words">${isMe ? '' : `<b class="text-sky-300">${escapeHTML(m.user)}:</b> `}${cleanText(m.text)}</div>`);
-          });
-        }
         if (box) {
-          box.innerHTML = msgs.join("");
+          box.innerHTML = `
+            <div class="text-center text-[10px] text-slate-200/80">Connected with <b>${escapeHTML(oppName)}</b> (GameWise AI)!</div>
+            <div class="bg-slate-900/75 text-white border border-white/10 px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words"><b class="text-sky-300">${escapeHTML(oppName)}:</b> Good luck! Ready for a fun match? 🎮</div>
+          `;
           box.scrollTop = box.scrollHeight;
         }
-        if (totalMsgs > floatingChatSeenCount) {
-          const delta = totalMsgs - floatingChatSeenCount;
-          if (!floatingChatOpen && lastMsg && lastMsg.uid !== currentUserUid) {
-            floatingChatUnreadCount += delta;
-            updateFloatingChatUnreadUI();
-            showFloatingChatPeek(`${lastMsg.user}: ${lastMsg.text}`);
+      } else {
+        currentRoomRef = ref(db, `game_rooms/${roomId}/chat`);
+        onValue(currentRoomRef, (snap) => {
+          const box = document.getElementById("roomChatMessages");
+          const msgs = [`<div class="text-center text-[10px] text-slate-200/80">Connected with <b>${escapeHTML(oppName)}</b>!</div>`];
+          let totalMsgs = 0;
+          let lastMsg = null;
+          if (snap.exists()) {
+            snap.forEach(c => {
+              const m = c.val();
+              if (!m) return;
+              totalMsgs++;
+              lastMsg = m;
+              const isMe = m.uid === currentUserUid;
+              msgs.push(`<div class="${isMe ? 'bg-indigo-600/85 text-white ml-auto' : 'bg-slate-900/75 text-white border border-white/10'} px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words">${isMe ? '' : `<b class="text-sky-300">${escapeHTML(m.user)}:</b> `}${cleanText(m.text)}</div>`);
+            });
           }
-          floatingChatSeenCount = totalMsgs;
-        }
-      });
+          if (box) {
+            box.innerHTML = msgs.join("");
+            box.scrollTop = box.scrollHeight;
+          }
+          if (totalMsgs > floatingChatSeenCount) {
+            const delta = totalMsgs - floatingChatSeenCount;
+            if (!floatingChatOpen && lastMsg && lastMsg.uid !== currentUserUid) {
+              floatingChatUnreadCount += delta;
+              updateFloatingChatUnreadUI();
+              showFloatingChatPeek(`${lastMsg.user}: ${lastMsg.text}`);
+            }
+            floatingChatSeenCount = totalMsgs;
+          }
+        });
+      }
 
       clearMatchResultTimers();
       currentResultShownKey = "";
@@ -5536,9 +5747,17 @@
     window.resetFloatingChatAutoHide = function() {
       if (!floatingChatOpen) return;
       clearTimeout(floatingChatAutoHideTimer);
+      const inp = document.getElementById("roomChatInput");
+      const isTyping = Boolean(inp && (document.activeElement === inp || inp.value.trim().length > 0));
+      const delayMs = isTyping ? 9000 : 4000;
       floatingChatAutoHideTimer = setTimeout(() => {
+        const curInp = document.getElementById("roomChatInput");
+        if (curInp && curInp.value.trim().length > 0 && document.activeElement === curInp) {
+          window.resetFloatingChatAutoHide();
+          return;
+        }
         window.collapseFloatingChat();
-      }, 3000);
+      }, delayMs);
     };
 
     window.openFloatingChatBox = function() {
@@ -5610,11 +5829,47 @@
       showToast(arenaLandscapeForced ? "📺 Landscape Mode Enabled" : "📱 Normal Mode Enabled");
     };
 
+    const aiChatReplies = [
+      "Nice move! 🔥",
+      "Haha, great play! Let's keep going 🎮",
+      "You're good at this! ⚡",
+      "Your turn soon, stay sharp! 😄",
+      "GG! Enjoying this match 🏆"
+    ];
     window.sendRoomChat = function(e) {
       e.preventDefault();
       const inp = document.getElementById("roomChatInput");
       const txt = inp.value.trim();
-      if (!txt || !currentRoomRef) {
+      if (!txt) {
+        window.resetFloatingChatAutoHide();
+        return;
+      }
+      if (isBotMatch) {
+        const box = document.getElementById("roomChatMessages");
+        if (box) {
+          box.insertAdjacentHTML("beforeend", `<div class="bg-indigo-600/85 text-white ml-auto px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words">${cleanText(txt)}</div>`);
+          box.scrollTop = box.scrollHeight;
+          const reply = aiChatReplies[Math.floor(Math.random() * aiChatReplies.length)];
+          const botLabel = currentOpponentName || "GameWise AI";
+          setTimeout(() => {
+            if (!isBotMatch) return;
+            const b = document.getElementById("roomChatMessages");
+            if (b) {
+              b.insertAdjacentHTML("beforeend", `<div class="bg-slate-900/75 text-white border border-white/10 px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words"><b class="text-sky-300">${escapeHTML(botLabel)}:</b> ${escapeHTML(reply)}</div>`);
+              b.scrollTop = b.scrollHeight;
+            }
+            if (!floatingChatOpen) {
+              floatingChatUnreadCount += 1;
+              updateFloatingChatUnreadUI();
+              showFloatingChatPeek(`${botLabel}: ${reply}`);
+            }
+          }, 750);
+        }
+        inp.value = "";
+        window.resetFloatingChatAutoHide();
+        return;
+      }
+      if (!currentRoomRef) {
         window.resetFloatingChatAutoHide();
         return;
       }
@@ -5828,6 +6083,7 @@
           setTimeout(pushHumanCtx, 1400);
 
           let currentSyncedTurnRole = "p1";
+          let currentSyncedTurnSeq = 1;
           let hiddenTurnPauseTimer = null;
           let turnAdvanceScheduled = false;
 
@@ -5844,11 +6100,12 @@
             if (currentSyncedTurnRole !== myRole) return;
             if (turnAdvanceScheduled && !immediate) return;
 
+            const expectedSeq = currentSyncedTurnSeq;
             const executeShift = async () => {
               hiddenTurnPauseTimer = null;
               turnAdvanceScheduled = false;
               if (isBotMatch || !currentGameStateRef || !currentRoomId) return;
-              if (currentSyncedTurnRole !== myRole) return;
+              if (currentSyncedTurnRole !== myRole || currentSyncedTurnSeq !== expectedSeq) return;
 
               const roomSnap = await get(ref(db, `game_rooms/${currentRoomId}/players`)).catch(() => null);
               const activePlayers = [];
@@ -5859,12 +6116,14 @@
                 });
               }
               activePlayers.sort((a, b) => String(a.role || "p1").localeCompare(String(b.role || "p1")));
+              const nextSeq = expectedSeq + 1;
               if (activePlayers.length >= 2) {
                 const curIdx = Math.max(0, activePlayers.findIndex(p => p.role === myRole || p.deviceId === deviceId));
                 const nextP = activePlayers[(curIdx + 1) % activePlayers.length];
                 await update(currentGameStateRef, {
                   turn: nextP.role || "p2",
                   turnRole: nextP.role || "p2",
+                  turnSeq: nextSeq,
                   turnUid: nextP.uid || "",
                   turnDeviceId: nextP.deviceId || "",
                   turnHolderName: nextP.name || opponentName,
@@ -5878,6 +6137,7 @@
                 await update(currentGameStateRef, {
                   turn: nextR,
                   turnRole: nextR,
+                  turnSeq: nextSeq,
                   turnUid: currentOpponentUid || "",
                   turnHolderName: opponentName,
                   turnUpdatedAt: Date.now()
@@ -5889,9 +6149,8 @@
               window.clearHiddenTurnPause();
               await executeShift();
             } else {
-              // 2-second hidden pause after current player's action completes so animations/flips settle smoothly before transferring turn
               turnAdvanceScheduled = true;
-              hiddenTurnPauseTimer = setTimeout(executeShift, 2000);
+              hiddenTurnPauseTimer = setTimeout(executeShift, 1350);
             }
           };
 
@@ -5927,7 +6186,12 @@
               if (oppEl) oppEl.innerText = oppSc;
 
               const activeSlot = String(st.turnRole || st.turn || "p1");
+              if (typeof st.turnSeq === "number" && st.turnSeq !== currentSyncedTurnSeq) {
+                currentSyncedTurnSeq = st.turnSeq;
+                window.clearHiddenTurnPause();
+              }
               if (/^p[1-4]$/.test(activeSlot)) {
+                if (activeSlot !== currentSyncedTurnRole) window.clearHiddenTurnPause();
                 currentSyncedTurnRole = activeSlot;
                 const isMyT = Boolean(
                   (st.turnDeviceId && st.turnDeviceId === deviceId) ||
@@ -5967,17 +6231,6 @@
                 if (mv.senderUid !== currentUserUid && mv.senderRole !== myRole) {
                   if (f && f.contentWindow) {
                     f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
-                  }
-                  // Advance turn sequentially across active player slots (p1 -> p2 -> ... -> pN -> p1)
-                  if (isTurnBased && currentGameStateRef) {
-                    const capCount = getGameCapacity(activeGameObj);
-                    const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
-                    const senderSlot = /^p[1-4]$/.test(String(mv.senderRole || "")) ? mv.senderRole : currentSyncedTurnRole;
-                    const sIdx = Math.max(0, slots.indexOf(senderSlot));
-                    const nextSlot = slots[(sIdx + 1) % slots.length];
-                    if (nextSlot !== currentSyncedTurnRole) {
-                      update(currentGameStateRef, { turn: nextSlot, maxPlayers: capCount, turnUpdatedAt: Date.now() }).catch(() => {});
-                    }
                   }
                 }
               });
@@ -6334,12 +6587,12 @@
       const type = document.getElementById("devSubmitType").value;
       if (type === "code") {
         const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
-        badge.innerText = ok ? "✅ SDK v2.0 Integrated" : "⚠️ SDK Missing (Click Auto-Inject)";
-        badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-amber-300 shrink-0 ml-2";
+        badge.innerText = ok ? "✅ SDK v3.0 Integrated" : "⚡ Auto-SDK will inject on Upload";
+        badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       } else {
         const urlVal = document.getElementById("devGameUrl").value.trim();
         const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
-        badge.innerText = ok ? "✅ Hosted SDK Verified" : "ℹ️ Preview URL to Verify SDK";
+        badge.innerText = ok ? "✅ Hosted SDK v3.0 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       }
     }
@@ -6412,19 +6665,24 @@
           showToast("⚠️ Valid HTTPS URL required!");
           return;
         }
-        if (lastVerifiedHostedSdkUrl !== url) {
-          showToast("🔌 Hosted URL me GameWise SDK verify karne ke liye pehle 'Full-Screen Optimized Preview' par click karein!");
-          return;
-        }
       }
       if (type === "code") {
         if (!code || new Blob([code]).size > 600 * 1024) {
           showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
+        // Automatically integrate GameWise SDK v3.0 if developer didn't include it yet
         if (!hasGameWiseSdkInCode(code)) {
-          showToast("🔌 GameWise SDK zaroori hai! Upar '⚡ Auto-Inject SDK' button dabayein.");
-          return;
+          if (/<head[^>]*>/i.test(code)) {
+            code = code.replace(/<head[^>]*>/i, function(m) { return m + "\n  " + GAMEWISE_SDK_TAG; });
+          } else if (/<html[^>]*>/i.test(code)) {
+            code = code.replace(/<html[^>]*>/i, function(m) { return m + "<head>\n  " + GAMEWISE_SDK_TAG + "\n</head>"; });
+          } else {
+            code = "<!DOCTYPE html>\n<html>\n<head>\n  " + GAMEWISE_SDK_TAG + "\n</head>\n<body>\n" + code + "\n</body>\n</html>";
+          }
+          document.getElementById("devGameCode").value = code;
+          updateCodeSizeCounter();
+          updateStudioSdkBadge();
         }
       }
 
@@ -6658,6 +6916,21 @@
         return;
       }
       try {
+        if (pathType === "rejected_games" && rejectedGamesMap[idOrKey] && rejectedGamesMap[idOrKey].rejectType === "icon") {
+          const resubItem = { ...rejectedGamesMap[idOrKey], iconData: newIconData, iconUpdatedAt: Date.now(), ts: Date.now() };
+          delete resubItem.rejectType;
+          delete resubItem.iconRejected;
+          delete resubItem.gameRejected;
+          delete resubItem.adminFeedback;
+          delete resubItem.rejectedAt;
+          await push(ref(db, "pending_games"), resubItem);
+          await remove(ref(db, `rejected_games/${idOrKey}`));
+          delete rejectedGamesMap[idOrKey];
+          refreshDeveloperProfileWindow();
+          closeDevIconEditModal();
+          showToast("✅ Icon updated & game re-submitted to Admin for approval!");
+          return;
+        }
         await update(ref(db, `${pathType}/${idOrKey}`), {
           iconData: newIconData,
           iconUpdatedAt: Date.now()
