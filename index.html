@@ -671,7 +671,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔌</span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.0 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.1 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
                 <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
               </div>
             </div>
@@ -1094,7 +1094,8 @@
       <h3 data-i18n="searchingTitle" class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
       <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time (15s)...</p>
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
-      <button type="button" onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer">
+      <div id="waitLobbyRosterBox" class="hidden mt-3 w-full max-w-xs bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-3 space-y-1.5 text-left"></div>
+      <button type="button" id="waitStartWithAiBtn" onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer">
         🤖 <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
       </button>
     </div>
@@ -1991,7 +1992,7 @@
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
         sdkVerified: true,
-        sdkVersion: "3.0.0",
+        sdkVersion: "3.1.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -2166,6 +2167,10 @@
     // ==================== MASTER AI ORCHESTRATOR & HIDDEN ENTITY IDENTITY REGISTRY ====================
     const GameWiseMasterAI = {
       activeAgent: null,
+      activeRoster: [],
+      humanCount: 1,
+      aiCount: 0,
+      isHybridMatch: false,
       _realEntityMap: {},
       _botEntityMap: {},
       personas: [
@@ -2281,12 +2286,99 @@
         }
         return true;
       },
+      // Hybrid 2P / 3P / 4P Roster Builder:
+      // 4 Real -> 4R+0AI | 3 Real -> 3R+1AI | 2 Real -> 2R+2AI | 1 Real -> 1R+3AI
+      buildHybridRoster: function(realPlayersList, maxPlayers = 4) {
+        const cap = Math.max(2, Math.min(4, Number(maxPlayers) || 2));
+        const humans = (Array.isArray(realPlayersList) ? realPlayersList : [])
+          .filter(p => p && p.uid && !p.isAI)
+          .sort((a, b) => String(a.role || "p1").localeCompare(String(b.role || "p1")))
+          .slice(0, cap);
+
+        const roster = [];
+        humans.forEach((h, idx) => {
+          const slot = `p${idx + 1}`;
+          this.registerRealPlayer(h.uid, h.name || `Player ${idx + 1}`);
+          roster.push({
+            slot,
+            role: slot,
+            uid: h.uid,
+            deviceId: h.deviceId || "",
+            name: String(h.name || `Player ${idx + 1}`).slice(0, 12),
+            isAI: false,
+            personaId: ""
+          });
+        });
+
+        const aiNeeded = Math.max(0, cap - roster.length);
+        for (let a = 0; a < aiNeeded; a++) {
+          const slot = `p${roster.length + 1}`;
+          const persona = this.personas[a % this.personas.length];
+          const hiddenBotId = this.registerBotAgent(persona);
+          roster.push({
+            slot,
+            role: slot,
+            uid: hiddenBotId,
+            deviceId: "",
+            name: persona.name,
+            isAI: true,
+            personaId: persona.id
+          });
+        }
+
+        this.activeRoster = roster;
+        this.humanCount = humans.length;
+        this.aiCount = aiNeeded;
+        this.isHybridMatch = (humans.length >= 2 && aiNeeded >= 1);
+        return {
+          roster,
+          maxPlayers: cap,
+          humanCount: humans.length,
+          aiCount: aiNeeded,
+          isHybridMatch: this.isHybridMatch
+        };
+      },
+      setActiveRoster: function(rosterArr) {
+        if (!Array.isArray(rosterArr) || !rosterArr.length) return;
+        this.activeRoster = rosterArr.map((r, idx) => ({
+          slot: r.slot || r.role || `p${idx + 1}`,
+          role: r.role || r.slot || `p${idx + 1}`,
+          uid: r.uid || "",
+          deviceId: r.deviceId || "",
+          name: String(r.name || `Player ${idx + 1}`).slice(0, 12),
+          isAI: Boolean(r.isAI),
+          personaId: r.personaId || ""
+        }));
+        this.humanCount = this.activeRoster.filter(x => !x.isAI).length;
+        this.aiCount = this.activeRoster.filter(x => x.isAI).length;
+        this.isHybridMatch = (this.humanCount >= 2 && this.aiCount >= 1);
+      },
+      getRosterSlot: function(slotName) {
+        return (this.activeRoster || []).find(r => r.slot === slotName || r.role === slotName) || null;
+      },
+      getRosterSummaryLabel: function() {
+        if (!this.activeRoster || !this.activeRoster.length) return "";
+        if (this.aiCount === 0) return `${this.humanCount} Real Players`;
+        return `${this.humanCount} Real + ${this.aiCount} AI`;
+      },
       buildContextPayload: function(isBot = true, realOppUid = null, realOppName = null) {
         const myHiddenId = this.registerRealPlayer(currentUserUid || deviceId, playerName);
         const turnBasedFlag = this.isTurnBasedCategory(activeGameObj);
         const gameCat = String((activeGameObj && activeGameObj.category) || "");
         const capacity = this.classifyPlayerCapacity(activeGameObj);
         const slots = Array.from({ length: capacity }, (_, idx) => `p${idx + 1}`);
+        if (!this.activeRoster || this.activeRoster.length !== capacity) {
+          if (isBot) {
+            this.buildHybridRoster([{ uid: currentUserUid || deviceId, deviceId, name: playerName, role: "p1" }], capacity);
+          } else {
+            this.buildHybridRoster([
+              { uid: currentUserUid || deviceId, deviceId, name: playerName, role: myRole === "p1" ? "p1" : "p2" },
+              { uid: realOppUid || "remote_human", deviceId: "", name: realOppName || currentOpponentName, role: myRole === "p1" ? "p2" : "p1" }
+            ], capacity);
+          }
+        }
+        const rosterCopy = this.activeRoster.map(r => ({ ...r }));
+        const firstAi = rosterCopy.find(r => r.isAI);
         if (isBot) {
           const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
           return {
@@ -2294,21 +2386,26 @@
             maxPlayers: capacity,
             turnOrder: slots,
             currentTurnSlot: "p1",
+            roster: rosterCopy,
+            humanCount: this.humanCount,
+            aiCount: this.aiCount,
+            isHybridMatch: false,
+            isHost: true,
             playerName: playerName,
-            opponentName: agent.name,
+            opponentName: (firstAi && firstAi.name) || agent.name,
             isBotMatch: true,
             gameCategory: gameCat,
             isTurnBasedGame: turnBasedFlag,
             activeTurn: "player",
-            turnStepDelayMs: agent.stepDelayMs || 1150,
+            turnStepDelayMs: agent.stepDelayMs || 1050,
             aiPersona: agent,
             _aiRegistry: {
               selfHiddenId: myHiddenId,
               selfType: "REAL_HUMAN",
-              opponentHiddenId: agent.hiddenBotId,
+              opponentHiddenId: (firstAi && firstAi.uid) || agent.hiddenBotId,
               opponentType: "AI_BOT",
               activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
-              activeAiBots: Object.values(this._botEntityMap).map(b => ({ hiddenId: b.hiddenEntityId, name: b.displayName }))
+              activeAiBots: rosterCopy.filter(r => r.isAI).map(b => ({ hiddenId: b.uid, name: b.name, slot: b.slot }))
             },
             language: currentLang
           };
@@ -2321,21 +2418,26 @@
           maxPlayers: capacity,
           turnOrder: slots,
           currentTurnSlot: "p1",
+          roster: rosterCopy,
+          humanCount: this.humanCount,
+          aiCount: this.aiCount,
+          isHybridMatch: Boolean(this.isHybridMatch),
+          isHost: myRole === "p1",
           playerName: playerName,
           opponentName: realOppName || currentOpponentName,
           isBotMatch: false,
           gameCategory: gameCat,
           isTurnBasedGame: turnBasedFlag,
           activeTurn: myRole === "p1" ? "player" : "opponent",
-          turnStepDelayMs: 1150,
-          aiPersona: null,
+          turnStepDelayMs: 1050,
+          aiPersona: firstAi ? this.personas.find(p => p.id === firstAi.personaId) || this.personas[0] : null,
           _aiRegistry: {
             selfHiddenId: myHiddenId,
             selfType: "REAL_HUMAN",
             opponentHiddenId: oppHiddenId,
-            opponentType: "REAL_HUMAN",
+            opponentType: this.isHybridMatch ? "HYBRID_REAL_AND_AI" : "REAL_HUMAN",
             activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
-            activeAiBots: []
+            activeAiBots: rosterCopy.filter(r => r.isAI).map(b => ({ hiddenId: b.uid, name: b.name, slot: b.slot }))
           },
           language: currentLang
         };
@@ -2386,7 +2488,8 @@
           if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
           if (oppScoreWrap) oppScoreWrap.classList.remove("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
         } else if (resolved === "ai") {
-          pill.innerText = "🔴 AI Turn";
+          const aiTag = oppLabel && oppLabel.length <= 14 ? `🤖 ${oppLabel} Turn` : "🤖 AI Turn";
+          pill.innerText = aiTag;
           pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/60 shadow-sm shadow-rose-500/25 shrink-0 transition-all duration-200";
           if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
           if (oppScoreWrap) oppScoreWrap.classList.add("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
@@ -2405,13 +2508,17 @@
       },
       reset: function() {
         this.activeAgent = null;
+        this.activeRoster = [];
+        this.humanCount = 1;
+        this.aiCount = 0;
+        this.isHybridMatch = false;
       }
     };
     window.GameWiseMasterAI = GameWiseMasterAI;
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function __gwIframeBootstrap(initCfg) {
-      var SDK_VER = "3.0.0";
+      var SDK_VER = "3.1.0";
       var moveListeners = [];
       var scoreListeners = [];
       var turnListeners = [];
@@ -3986,7 +4093,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.0 Auto-AI Ready</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.1 Auto-AI Ready</span></p>
               </div>
             </div>
           </div>
@@ -5257,16 +5364,78 @@
       }
     };
 
+    let activeLobbyPlayersWatchRef = null;
+    function renderLobbyWaitingRoster(realPlayersList, capLimit) {
+      const box = document.getElementById("waitLobbyRosterBox");
+      const btn = document.getElementById("waitStartWithAiBtn");
+      if (!box) return;
+      if (capLimit <= 2) {
+        box.classList.add("hidden");
+        if (btn) btn.innerHTML = `🤖 <span data-i18n="btnPlayBot">${escapeHTML(t("btnPlayBot"))}</span>`;
+        return;
+      }
+      const humans = (realPlayersList || []).filter(p => p && p.uid && !p.isAI);
+      const aiFill = Math.max(0, capLimit - humans.length);
+      box.classList.remove("hidden");
+      const rows = [];
+      for (let i = 0; i < capLimit; i++) {
+        const h = humans[i];
+        if (h) {
+          rows.push(`<div class="flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1"><span class="font-bold text-emerald-300">P${i + 1}: 👤 ${escapeHTML(h.name || "Player")}</span><span class="text-[10px] text-emerald-400 font-extrabold">REAL</span></div>`);
+        } else {
+          rows.push(`<div class="flex items-center justify-between text-[11px] bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1"><span class="font-semibold text-slate-300">P${i + 1}: 🤖 Master AI Slot</span><span class="text-[10px] text-amber-300 font-bold">AUTO-AI</span></div>`);
+        }
+      }
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-[10px] font-extrabold text-sky-300 mb-1">
+          <span>👥 ${humans.length} / ${capLimit} Real Players</span>
+          <span>${aiFill > 0 ? `+ ${aiFill} AI Auto-Fill` : "Full Real Squad!"}</span>
+        </div>
+        ${rows.join("")}
+      `;
+      if (btn) {
+        btn.innerHTML = humans.length >= 2
+          ? `🚀 Start Now (${humans.length} Real + ${aiFill} AI)`
+          : `🤖 Start Now (1 Real + ${aiFill} AI)`;
+      }
+    }
+
+    async function launchMatchedRoomWithRoster(roomId, roomData) {
+      clearTimeout(matchTimeout);
+      clearInterval(countdownInterval);
+      if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
+      if (activeLobbyPlayersWatchRef) { off(activeLobbyPlayersWatchRef); activeLobbyPlayersWatchRef = null; }
+      activeLobbyWaitRef = null;
+
+      const capLimit = getGameCapacity(activeGameObj);
+      const rosterArr = Array.isArray(roomData && roomData.roster) && roomData.roster.length
+        ? roomData.roster
+        : GameWiseMasterAI.buildHybridRoster(Object.values((roomData && roomData.players) || {}), capLimit).roster;
+      GameWiseMasterAI.setActiveRoster(rosterArr);
+
+      const mySeat = rosterArr.find(r => r.uid === currentUserUid || (r.deviceId && r.deviceId === deviceId));
+      if (mySeat && mySeat.slot) myRole = mySeat.slot;
+
+      const others = rosterArr.filter(r => r.slot !== myRole);
+      const firstRealOpp = others.find(r => !r.isAI);
+      const oppUid = (firstRealOpp && firstRealOpp.uid) || (others[0] && others[0].uid) || "";
+      const oppName = rosterArr.length > 2
+        ? GameWiseMasterAI.getRosterSummaryLabel()
+        : ((others[0] && others[0].name) || "Player");
+      enterGameRoom(roomId, oppUid, oppName, false);
+    }
+
     async function setupRoomHost(roomId, isPrivateCode) {
       myRole = "p1";
       isBotMatch = false;
       currentRoomId = roomId;
+      const capLimit = getGameCapacity(activeGameObj);
 
       document.getElementById("gameModal").classList.remove("hidden");
       document.getElementById("matchmakingOverlay").classList.remove("hidden");
       document.getElementById("arenaContainer").classList.add("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
-      document.getElementById("opponentBadge").innerText = "Waiting...";
+      document.getElementById("opponentBadge").innerText = `Waiting (1/${capLimit})...`;
       document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")}`;
 
       const roomRef = ref(db, `game_rooms/${roomId}`);
@@ -5275,7 +5444,7 @@
         gameTitle: activeGameObj.title,
         gameCategory: activeGameObj.category || "Arcade",
         gameOrientation: activeGameObj.orientation || "auto",
-        gameMaxPlayers: getGameCapacity(activeGameObj),
+        gameMaxPlayers: capLimit,
         gameType: activeGameObj.type || "builtin",
         gameUrl: activeGameObj.url || "",
         gameCode: activeGameObj.code || "",
@@ -5286,7 +5455,7 @@
         player2Uid: "",
         player2: "",
         players: {
-          [currentUserUid]: { uid: currentUserUid, deviceId: deviceId, name: playerName, role: "p1", ts: Date.now() }
+          [currentUserUid]: { uid: currentUserUid, deviceId: deviceId, name: playerName, role: "p1", isAI: false, ts: Date.now() }
         },
         status: "waiting",
         state: {
@@ -5299,36 +5468,52 @@
           turnHolderName: playerName,
           winner: "",
           p1Score: 0,
-          p2Score: 0
+          p2Score: 0,
+          p3Score: 0,
+          p4Score: 0
         }
       });
       onDisconnect(ref(db, `game_rooms/${roomId}/players/${currentUserUid}`)).remove().catch(() => {});
 
+      renderLobbyWaitingRoster([{ uid: currentUserUid, deviceId, name: playerName, role: "p1", isAI: false }], capLimit);
+
       let secondsLeft = isPrivateCode ? 60 : 15;
-      document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
+      document.getElementById("waitCountdownText").innerText = capLimit > 2
+        ? `Finding up to ${capLimit} players (${secondsLeft}s — Master AI fills open seats)...`
+        : `${secondsLeft}s...`;
 
       clearInterval(countdownInterval);
       countdownInterval = setInterval(() => {
         secondsLeft--;
         if (secondsLeft > 0) {
-          document.getElementById("waitCountdownText").innerText = `${secondsLeft}s...`;
+          document.getElementById("waitCountdownText").innerText = capLimit > 2
+            ? `Finding up to ${capLimit} players (${secondsLeft}s — Master AI fills open seats)...`
+            : `${secondsLeft}s...`;
         }
       }, 1000);
+
+      // Live lobby player count watcher (supports 4R+0AI instant start & live 2/4, 3/4 roster preview)
+      if (activeLobbyPlayersWatchRef) off(activeLobbyPlayersWatchRef);
+      activeLobbyPlayersWatchRef = ref(db, `game_rooms/${roomId}/players`);
+      onValue(activeLobbyPlayersWatchRef, (pSnap) => {
+        const list = [];
+        if (pSnap && pSnap.exists()) {
+          pSnap.forEach(c => {
+            const v = c.val();
+            if (v && v.uid && !v.isAI) list.push(v);
+          });
+        }
+        renderLobbyWaitingRoster(list, capLimit);
+        document.getElementById("opponentBadge").innerText = `Waiting (${list.length}/${capLimit})...`;
+      });
 
       const roomStatusRef = ref(db, `game_rooms/${roomId}/status`);
       activeRoomWatchRef = roomStatusRef;
       onValue(roomStatusRef, async (sSnap) => {
         if (sSnap.val() === "matched") {
-          clearTimeout(matchTimeout);
-          clearInterval(countdownInterval);
-          off(roomStatusRef);
-          activeRoomWatchRef = null;
-          activeLobbyWaitRef = null;
-          const p2Snap = await get(ref(db, `game_rooms/${roomId}/player2`)).catch(() => null);
-          const p2UidSnap = await get(ref(db, `game_rooms/${roomId}/player2Uid`)).catch(() => null);
-          const p2Name = (p2Snap && p2Snap.val()) || "Player";
-          const p2Uid = (p2UidSnap && p2UidSnap.val()) || "";
-          enterGameRoom(roomId, p2Uid, p2Name, false);
+          const fullSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+          const rData = (fullSnap && fullSnap.exists()) ? fullSnap.val() : {};
+          await launchMatchedRoomWithRoster(roomId, rData);
         }
       });
 
@@ -5358,12 +5543,15 @@
       const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
       if (myUid) currentUserUid = myUid;
 
-      // Dynamically assign first free slot (p2, p3, or p4) up to game's capacity
       const capLimit = getGameCapacity(activeGameObj);
+      const existingHumans = [];
       const takenRoles = new Set(["p1"]);
       if (roomData && roomData.players && typeof roomData.players === "object") {
         Object.values(roomData.players).forEach(pl => {
-          if (pl && pl.uid && pl.uid !== myUid && pl.role) takenRoles.add(String(pl.role));
+          if (pl && pl.uid && !pl.isAI) {
+            existingHumans.push(pl);
+            if (pl.uid !== myUid && pl.role) takenRoles.add(String(pl.role));
+          }
         });
       }
       let assignedRole = "p2";
@@ -5382,16 +5570,19 @@
       const hostPlayerUid = (roomData && roomData.player1Uid) || hostUid || "";
       const hostPlayerName = (roomData && roomData.player1) || hostName || "Host";
 
-      // Ensure Host's player node also exists in `players/` alongside Joiner's player node
+      const myEntry = {
+        uid: currentUserUid,
+        deviceId: deviceId,
+        name: playerName,
+        role: myRole,
+        isAI: false,
+        ts: Date.now()
+      };
+      const allHumansNow = [...existingHumans.filter(h => h.uid !== currentUserUid), myEntry];
+      const shouldStartImmediately = (allHumansNow.length >= capLimit) || (roomData.status === "matched");
+
       const multiUpdates = {
-        status: "matched",
-        [`players/${currentUserUid}`]: {
-          uid: currentUserUid,
-          deviceId: deviceId,
-          name: playerName,
-          role: myRole,
-          ts: Date.now()
-        }
+        [`players/${currentUserUid}`]: myEntry
       };
       if (myRole === "p2") {
         multiUpdates.player2Uid = currentUserUid;
@@ -5402,24 +5593,65 @@
           uid: hostPlayerUid,
           name: hostPlayerName,
           role: "p1",
+          isAI: false,
           ts: Date.now()
         };
       }
+      if (shouldStartImmediately) {
+        const built = GameWiseMasterAI.buildHybridRoster(allHumansNow, capLimit);
+        multiUpdates.roster = built.roster;
+        multiUpdates.humanCount = built.humanCount;
+        multiUpdates.aiCount = built.aiCount;
+        multiUpdates.status = "matched";
+      }
+
       await update(ref(db, `game_rooms/${roomId}`), multiUpdates).catch(async () => {
-        await set(myRoomPlayerRef, {
-          uid: currentUserUid,
-          name: playerName,
-          role: myRole,
-          ts: Date.now()
-        }).catch(() => {});
+        await set(myRoomPlayerRef, myEntry).catch(() => {});
       });
       onDisconnect(myRoomPlayerRef).remove().catch(() => {});
 
-      enterGameRoom(roomId, hostPlayerUid, hostPlayerName, false);
+      if (shouldStartImmediately) {
+        const latestSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+        await launchMatchedRoomWithRoster(roomId, (latestSnap && latestSnap.exists()) ? latestSnap.val() : roomData);
+        return true;
+      }
+
+      // For 3P/4P rooms still waiting for more real players (e.g., 2/4 or 3/4), show live lobby until full or Host fills with Master AI
+      document.getElementById("matchmakingOverlay").classList.remove("hidden");
+      document.getElementById("arenaContainer").classList.add("hidden");
+      document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")}`;
+      document.getElementById("waitCountdownText").innerText = `Waiting for players (${allHumansNow.length}/${capLimit}) — Master AI will auto-fill open seats...`;
+      const startBtn = document.getElementById("waitStartWithAiBtn");
+      if (startBtn) startBtn.classList.add("hidden");
+      renderLobbyWaitingRoster(allHumansNow, capLimit);
+
+      if (activeLobbyPlayersWatchRef) off(activeLobbyPlayersWatchRef);
+      activeLobbyPlayersWatchRef = ref(db, `game_rooms/${roomId}/players`);
+      onValue(activeLobbyPlayersWatchRef, (pSnap) => {
+        const list = [];
+        if (pSnap && pSnap.exists()) {
+          pSnap.forEach(c => {
+            const v = c.val();
+            if (v && v.uid && !v.isAI) list.push(v);
+          });
+        }
+        renderLobbyWaitingRoster(list, capLimit);
+        document.getElementById("waitCountdownText").innerText = `Joined! ${list.length}/${capLimit} Real Players ready — Starting soon...`;
+      });
+
+      const roomStatusRef = ref(db, `game_rooms/${roomId}/status`);
+      activeRoomWatchRef = roomStatusRef;
+      onValue(roomStatusRef, async (sSnap) => {
+        if (sSnap.val() === "matched") {
+          if (startBtn) startBtn.classList.remove("hidden");
+          const fullSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+          await launchMatchedRoomWithRoster(roomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : roomData);
+        }
+      });
       return true;
     }
 
-    window.playWithSmartBotNow = function() {
+    window.playWithSmartBotNow = async function() {
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       if (activeLobbyWaitRef) {
@@ -5434,15 +5666,64 @@
         off(activeRoomWatchRef);
         activeRoomWatchRef = null;
       }
+      if (activeLobbyPlayersWatchRef) {
+        off(activeLobbyPlayersWatchRef);
+        activeLobbyPlayersWatchRef = null;
+      }
+
+      const capLimit = getGameCapacity(activeGameObj);
+      // Check if 2 or 3 real players ALREADY joined this 3P/4P room -> Hybrid Match (2R+2AI or 3R+1AI)!
+      if (currentRoomId && !isBotMatch && myRole === "p1" && capLimit > 2) {
+        const pSnap = await get(ref(db, `game_rooms/${currentRoomId}/players`)).catch(() => null);
+        const realList = [];
+        if (pSnap && pSnap.exists()) {
+          pSnap.forEach(c => {
+            const v = c.val();
+            if (v && v.uid && !v.isAI) realList.push(v);
+          });
+        }
+        if (realList.length >= 2) {
+          const hybrid = GameWiseMasterAI.buildHybridRoster(realList, capLimit);
+          const aiPlayerEntries = {};
+          hybrid.roster.filter(r => r.isAI).forEach(aiSeat => {
+            aiPlayerEntries[`players/${aiSeat.uid}`] = {
+              uid: aiSeat.uid,
+              deviceId: "",
+              name: aiSeat.name,
+              role: aiSeat.slot,
+              isAI: true,
+              personaId: aiSeat.personaId,
+              ts: Date.now()
+            };
+          });
+          await update(ref(db, `game_rooms/${currentRoomId}`), {
+            ...aiPlayerEntries,
+            roster: hybrid.roster,
+            humanCount: hybrid.humanCount,
+            aiCount: hybrid.aiCount,
+            status: "matched"
+          }).catch(() => {});
+          const fullSnap = await get(ref(db, `game_rooms/${currentRoomId}`)).catch(() => null);
+          await launchMatchedRoomWithRoster(currentRoomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : { roster: hybrid.roster });
+          showToast(`🤖 Hybrid Match Started: ${hybrid.humanCount} Real + ${hybrid.aiCount} Master AI!`);
+          return;
+        }
+      }
+
+      // Otherwise 1 Real Player + (capLimit - 1) AI Bots (e.g. 1 Real + 3 AI for 4P games, or 1 Real + 1 AI for 2P)
       if (currentRoomId && !isBotMatch) {
         const abandonedRoomId = currentRoomId;
         update(ref(db, `game_rooms/${abandonedRoomId}`), { status: "closed" }).catch(() => {});
         remove(ref(db, `game_rooms/${abandonedRoomId}/players/${currentUserUid}`)).catch(() => {});
       }
       const selectedAiAgent = GameWiseMasterAI.selectAgentForGame(activeGameObj);
-      const botName = selectedAiAgent.name;
+      const soloHybrid = GameWiseMasterAI.buildHybridRoster(
+        [{ uid: currentUserUid || deviceId, deviceId, name: playerName, role: "p1", isAI: false }],
+        capLimit
+      );
+      const botSummaryName = capLimit > 2 ? `1 Real + ${soloHybrid.aiCount} AI` : selectedAiAgent.name;
       const privateBotRoomId = "BOT_" + Math.random().toString(36).slice(2, 10);
-      enterGameRoom(privateBotRoomId, selectedAiAgent.id, botName, true);
+      enterGameRoom(privateBotRoomId, selectedAiAgent.id, botSummaryName, true);
       const cf = document.getElementById("customPlayFrame");
       const sendBotCtx = () => {
         if (cf && cf.contentWindow) {
@@ -5953,6 +6234,9 @@
         activeShardRef = null;
       }
       if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
+      if (activeLobbyPlayersWatchRef) { off(activeLobbyPlayersWatchRef); activeLobbyPlayersWatchRef = null; }
+      const waitBtn = document.getElementById("waitStartWithAiBtn");
+      if (waitBtn) waitBtn.classList.remove("hidden");
       if (activeRoomResultRef) { off(activeRoomResultRef); activeRoomResultRef = null; }
       if (activeRoomPlayersRef) { off(activeRoomPlayersRef); activeRoomPlayersRef = null; }
       if (currentRoomRef) { off(currentRoomRef); currentRoomRef = null; }
@@ -6069,6 +6353,7 @@
               <span id="arenaTurnFlowPill" class="${isTurnBased ? '' : 'hidden '}text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
               <span id="customOppScoreWrap" class="text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
+            <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} grid-cols-2 sm:grid-cols-4 gap-1.5 no-select shrink-0"></div>
             <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black overflow-hidden gpu-layer">
               <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block bg-black gpu-layer"></iframe>
               <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
@@ -6082,6 +6367,17 @@
           </div>
         `;
         const f = document.getElementById("customPlayFrame");
+        function renderArenaRosterPills(activeSlotName = "p1", scoresObj = {}) {
+          const bar = document.getElementById("arenaMultiRosterBar");
+          if (!bar || !GameWiseMasterAI.activeRoster || GameWiseMasterAI.activeRoster.length <= 2) return;
+          bar.innerHTML = GameWiseMasterAI.activeRoster.map(seat => {
+            const isActive = seat.slot === activeSlotName;
+            const sc = Number(scoresObj[`${seat.slot}Score`]) || 0;
+            const badge = seat.isAI ? "🤖" : (seat.slot === myRole ? "⭐" : "👤");
+            return `<div class="px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center justify-between gap-1 transition ${isActive ? 'bg-indigo-600/30 border-sky-400 text-white shadow-sm' : 'bg-slate-900/80 border-slate-800 text-slate-300'}"><span class="truncate">${badge} ${escapeHTML(seat.name)}</span><span class="text-sky-300 font-extrabold shrink-0">${sc}</span></div>`;
+          }).join("");
+        }
+        renderArenaRosterPills("p1", {});
         requestAnimationFrame(applyArenaOrientationLayout);
         if (game.url) {
           f.src = game.url;
@@ -6167,23 +6463,18 @@
               if (isBotMatch || !currentGameStateRef || !currentRoomId) return;
               if (currentSyncedTurnRole !== myRole || currentSyncedTurnSeq !== expectedSeq) return;
 
-              const roomSnap = await get(ref(db, `game_rooms/${currentRoomId}/players`)).catch(() => null);
-              const activePlayers = [];
-              if (roomSnap && roomSnap.exists()) {
-                roomSnap.forEach(c => {
-                  const v = c.val();
-                  if (v && v.uid) activePlayers.push(v);
-                });
-              }
-              activePlayers.sort((a, b) => String(a.role || "p1").localeCompare(String(b.role || "p1")));
+              const rosterList = (GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length >= 2)
+                ? GameWiseMasterAI.activeRoster
+                : [];
               const nextSeq = expectedSeq + 1;
-              if (activePlayers.length >= 2) {
-                const curIdx = Math.max(0, activePlayers.findIndex(p => p.role === myRole || p.deviceId === deviceId));
-                const nextP = activePlayers[(curIdx + 1) % activePlayers.length];
+              if (rosterList.length >= 2) {
+                const curIdx = Math.max(0, rosterList.findIndex(p => p.slot === currentSyncedTurnRole || p.role === currentSyncedTurnRole));
+                const nextP = rosterList[(curIdx + 1) % rosterList.length];
                 await update(currentGameStateRef, {
-                  turn: nextP.role || "p2",
-                  turnRole: nextP.role || "p2",
+                  turn: nextP.slot || "p2",
+                  turnRole: nextP.slot || "p2",
                   turnSeq: nextSeq,
+                  turnIsAI: Boolean(nextP.isAI),
                   turnUid: nextP.uid || "",
                   turnDeviceId: nextP.deviceId || "",
                   turnHolderName: nextP.name || opponentName,
@@ -6259,17 +6550,62 @@
                   (!st.turnDeviceId && !st.turnUid && activeSlot === myRole) ||
                   (activeSlot === myRole)
                 );
-                const holderName = isMyT ? playerName : (st.turnHolderName || opponentName);
-                applyDeviceTurnUiState(isMyT, holderName);
+                const seatInfo = GameWiseMasterAI.getRosterSlot(activeSlot);
+                const isAiSlotTurn = Boolean(st.turnIsAI || (seatInfo && seatInfo.isAI));
+                const holderName = isMyT ? playerName : ((seatInfo && seatInfo.name) || st.turnHolderName || opponentName);
+                renderArenaRosterPills(activeSlot, st);
+                if (isAiSlotTurn) {
+                  GameWiseMasterAI.updateTurnBanner("ai", holderName);
+                  const guard = document.getElementById("customRemoteTurnGuard");
+                  const guardTxt = document.getElementById("customRemoteTurnGuardText");
+                  if (guardTxt) guardTxt.innerText = `🤖 ${holderName} (Master AI) is playing...`;
+                  if (guard) guard.classList.remove("hidden");
+                } else {
+                  applyDeviceTurnUiState(isMyT, holderName);
+                }
                 if (f && f.contentWindow) {
                   f.contentWindow.postMessage({
                     gwType: "GW_TURN_CHANGE",
-                    turn: isMyT ? "player" : "opponent",
+                    turn: isAiSlotTurn ? "ai" : (isMyT ? "player" : "opponent"),
                     roleTurn: activeSlot,
+                    isAiSeat: isAiSlotTurn,
                     turnDeviceId: st.turnDeviceId || "",
                     turnHolderName: holderName,
                     _fromRemote: true
                   }, "*");
+                }
+                // In Hybrid matches (2R+2AI or 3R+1AI), Host (p1) drives each AI seat calmly and advances to next seat
+                if (isAiSlotTurn && myRole === "p1" && !window.__gwHybridAiTurnBusy) {
+                  window.__gwHybridAiTurnBusy = true;
+                  const capturedSeq = currentSyncedTurnSeq;
+                  setTimeout(() => {
+                    if (f && f.contentWindow && currentSyncedTurnSeq === capturedSeq) {
+                      f.contentWindow.postMessage({
+                        gwType: "GW_REMOTE_MOVE",
+                        payload: { type: "AI_TURN", aiName: holderName, slot: activeSlot, ts: Date.now() }
+                      }, "*");
+                    }
+                    setTimeout(async () => {
+                      window.__gwHybridAiTurnBusy = false;
+                      if (currentSyncedTurnSeq === capturedSeq && currentSyncedTurnRole === activeSlot && currentGameStateRef) {
+                        const rList = GameWiseMasterAI.activeRoster || [];
+                        if (rList.length >= 2) {
+                          const idx = Math.max(0, rList.findIndex(x => x.slot === activeSlot));
+                          const nxt = rList[(idx + 1) % rList.length];
+                          await update(currentGameStateRef, {
+                            turn: nxt.slot,
+                            turnRole: nxt.slot,
+                            turnSeq: capturedSeq + 1,
+                            turnIsAI: Boolean(nxt.isAI),
+                            turnUid: nxt.uid || "",
+                            turnDeviceId: nxt.deviceId || "",
+                            turnHolderName: nxt.name || opponentName,
+                            turnUpdatedAt: Date.now()
+                          }).catch(() => {});
+                        }
+                      }
+                    }, 1250);
+                  }, 550);
                 }
               }
               if (f && f.contentWindow) {
@@ -6647,12 +6983,12 @@
       const type = document.getElementById("devSubmitType").value;
       if (type === "code") {
         const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
-        badge.innerText = ok ? "✅ SDK v3.0 Integrated" : "⚡ Auto-SDK will inject on Upload";
+        badge.innerText = ok ? "✅ SDK v3.1 Integrated" : "⚡ Auto-SDK will inject on Upload";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       } else {
         const urlVal = document.getElementById("devGameUrl").value.trim();
         const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
-        badge.innerText = ok ? "✅ Hosted SDK v3.0 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
+        badge.innerText = ok ? "✅ Hosted SDK v3.1 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       }
     }
@@ -6731,7 +7067,7 @@
           showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
-        // Automatically integrate GameWise SDK v3.0 if developer didn't include it yet
+        // Automatically integrate GameWise SDK v3.1 if developer didn't include it yet
         if (!hasGameWiseSdkInCode(code)) {
           if (/<head[^>]*>/i.test(code)) {
             code = code.replace(/<head[^>]*>/i, function(m) { return m + "\n  " + GAMEWISE_SDK_TAG; });
