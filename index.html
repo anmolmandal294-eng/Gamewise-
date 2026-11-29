@@ -307,7 +307,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v16)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v17)</p>
         </div>
       </div>
     </div>
@@ -2049,19 +2049,56 @@
           language: currentLang
         };
       },
+      getActiveOpponentEntityInfo: function() {
+        if (isBotMatch) {
+          const botId = (this.activeAgent && this.activeAgent.hiddenBotId) || "GW-BOT-AGENT-0000";
+          return this.identifyEntity(botId);
+        }
+        const oppHiddenId = this.registerRealPlayer(currentOpponentUid || "remote_human", currentOpponentName);
+        return this.identifyEntity(oppHiddenId);
+      },
       updateTurnBanner: function(turnOwner, oppLabel) {
         const pill = document.getElementById("arenaTurnFlowPill");
+        const myScoreWrap = document.getElementById("customMyScoreWrap");
+        const oppScoreWrap = document.getElementById("customOppScoreWrap");
         if (!pill) return;
-        const cleanOwner = String(turnOwner || "player").toLowerCase();
-        if (cleanOwner === "ai" || cleanOwner === "opponent") {
-          pill.innerText = `🤖 ${oppLabel || "AI"} Turn (Step-by-Step)...`;
-          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0";
-        } else if (cleanOwner === "ended") {
+
+        const raw = String(turnOwner || "player").trim().toLowerCase();
+        const oppInfo = this.getActiveOpponentEntityInfo();
+        const isAiOpp = Boolean(isBotMatch || (oppInfo && oppInfo.isAI));
+
+        let resolved = "player";
+        if (raw === "ended" || raw === "gameover" || raw === "over") {
+          resolved = "ended";
+        } else if (raw === "ai" || raw === "bot" || raw === "cpu" || raw === "opponent" || raw === "opp" || raw === "remote") {
+          resolved = isAiOpp ? "ai" : "opponent";
+        } else if (raw === "p1" || raw === "p2") {
+          resolved = (raw === myRole) ? "player" : (isAiOpp ? "ai" : "opponent");
+        } else if (raw === "player" || raw === "self" || raw === "you" || raw === "human") {
+          resolved = "player";
+        }
+
+        if (resolved === "ended") {
           pill.innerText = "🏁 Round Complete";
-          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35 shrink-0";
+          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/45 shrink-0 transition-all duration-200";
+          if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
+          if (oppScoreWrap) oppScoreWrap.classList.remove("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
+        } else if (resolved === "ai") {
+          pill.innerText = "🔴 AI Turn";
+          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/60 shadow-sm shadow-rose-500/25 shrink-0 transition-all duration-200";
+          if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
+          if (oppScoreWrap) oppScoreWrap.classList.add("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
+        } else if (resolved === "opponent") {
+          const cleanOpp = oppLabel && oppLabel.length <= 12 ? oppLabel : "Opponent";
+          pill.innerText = `🔴 ${cleanOpp} Turn`;
+          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500/25 text-rose-300 border border-rose-500/60 shadow-sm shadow-rose-500/25 shrink-0 transition-all duration-200";
+          if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
+          if (oppScoreWrap) oppScoreWrap.classList.add("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
         } else {
           pill.innerText = "🟢 Your Turn";
-          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 shrink-0";
+          pill.className = "text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow-sm shadow-emerald-500/20 shrink-0 transition-all duration-200";
+          if (myScoreWrap) myScoreWrap.classList.add("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
+          if (oppScoreWrap) oppScoreWrap.classList.remove("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
         }
       },
       reset: function() {
@@ -2233,23 +2270,60 @@
               return String(s || "").replace(specialRe, "\\$&");
             }
 
-            function detectCurrentTurnOwner() {
-              var bodyTxt = (document.body && document.body.innerText) || "";
-              if (/game over|you won|you lost|match draw|winner:|victory!/i.test(bodyTxt)) return "ended";
+            function isOppBotHidden() {
+              if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
+              return Boolean(sdkObj.isBotMatch);
+            }
+
+            function classifyTurnText(txt) {
+              if (!txt) return null;
+              var clean = String(txt).replace(/\s+/g, " ").trim();
+              if (!clean) return null;
+              if (/\b(game\s*over|you\s*won|you\s*lost|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?)\b/i.test(clean)) return "ended";
+              var oppRole = isOppBotHidden() ? "ai" : "opponent";
               var oppName = String(sdkObj.opponentName || "").trim();
               if (oppName && oppName.length >= 2) {
-                var oppTurnRe = new RegExp(escapeRegexStr(oppName) + "(?:'s)?\\s*turn", "i");
-                if (oppTurnRe.test(bodyTxt)) return "ai";
+                var oppTurnRe = new RegExp(escapeRegexStr(oppName) + "(?:'s)?\\s*(turn|thinking|playing|move)", "i");
+                if (oppTurnRe.test(clean)) return oppRole;
               }
-              if (/opponent(?:'s)?\s*turn|gamewise\s*ai(?:'s)?\s*turn|ai(?:'s)?\s*turn|bot(?:'s)?\s*turn|player\s*2(?:'s)?\s*turn|computer(?:'s)?\s*turn/i.test(bodyTxt)) {
-                return "ai";
+              if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*2|p2|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
+                return oppRole;
+              }
+              if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*2|p2)\b/i.test(clean)) {
+                return oppRole;
+              }
+              if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*2)|(ai|bot|opponent)\s+is\s+(thinking|playing))\b/i.test(clean)) {
+                return oppRole;
               }
               var myName = String(sdkObj.playerName || "").trim();
               if (myName && myName.length >= 2) {
-                var myTurnRe = new RegExp(escapeRegexStr(myName) + "(?:'s)?\\s*turn", "i");
-                if (myTurnRe.test(bodyTxt)) return "player";
+                var myTurnRe = new RegExp(escapeRegexStr(myName) + "(?:'s)?\\s*(turn|move|playing)", "i");
+                if (myTurnRe.test(clean)) return "player";
               }
-              if (/your\s*turn|player\s*1(?:'s)?\s*turn/i.test(bodyTxt)) return "player";
+              if (/\b(your|my|you|player\s*1|p1|human)(?:'s)?\s*(turn|move)\b/i.test(clean)) return "player";
+              if (/\bturn\s*[:\-]\s*(you|your|player\s*1|p1)\b/i.test(clean)) return "player";
+              return null;
+            }
+
+            function detectCurrentTurnOwner() {
+              try {
+                // 1. Check dedicated visible turn/status elements first (most accurate & instant!)
+                var candidates = document.querySelectorAll("[id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
+                for (var i = 0; i < candidates.length; i++) {
+                  var el = candidates[i];
+                  if (!el || el.id === "__gw_err_box") continue;
+                  var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                  if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
+                  var t = (el.innerText || el.textContent || "").trim();
+                  if (!t || t.length > 75) continue;
+                  var res = classifyTurnText(t);
+                  if (res) return res;
+                }
+                // 2. Fallback to full body text
+                var bodyTxt = (document.body && document.body.innerText) || "";
+                var bodyRes = classifyTurnText(bodyTxt);
+                if (bodyRes) return bodyRes;
+              } catch (e) {}
               return sdkObj.activeTurn || "player";
             }
 
@@ -2418,18 +2492,48 @@
               }
             };
 
-            // Calm, one-by-one turn monitor (checks every 900ms, acts only on AI's turn with strict cooldown)
-            setInterval(function() {
+            function syncTurnStatusAndAct() {
               var currentOwner = detectCurrentTurnOwner();
-              if (currentOwner !== lastReportedTurn && (currentOwner === "player" || currentOwner === "ai")) {
+              if (currentOwner && currentOwner !== lastReportedTurn) {
                 lastReportedTurn = currentOwner;
                 sdkObj.activeTurn = currentOwner;
-                window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: currentOwner, ts: Date.now() }, "*");
+                var activeEntId = null;
+                if (sdkObj._aiRegistry) {
+                  activeEntId = (currentOwner === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
+                }
+                window.parent.postMessage({
+                  gwType: "GW_TURN_CHANGE",
+                  turn: currentOwner,
+                  activeEntityId: activeEntId,
+                  ts: Date.now()
+                }, "*");
               }
               if (sdkObj.isBotMatch && currentOwner === "ai") {
                 performSingleCalmAiStep();
               }
-            }, 900);
+            }
+
+            // Instant DOM MutationObserver + 350ms heartbeat so Turn Banner flips Red/Green immediately!
+            var moTimer = null;
+            function attachTurnObserver() {
+              if (!document.body || typeof MutationObserver === "undefined") return;
+              try {
+                var obs = new MutationObserver(function() {
+                  if (moTimer) return;
+                  moTimer = setTimeout(function() {
+                    moTimer = null;
+                    syncTurnStatusAndAct();
+                  }, 70);
+                });
+                obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
+              } catch (e) {}
+            }
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", attachTurnObserver);
+            } else {
+              attachTurnObserver();
+            }
+            setInterval(syncTurnStatusAndAct, 350);
 
             window.addEventListener("message", function(ev) {
               if (!ev.data || !ev.data.gwType) return;
@@ -2472,7 +2576,7 @@
           });
         ${"<"}/script>
       `;
-      var safeHtml = String(rawHtml || "").replace(/${"<"}/script>/gi, "${"<"}/script>");
+      var safeHtml = String(rawHtml || "");
       if (/<head[^>]*>/i.test(safeHtml)) {
         return safeHtml.replace(/<head[^>]*>/i, function(m) { return m + optimizerHeader; })
           .replace(/<\/body>/i, errorCatcher + "</body>");
@@ -2629,7 +2733,14 @@
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
       if (event.data.gwType === "GW_TURN_CHANGE") {
-        GameWiseMasterAI.updateTurnBanner(event.data.turn, currentOpponentName);
+        const rawT = String(event.data.turn || "player").toLowerCase();
+        GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
+        if (!isBotMatch && currentGameStateRef && (rawT === "player" || rawT === "opponent" || rawT === "p1" || rawT === "p2")) {
+          let mappedRole = myRole;
+          if (rawT === "p1" || rawT === "p2") mappedRole = rawT;
+          else if (rawT === "opponent") mappedRole = (myRole === "p1" ? "p2" : "p1");
+          update(currentGameStateRef, { turn: mappedRole }).catch(() => {});
+        }
         return;
       }
       if (event.data.gwType === "GW_REQUEST_AI_MOVE") {
@@ -2819,10 +2930,6 @@
         const statusEl = document.getElementById("dbConnectionStatus");
         statusEl.innerText = "● Live Synced";
         attachPendingGamesListener();
-    if (!listenersInitialized) {
-      listenersInitialized = true;
-      initRealtimeListeners();
-    }
         bindUserFriendListeners(user.uid);
         statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
@@ -4614,9 +4721,9 @@
         stage.innerHTML = `
           <div class="w-full h-full flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold no-select">
-              <span class="text-emerald-400 truncate">${escapeHTML(playerName)}: <b id="customMyScore">0</b></span>
-              <span id="arenaTurnFlowPill" class="text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 shrink-0">🟢 Your Turn</span>
-              <span class="text-pink-400 truncate">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
+              <span id="customMyScoreWrap" class="text-emerald-400 truncate transition-all duration-200">${escapeHTML(playerName)}: <b id="customMyScore">0</b></span>
+              <span id="arenaTurnFlowPill" class="text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
+              <span id="customOppScoreWrap" class="text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
             <iframe id="customPlayFrame" sandbox="allow-scripts allow-pointer-lock" class="flex-1 w-full min-h-[340px] rounded-xl border border-slate-800 bg-black gpu-layer"></iframe>
           </div>
@@ -4629,6 +4736,7 @@
         }
 
         if (botFlag) {
+          GameWiseMasterAI.updateTurnBanner("player", opponentName);
           const pushMasterCtx = () => {
             try {
               if (f && f.contentWindow) {
@@ -4676,6 +4784,7 @@
           if (f) {
             f.addEventListener("load", pushHumanCtx, { once: true });
           }
+          GameWiseMasterAI.updateTurnBanner(myRole === "p1" ? "player" : "opponent", opponentName);
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
@@ -4683,6 +4792,13 @@
               const oppSc = myRole === "p1" ? (st.p2Score || 0) : (st.p1Score || 0);
               const oppEl = document.getElementById("customOppScore");
               if (oppEl) oppEl.innerText = oppSc;
+              if (st.turn === "p1" || st.turn === "p2") {
+                const isMyT = (st.turn === myRole);
+                GameWiseMasterAI.updateTurnBanner(isMyT ? "player" : "opponent", opponentName);
+                if (f && f.contentWindow) {
+                  f.contentWindow.postMessage({ gwType: "GW_TURN_CHANGE", turn: isMyT ? "player" : "opponent" }, "*");
+                }
+              }
               if (f && f.contentWindow) {
                 f.contentWindow.postMessage({ gwType: "GW_REMOTE_SCORE", score: oppSc }, "*");
               }
@@ -4744,8 +4860,8 @@
             statusEl.innerText = `${t("yourTurn")} (${mySymbol})`;
             statusEl.className = "text-sm font-extrabold text-emerald-400";
           } else {
-            statusEl.innerText = `⏳ ${escapeHTML(opponentName)} ${t("oppTurn")} (${oppSymbol})`;
-            statusEl.className = "text-sm font-extrabold text-sky-400";
+            statusEl.innerText = botFlag ? `🔴 AI Turn (${oppSymbol})` : `🔴 ${escapeHTML(opponentName)} Turn (${oppSymbol})`;
+            statusEl.className = "text-sm font-extrabold text-rose-400";
           }
         }
 
