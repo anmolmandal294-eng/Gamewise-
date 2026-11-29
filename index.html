@@ -2229,7 +2229,8 @@
             }
 
             function escapeRegexStr(s) {
-              return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              var specialRe = new RegExp("[.*+?^$" + "{}" + "()|[\\]\\\\]", "g");
+              return String(s || "").replace(specialRe, "\\$&");
             }
 
             function detectCurrentTurnOwner() {
