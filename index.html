@@ -307,7 +307,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v17)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v18)</p>
         </div>
       </div>
     </div>
@@ -640,7 +640,7 @@
                 </button>
               </div>
             </div>
-            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"><\/script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
+            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"></script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
               <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
@@ -1124,6 +1124,9 @@
         el.classList.add("hidden");
       }, 3400);
     }
+    window.addEventListener("error", (ev) => {
+      if (ev && ev.message) console.error("GameWise Runtime Error:", ev.message);
+    });
 
     const tabSessionId = "tab_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
     let deviceId = safeGetStorage("gw_device_id");
@@ -2108,475 +2111,470 @@
     window.GameWiseMasterAI = GameWiseMasterAI;
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
-    function buildOptimizedGameSrcdoc(rawHtml) {
-      const optimizerHeader = `
-        <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-        <style>
-          * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-          html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow-x: hidden;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
-            transform: translateZ(0);
-            -webkit-transform: translateZ(0);
+    function __gwIframeBootstrap(initCfg) {
+      var moveListeners = [];
+      var scoreListeners = [];
+      var turnListeners = [];
+      var aiMemoryByIndex = {};
+      var lastPickedIndex = -1;
+      var aiStepBusy = false;
+      var lastAiMoveAt = 0;
+      var gameBootTime = Date.now();
+      var lastReportedTurn = "";
+
+      var sdkObj = {
+        version: "2.2.0",
+        isIntegrated: true,
+        role: initCfg.role || "p1",
+        playerName: initCfg.playerName || "Player",
+        opponentName: initCfg.opponentName || "Opponent",
+        isBotMatch: Boolean(initCfg.isBotMatch),
+        activeTurn: initCfg.activeTurn || "player",
+        turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1150,
+        language: initCfg.language || "en",
+        _aiRegistry: initCfg._aiRegistry || null,
+        init: function(cb) {
+          if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() }, "*");
+          return sdkObj.getContext();
+        },
+        getContext: function() {
+          var safeCopy = Object.assign({}, sdkObj);
+          delete safeCopy._aiRegistry;
+          return safeCopy;
+        },
+        _getManagerEntityRegistry: function() {
+          return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
+        },
+        setTurn: function(who) {
+          sdkObj.activeTurn = String(who || "player").toLowerCase();
+          lastReportedTurn = sdkObj.activeTurn;
+          var activeEntId = null;
+          if (sdkObj._aiRegistry) {
+            activeEntId = (sdkObj.activeTurn === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
           }
-          canvas {
-            display: block;
-            max-width: 100%;
-            touch-action: none;
-            will-change: transform;
+          window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: sdkObj.activeTurn, activeEntityId: activeEntId, ts: Date.now() }, "*");
+          turnListeners.forEach(function(fn) { try { fn(sdkObj.activeTurn, sdkObj.getContext()); } catch(e){} });
+        },
+        onTurn: function(cb) {
+          if (typeof cb === "function") {
+            turnListeners.push(cb);
+            try { cb(sdkObj.activeTurn, sdkObj.getContext()); } catch(e){}
           }
-          button, a, input, select { touch-action: manipulation; }
-        </style>
-        ${"<"}script>
-          (function() {
-            const moveListeners = [];
-            const scoreListeners = [];
-            const turnListeners = [];
-            var aiMemoryByIndex = {};
-            var lastPickedIndex = -1;
-            var aiStepBusy = false;
-            var lastAiMoveAt = 0;
-            var gameBootTime = Date.now();
-            var lastReportedTurn = "";
+        },
+        requestAIMove: function(boardState) {
+          window.parent.postMessage({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() }, "*");
+        },
+        setScore: function(val) {
+          window.parent.postMessage({ gwType: "GW_SCORE", score: Number(val) || 0 }, "*");
+        },
+        sendMove: function(payload) {
+          window.parent.postMessage({ gwType: "GW_MOVE", payload: payload, ts: Date.now() }, "*");
+        },
+        onMove: function(cb) {
+          if (typeof cb === "function") moveListeners.push(cb);
+        },
+        onOpponentScore: function(cb) {
+          if (typeof cb === "function") scoreListeners.push(cb);
+        },
+        reportWin: function() {
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*");
+        },
+        reportLose: function() {
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*");
+        },
+        reportDraw: function() {
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*");
+        },
+        reportResult: function(outcome) {
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
+        },
+        matchOver: function(outcome) {
+          window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
+        }
+      };
 
-            var sdkObj = {
-              version: "2.1.0",
-              isIntegrated: true,
-              role: "${myRole}",
-              playerName: ${JSON.stringify(playerName)},
-              opponentName: ${JSON.stringify(currentOpponentName || "Opponent")},
-              isBotMatch: ${Boolean(isBotMatch)},
-              activeTurn: "player",
-              turnStepDelayMs: 1250,
-              language: "${currentLang}",
-              init: function(cb) {
-                if (typeof cb === "function") { try { cb(sdkObj); } catch(e){} }
-                window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() }, "*");
-                return sdkObj;
-              },
-              getContext: function() { return sdkObj; },
-              setTurn: function(who) {
-                sdkObj.activeTurn = String(who || "player").toLowerCase();
-                window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: sdkObj.activeTurn, ts: Date.now() }, "*");
-                turnListeners.forEach(function(fn) { try { fn(sdkObj.activeTurn, sdkObj); } catch(e){} });
-              },
-              onTurn: function(cb) {
-                if (typeof cb === "function") {
-                  turnListeners.push(cb);
-                  try { cb(sdkObj.activeTurn, sdkObj); } catch(e){}
-                }
-              },
-              setScore: function(val) {
-                window.parent.postMessage({ gwType: "GW_SCORE", score: Number(val) || 0 }, "*");
-              },
-              sendMove: function(payload) {
-                window.parent.postMessage({ gwType: "GW_MOVE", payload: payload, ts: Date.now() }, "*");
-              },
-              onMove: function(cb) {
-                if (typeof cb === "function") moveListeners.push(cb);
-              },
-              onOpponentScore: function(cb) {
-                if (typeof cb === "function") scoreListeners.push(cb);
-              },
-              reportWin: function() {
-                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*");
-              },
-              reportLose: function() {
-                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*");
-              },
-              reportDraw: function() {
-                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*");
-              },
-              reportResult: function(outcome) {
-                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
-              },
-              matchOver: function(outcome) {
-                window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: String(outcome || "win") }, "*");
-              }
-            };
-            window.GameWiseSDK = sdkObj;
-            window.GameWiseSync = sdkObj;
-            window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.1.0", ts: Date.now() }, "*");
+      window.GameWiseSDK = sdkObj;
+      window.GameWiseSync = sdkObj;
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() }, "*");
 
-            function isUtilityOrHudElement(el, txt) {
-              var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
-              return /new round|play again|rematch|sound|mute|audio|restart|reset|exit|back|menu|home|pause|settings|opponent|your turn|turns:|score|player|header|hud|navbar|chat|waiting/i.test(combined);
-            }
+      function isUtilityOrHudElement(el, txt) {
+        var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
+        return /new round|play again|rematch|sound|mute|audio|restart|reset|exit|back|menu|home|pause|settings|opponent|your turn|turns:|score|player|header|hud|navbar|chat|waiting/i.test(combined);
+      }
 
-            function triggerRealElementTap(el) {
-              if (!el) return;
-              try {
-                var r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 10, top: 10, width: 40, height: 40 };
-                var cx = r.left + r.width / 2;
-                var cy = r.top + r.height / 2;
-                ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
-                  var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
-                  el.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
-                });
-                if (typeof el.click === "function") el.click();
-              } catch (e) {}
-            }
+      function triggerRealElementTap(el) {
+        if (!el) return;
+        try {
+          var r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 10, top: 10, width: 40, height: 40 };
+          var cx = r.left + r.width / 2;
+          var cy = r.top + r.height / 2;
+          ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
+            var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
+            el.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+          });
+          if (typeof el.click === "function") el.click();
+        } catch (e) {}
+      }
 
-            function getAllBoardElements() {
-              var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td, canvas"));
-              return allEls.filter(function(el) {
-                if (!el || el.disabled || el.id === "__gw_err_box") return false;
-                var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-                if (!rect || rect.width < 22 || rect.height < 22) return false;
-                if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
-                if (rect.width > 240 || rect.height > 280) return false;
-                var txt = (el.innerText || "").trim();
-                if (isUtilityOrHudElement(el, txt)) return false;
-                var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
-                var hasPointer = style && style.cursor === "pointer";
-                var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece/i.test(String(el.className || ""));
-                return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && txt.length <= 3;
-              });
-            }
+      function getAllBoardElements() {
+        var allEls = Array.from(document.querySelectorAll("button, [role='button'], div, span, td, canvas"));
+        return allEls.filter(function(el) {
+          if (!el || el.disabled || el.id === "__gw_err_box") return false;
+          var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          if (!rect || rect.width < 22 || rect.height < 22) return false;
+          if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
+          if (rect.width > 240 || rect.height > 280) return false;
+          var txt = (el.innerText || "").trim();
+          if (isUtilityOrHudElement(el, txt)) return false;
+          var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          var hasPointer = style && style.cursor === "pointer";
+          var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece/i.test(String(el.className || ""));
+          return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && txt.length <= 3;
+        });
+      }
 
-            // Record revealed symbols so the AI remembers card positions intelligently
-            function observeBoardMemory(boardEls) {
-              boardEls.forEach(function(el, idx) {
-                if (!el || el.tagName === "CANVAS") return;
-                var tx = (el.innerText || "").trim();
-                if (tx && tx !== "✦" && tx !== "?") {
-                  aiMemoryByIndex[idx] = tx;
-                }
-              });
-            }
+      function observeBoardMemory(boardEls) {
+        boardEls.forEach(function(el, idx) {
+          if (!el || el.tagName === "CANVAS") return;
+          var tx = (el.innerText || "").trim();
+          if (tx && tx !== "✦" && tx !== "?") {
+            aiMemoryByIndex[idx] = tx;
+          }
+        });
+      }
 
-            function tapCanvasPlayfield(canvasEl) {
-              if (!canvasEl) return;
-              try {
-                var r = canvasEl.getBoundingClientRect();
-                if (!r || r.width < 40 || r.height < 40) return;
-                var tx = r.left + r.width * (0.2 + Math.random() * 0.6);
-                var ty = r.top + r.height * (0.2 + Math.random() * 0.6);
-                ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
-                  var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
-                  canvasEl.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: tx, clientY: ty }));
-                });
-              } catch (e) {}
-            }
+      function tapCanvasPlayfield(canvasEl) {
+        if (!canvasEl) return;
+        try {
+          var r = canvasEl.getBoundingClientRect();
+          if (!r || r.width < 40 || r.height < 40) return;
+          var tx = r.left + r.width * (0.2 + Math.random() * 0.6);
+          var ty = r.top + r.height * (0.2 + Math.random() * 0.6);
+          ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function(evtName) {
+            var EvCtor = evtName.indexOf("pointer") === 0 && window.PointerEvent ? window.PointerEvent : MouseEvent;
+            canvasEl.dispatchEvent(new EvCtor(evtName, { bubbles: true, cancelable: true, clientX: tx, clientY: ty }));
+          });
+        } catch (e) {}
+      }
 
-            function escapeRegexStr(s) {
-              var specialRe = new RegExp("[.*+?^$" + "{}" + "()|[\\]\\\\]", "g");
-              return String(s || "").replace(specialRe, "\\$&");
-            }
+      function escapeRegexStr(s) {
+        return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
 
-            function isOppBotHidden() {
-              if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
-              return Boolean(sdkObj.isBotMatch);
-            }
+      function isOppBotHidden() {
+        if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
+        return Boolean(sdkObj.isBotMatch);
+      }
 
-            function classifyTurnText(txt) {
-              if (!txt) return null;
-              var clean = String(txt).replace(/\s+/g, " ").trim();
-              if (!clean) return null;
-              if (/\b(game\s*over|you\s*won|you\s*lost|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?)\b/i.test(clean)) return "ended";
-              var oppRole = isOppBotHidden() ? "ai" : "opponent";
-              var oppName = String(sdkObj.opponentName || "").trim();
-              if (oppName && oppName.length >= 2) {
-                var oppTurnRe = new RegExp(escapeRegexStr(oppName) + "(?:'s)?\\s*(turn|thinking|playing|move)", "i");
-                if (oppTurnRe.test(clean)) return oppRole;
-              }
-              if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*2|p2|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
-                return oppRole;
-              }
-              if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*2|p2)\b/i.test(clean)) {
-                return oppRole;
-              }
-              if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*2)|(ai|bot|opponent)\s+is\s+(thinking|playing))\b/i.test(clean)) {
-                return oppRole;
-              }
-              var myName = String(sdkObj.playerName || "").trim();
-              if (myName && myName.length >= 2) {
-                var myTurnRe = new RegExp(escapeRegexStr(myName) + "(?:'s)?\\s*(turn|move|playing)", "i");
-                if (myTurnRe.test(clean)) return "player";
-              }
-              if (/\b(your|my|you|player\s*1|p1|human)(?:'s)?\s*(turn|move)\b/i.test(clean)) return "player";
-              if (/\bturn\s*[:\-]\s*(you|your|player\s*1|p1)\b/i.test(clean)) return "player";
-              return null;
-            }
+      function classifyTurnText(txt) {
+        if (!txt) return null;
+        var clean = String(txt).replace(/\s+/g, " ").trim();
+        if (!clean) return null;
+        if (/\b(game\s*over|you\s*won|you\s*lost|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?)\b/i.test(clean)) return "ended";
+        var oppRole = isOppBotHidden() ? "ai" : "opponent";
+        var oppName = String(sdkObj.opponentName || "").trim();
+        if (oppName && oppName.length >= 2) {
+          var oppTurnRe = new RegExp(escapeRegexStr(oppName) + "(?:'s)?\\s*(turn|thinking|playing|move)", "i");
+          if (oppTurnRe.test(clean)) return oppRole;
+        }
+        if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*2|p2|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
+          return oppRole;
+        }
+        if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*2|p2)\b/i.test(clean)) {
+          return oppRole;
+        }
+        if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*2)|(ai|bot|opponent)\s+is\s+(thinking|playing))\b/i.test(clean)) {
+          return oppRole;
+        }
+        var myName = String(sdkObj.playerName || "").trim();
+        if (myName && myName.length >= 2) {
+          var myTurnRe = new RegExp(escapeRegexStr(myName) + "(?:'s)?\\s*(turn|move|playing)", "i");
+          if (myTurnRe.test(clean)) return "player";
+        }
+        if (/\b(your|my|you|player\s*1|p1|human)(?:'s)?\s*(turn|move)\b/i.test(clean)) return "player";
+        if (/\bturn\s*[:\-]\s*(you|your|player\s*1|p1)\b/i.test(clean)) return "player";
+        return null;
+      }
 
-            function detectCurrentTurnOwner() {
-              try {
-                // 1. Check dedicated visible turn/status elements first (most accurate & instant!)
-                var candidates = document.querySelectorAll("[id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
-                for (var i = 0; i < candidates.length; i++) {
-                  var el = candidates[i];
-                  if (!el || el.id === "__gw_err_box") continue;
-                  var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
-                  if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
-                  var t = (el.innerText || el.textContent || "").trim();
-                  if (!t || t.length > 75) continue;
-                  var res = classifyTurnText(t);
-                  if (res) return res;
-                }
-                // 2. Fallback to full body text
-                var bodyTxt = (document.body && document.body.innerText) || "";
-                var bodyRes = classifyTurnText(bodyTxt);
-                if (bodyRes) return bodyRes;
-              } catch (e) {}
-              return sdkObj.activeTurn || "player";
-            }
+      function detectCurrentTurnOwner() {
+        try {
+          var candidates = document.querySelectorAll("[id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
+          for (var i = 0; i < candidates.length; i++) {
+            var el = candidates[i];
+            if (!el || el.id === "__gw_err_box") continue;
+            var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
+            var t = (el.innerText || el.textContent || "").trim();
+            if (!t || t.length > 75) continue;
+            var res = classifyTurnText(t);
+            if (res) return res;
+          }
+          var bodyTxt = (document.body && document.body.innerText) || "";
+          var bodyRes = classifyTurnText(bodyTxt);
+          if (bodyRes) return bodyRes;
+        } catch (e) {}
+        return sdkObj.activeTurn || "player";
+      }
 
-            function findActionOrDiceButton() {
-              var btns = Array.from(document.querySelectorAll("button, [role='button']"));
-              return btns.find(function(b) {
-                if (!b || b.disabled) return false;
-                var tx = (b.innerText || "").trim();
-                return /^(roll|roll dice|spin|draw|pass|deal|hit|play|start|start game|begin|next)$/i.test(tx);
-              }) || null;
-            }
+      function findActionOrDiceButton() {
+        var btns = Array.from(document.querySelectorAll("button, [role='button']"));
+        return btns.find(function(b) {
+          if (!b || b.disabled) return false;
+          var tx = (b.innerText || "").trim();
+          return /^(roll|roll dice|spin|draw|pass|deal|hit|play|start|start game|begin|next)$/i.test(tx);
+        }) || null;
+      }
 
-            function chooseStrategicGridCell(boardEls) {
-              if (boardEls.length !== 9) return null;
-              var vals = boardEls.map(function(el) { return (el.innerText || "").trim(); });
-              var emptyIdx = [];
-              for (var i = 0; i < 9; i++) {
-                if (vals[i] === "" || vals[i] === "✦" || vals[i] === "?") emptyIdx.push(i);
-              }
-              if (!emptyIdx.length) return null;
-              var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-              var syms = ["⭕", "O", "o", "❌", "X", "x"];
-              // Check win or block on 3x3 board
-              for (var s = 0; s < syms.length; s++) {
-                var sym = syms[s];
-                for (var e = 0; e < emptyIdx.length; e++) {
-                  var cand = emptyIdx[e];
-                  var copy = vals.slice();
-                  copy[cand] = sym;
-                  for (var l = 0; l < lines.length; l++) {
-                    var w = lines[l];
-                    if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) {
-                      return { el: boardEls[cand], idx: cand };
-                    }
-                  }
-                }
-              }
-              if (emptyIdx.indexOf(4) !== -1) return { el: boardEls[4], idx: 4 };
-              var corners = [0, 2, 6, 8].filter(function(c) { return emptyIdx.indexOf(c) !== -1; });
-              if (corners.length) {
-                var cPick = corners[Math.floor(Math.random() * corners.length)];
-                return { el: boardEls[cPick], idx: cPick };
-              }
-              var rPick = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
-              return { el: boardEls[rPick], idx: rPick };
-            }
-
-            function performSingleCalmAiStep() {
-              try {
-                if (!sdkObj.isBotMatch || aiStepBusy) return;
-                var nowT = Date.now();
-                // Calm 1.2s grace period at game launch so Player always gets a clean start
-                if (nowT - gameBootTime < 1200) return;
-                var minGap = Number(sdkObj.turnStepDelayMs) || 1150;
-                if (nowT - lastAiMoveAt < minGap) return;
-
-                var boardEls = getAllBoardElements();
-                observeBoardMemory(boardEls);
-
-                var chosenEntry = null;
-                var actionBtn = findActionOrDiceButton();
-
-                if (boardEls.length === 9) {
-                  chosenEntry = chooseStrategicGridCell(boardEls);
-                }
-
-                if (!chosenEntry && boardEls.length > 0) {
-                  var canvases = boardEls.filter(function(el) { return el.tagName === "CANVAS"; });
-                  var hiddenEntries = [];
-                  var openUnmatchedEntries = [];
-
-                  boardEls.forEach(function(el, idx) {
-                    if (el.tagName === "CANVAS") return;
-                    var tx = (el.innerText || "").trim();
-                    var cls = String(el.className || "").toLowerCase();
-                    if (tx === "" || tx === "✦" || tx === "?") {
-                      hiddenEntries.push({ el: el, idx: idx });
-                    } else if (!/matched|solved|done|disabled/.test(cls)) {
-                      openUnmatchedEntries.push({ el: el, idx: idx, sym: tx });
-                    }
-                  });
-
-                  if (hiddenEntries.length > 0) {
-                    // Case A: 1 card is currently flipped open by AI -> look up its exact matching twin in memory!
-                    if (openUnmatchedEntries.length === 1) {
-                      var targetSym = openUnmatchedEntries[0].sym;
-                      var twinMatch = hiddenEntries.find(function(h) {
-                        return aiMemoryByIndex[h.idx] === targetSym && h.idx !== openUnmatchedEntries[0].idx;
-                      });
-                      if (twinMatch) chosenEntry = twinMatch;
-                    }
-
-                    // Case B: 0 cards open -> check if memory already knows any complete matching pair!
-                    if (!chosenEntry && openUnmatchedEntries.length === 0) {
-                      var seenSymMap = {};
-                      for (var i = 0; i < hiddenEntries.length; i++) {
-                        var h = hiddenEntries[i];
-                        var memSym = aiMemoryByIndex[h.idx];
-                        if (memSym) {
-                          if (seenSymMap[memSym] !== undefined && seenSymMap[memSym] !== h.idx) {
-                            chosenEntry = h.idx !== lastPickedIndex ? h : hiddenEntries.find(function(x) { return x.idx === seenSymMap[memSym]; });
-                            break;
-                          }
-                          seenSymMap[memSym] = h.idx;
-                        }
-                      }
-                    }
-
-                    // Case C: Explore an unknown hidden card first to expand memory
-                    if (!chosenEntry) {
-                      var unseenFirst = hiddenEntries.filter(function(h) { return !aiMemoryByIndex[h.idx] && h.idx !== lastPickedIndex; });
-                      var fallbackPool = hiddenEntries.filter(function(h) { return h.idx !== lastPickedIndex; });
-                      var pool = unseenFirst.length ? unseenFirst : (fallbackPool.length ? fallbackPool : hiddenEntries);
-                      chosenEntry = pool[Math.floor(Math.random() * pool.length)];
-                    }
-                  } else if (canvases.length > 0) {
-                    chosenEntry = { el: canvases[0], idx: 0 };
-                  }
-                }
-
-                if (!chosenEntry && actionBtn) {
-                  chosenEntry = { el: actionBtn, idx: -2 };
-                }
-
-                if (!chosenEntry) return;
-                aiStepBusy = true;
-                lastAiMoveAt = nowT;
-                lastPickedIndex = chosenEntry.idx;
-
-                setTimeout(function() {
-                  try {
-                    if (!sdkObj.isBotMatch || detectCurrentTurnOwner() !== "ai") {
-                      aiStepBusy = false;
-                      return;
-                    }
-                    if (chosenEntry.el.tagName === "CANVAS") {
-                      tapCanvasPlayfield(chosenEntry.el);
-                    } else {
-                      triggerRealElementTap(chosenEntry.el);
-                    }
-                    setTimeout(function() {
-                      observeBoardMemory(getAllBoardElements());
-                      aiStepBusy = false;
-                    }, 320);
-                  } catch (e) {
-                    aiStepBusy = false;
-                  }
-                }, 400);
-              } catch (e) {
-                aiStepBusy = false;
+      function chooseStrategicGridCell(boardEls) {
+        if (boardEls.length !== 9) return null;
+        var vals = boardEls.map(function(el) { return (el.innerText || "").trim(); });
+        var emptyIdx = [];
+        for (var i = 0; i < 9; i++) {
+          if (vals[i] === "" || vals[i] === "✦" || vals[i] === "?") emptyIdx.push(i);
+        }
+        if (!emptyIdx.length) return null;
+        var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        var syms = ["⭕", "O", "o", "❌", "X", "x"];
+        for (var s = 0; s < syms.length; s++) {
+          var sym = syms[s];
+          for (var e = 0; e < emptyIdx.length; e++) {
+            var cand = emptyIdx[e];
+            var copy = vals.slice();
+            copy[cand] = sym;
+            for (var l = 0; l < lines.length; l++) {
+              var w = lines[l];
+              if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) {
+                return { el: boardEls[cand], idx: cand };
               }
             }
+          }
+        }
+        if (emptyIdx.indexOf(4) !== -1) return { el: boardEls[4], idx: 4 };
+        var corners = [0, 2, 6, 8].filter(function(c) { return emptyIdx.indexOf(c) !== -1; });
+        if (corners.length) {
+          var cPick = corners[Math.floor(Math.random() * corners.length)];
+          return { el: boardEls[cPick], idx: cPick };
+        }
+        var rPick = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
+        return { el: boardEls[rPick], idx: rPick };
+      }
 
-            window.__GW_UNIVERSAL_AI__ = {
-              step: performSingleCalmAiStep,
-              isActive: function() { return Boolean(sdkObj.isBotMatch); },
-              getMemory: function() { return Object.assign({}, aiMemoryByIndex); },
-              getEntityRegistry: function() {
-                return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
-              },
-              isOpponentBot: function() {
-                return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0);
-              },
-              isOpponentRealHuman: function() {
-                return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-REAL-") === 0);
-              }
-            };
+      function performSingleCalmAiStep() {
+        try {
+          if (!sdkObj.isBotMatch || aiStepBusy) return;
+          var nowT = Date.now();
+          if (nowT - gameBootTime < 1200) return;
+          var minGap = Number(sdkObj.turnStepDelayMs) || 1150;
+          if (nowT - lastAiMoveAt < minGap) return;
 
-            function syncTurnStatusAndAct() {
-              var currentOwner = detectCurrentTurnOwner();
-              if (currentOwner && currentOwner !== lastReportedTurn) {
-                lastReportedTurn = currentOwner;
-                sdkObj.activeTurn = currentOwner;
-                var activeEntId = null;
-                if (sdkObj._aiRegistry) {
-                  activeEntId = (currentOwner === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
-                }
-                window.parent.postMessage({
-                  gwType: "GW_TURN_CHANGE",
-                  turn: currentOwner,
-                  activeEntityId: activeEntId,
-                  ts: Date.now()
-                }, "*");
-              }
-              if (sdkObj.isBotMatch && currentOwner === "ai") {
-                performSingleCalmAiStep();
-              }
-            }
+          var boardEls = getAllBoardElements();
+          observeBoardMemory(boardEls);
 
-            // Instant DOM MutationObserver + 350ms heartbeat so Turn Banner flips Red/Green immediately!
-            var moTimer = null;
-            function attachTurnObserver() {
-              if (!document.body || typeof MutationObserver === "undefined") return;
-              try {
-                var obs = new MutationObserver(function() {
-                  if (moTimer) return;
-                  moTimer = setTimeout(function() {
-                    moTimer = null;
-                    syncTurnStatusAndAct();
-                  }, 70);
-                });
-                obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
-              } catch (e) {}
-            }
-            if (document.readyState === "loading") {
-              document.addEventListener("DOMContentLoaded", attachTurnObserver);
-            } else {
-              attachTurnObserver();
-            }
-            setInterval(syncTurnStatusAndAct, 350);
+          var chosenEntry = null;
+          var actionBtn = findActionOrDiceButton();
 
-            window.addEventListener("message", function(ev) {
-              if (!ev.data || !ev.data.gwType) return;
-              if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
-                Object.assign(sdkObj, ev.data.context);
-                if (sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
-                  setTimeout(performSingleCalmAiStep, 700);
-                }
-              } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
-                sdkObj.activeTurn = String(ev.data.turn);
-                if (sdkObj.isBotMatch && sdkObj.activeTurn === "ai") {
-                  setTimeout(performSingleCalmAiStep, 600);
-                }
-              } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
-                var p = ev.data.payload || {};
-                if (p.type === "AI_TURN" && sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
-                  performSingleCalmAiStep();
-                }
-                moveListeners.forEach(fn => { try { fn(p); } catch(e){} });
-              } else if (ev.data.gwType === "GW_REMOTE_SCORE") {
-                scoreListeners.forEach(fn => { try { fn(ev.data.score); } catch(e){} });
+          if (boardEls.length === 9) {
+            chosenEntry = chooseStrategicGridCell(boardEls);
+          }
+
+          if (!chosenEntry && boardEls.length > 0) {
+            var canvases = boardEls.filter(function(el) { return el.tagName === "CANVAS"; });
+            var hiddenEntries = [];
+            var openUnmatchedEntries = [];
+
+            boardEls.forEach(function(el, idx) {
+              if (el.tagName === "CANVAS") return;
+              var tx = (el.innerText || "").trim();
+              var cls = String(el.className || "").toLowerCase();
+              if (tx === "" || tx === "✦" || tx === "?") {
+                hiddenEntries.push({ el: el, idx: idx });
+              } else if (!/matched|solved|done|disabled/.test(cls)) {
+                openUnmatchedEntries.push({ el: el, idx: idx, sym: tx });
               }
             });
-          })();
-        ${"<"}/script>
-      `;
-      var errorCatcher = `
-        ${"<"}script>
-          window.addEventListener("error", function(err) {
-            try {
-              var bar = document.getElementById("__gw_err_box");
-              if (!bar) {
-                bar = document.createElement("div");
-                bar.id = "__gw_err_box";
-                bar.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:rgba(127,29,29,0.95);color:#fecaca;border:1px solid #f87171;padding:10px 12px;border-radius:10px;font-family:monospace;font-size:11px;word-break:break-word;";
-                document.body && document.body.appendChild(bar);
+
+            if (hiddenEntries.length > 0) {
+              if (openUnmatchedEntries.length === 1) {
+                var targetSym = openUnmatchedEntries[0].sym;
+                var twinMatch = hiddenEntries.find(function(h) {
+                  return aiMemoryByIndex[h.idx] === targetSym && h.idx !== openUnmatchedEntries[0].idx;
+                });
+                if (twinMatch) chosenEntry = twinMatch;
               }
-              bar.textContent = "Game Script Error: " + (err && err.message ? err.message : "Unknown error");
-            } catch(e) {}
+              if (!chosenEntry && openUnmatchedEntries.length === 0) {
+                var seenSymMap = {};
+                for (var i = 0; i < hiddenEntries.length; i++) {
+                  var h = hiddenEntries[i];
+                  var memSym = aiMemoryByIndex[h.idx];
+                  if (memSym) {
+                    if (seenSymMap[memSym] !== undefined && seenSymMap[memSym] !== h.idx) {
+                      chosenEntry = h.idx !== lastPickedIndex ? h : hiddenEntries.find(function(x) { return x.idx === seenSymMap[memSym]; });
+                      break;
+                    }
+                    seenSymMap[memSym] = h.idx;
+                  }
+                }
+              }
+              if (!chosenEntry) {
+                var unseenFirst = hiddenEntries.filter(function(h) { return !aiMemoryByIndex[h.idx] && h.idx !== lastPickedIndex; });
+                var fallbackPool = hiddenEntries.filter(function(h) { return h.idx !== lastPickedIndex; });
+                var pool = unseenFirst.length ? unseenFirst : (fallbackPool.length ? fallbackPool : hiddenEntries);
+                chosenEntry = pool[Math.floor(Math.random() * pool.length)];
+              }
+            } else if (canvases.length > 0) {
+              chosenEntry = { el: canvases[0], idx: 0 };
+            }
+          }
+
+          if (!chosenEntry && actionBtn) {
+            chosenEntry = { el: actionBtn, idx: -2 };
+          }
+
+          if (!chosenEntry) return;
+          aiStepBusy = true;
+          lastAiMoveAt = nowT;
+          lastPickedIndex = chosenEntry.idx;
+
+          setTimeout(function() {
+            try {
+              if (!sdkObj.isBotMatch || detectCurrentTurnOwner() !== "ai") {
+                aiStepBusy = false;
+                return;
+              }
+              if (chosenEntry.el.tagName === "CANVAS") {
+                tapCanvasPlayfield(chosenEntry.el);
+              } else {
+                triggerRealElementTap(chosenEntry.el);
+              }
+              setTimeout(function() {
+                observeBoardMemory(getAllBoardElements());
+                aiStepBusy = false;
+              }, 320);
+            } catch (e) {
+              aiStepBusy = false;
+            }
+          }, 400);
+        } catch (e) {
+          aiStepBusy = false;
+        }
+      }
+
+      window.__GW_UNIVERSAL_AI__ = {
+        step: performSingleCalmAiStep,
+        isActive: function() { return Boolean(sdkObj.isBotMatch); },
+        getMemory: function() { return Object.assign({}, aiMemoryByIndex); },
+        getEntityRegistry: function() {
+          return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
+        },
+        isOpponentBot: function() {
+          return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0);
+        },
+        isOpponentRealHuman: function() {
+          return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-REAL-") === 0);
+        }
+      };
+
+      function syncTurnStatusAndAct() {
+        var currentOwner = detectCurrentTurnOwner();
+        if (currentOwner && currentOwner !== lastReportedTurn) {
+          lastReportedTurn = currentOwner;
+          sdkObj.activeTurn = currentOwner;
+          var activeEntId = null;
+          if (sdkObj._aiRegistry) {
+            activeEntId = (currentOwner === "player") ? sdkObj._aiRegistry.selfHiddenId : sdkObj._aiRegistry.opponentHiddenId;
+          }
+          window.parent.postMessage({
+            gwType: "GW_TURN_CHANGE",
+            turn: currentOwner,
+            activeEntityId: activeEntId,
+            ts: Date.now()
+          }, "*");
+        }
+        if (sdkObj.isBotMatch && currentOwner === "ai") {
+          performSingleCalmAiStep();
+        }
+      }
+
+      var moTimer = null;
+      function attachTurnObserver() {
+        if (!document.body || typeof MutationObserver === "undefined") return;
+        try {
+          var obs = new MutationObserver(function() {
+            if (moTimer) return;
+            moTimer = setTimeout(function() {
+              moTimer = null;
+              syncTurnStatusAndAct();
+            }, 70);
           });
-        ${"<"}/script>
-      `;
-      var safeHtml = String(rawHtml || "");
+          obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
+        } catch (e) {}
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", attachTurnObserver);
+      } else {
+        attachTurnObserver();
+      }
+      setInterval(syncTurnStatusAndAct, 350);
+
+      window.addEventListener("message", function(ev) {
+        if (!ev.data || !ev.data.gwType) return;
+        if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
+          Object.assign(sdkObj, ev.data.context);
+          setTimeout(syncTurnStatusAndAct, 120);
+          if (sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
+            setTimeout(performSingleCalmAiStep, 700);
+          }
+        } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
+          sdkObj.activeTurn = String(ev.data.turn);
+          if (sdkObj.isBotMatch && sdkObj.activeTurn === "ai") {
+            setTimeout(performSingleCalmAiStep, 600);
+          }
+        } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
+          var p = ev.data.payload || {};
+          if (p.type === "AI_TURN" && sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
+            performSingleCalmAiStep();
+          }
+          moveListeners.forEach(function(fn) { try { fn(p); } catch(e){} });
+        } else if (ev.data.gwType === "GW_REMOTE_SCORE") {
+          scoreListeners.forEach(function(fn) { try { fn(ev.data.score); } catch(e){} });
+        }
+      });
+    }
+
+    function __gwIframeErrorCatcher() {
+      window.addEventListener("error", function(err) {
+        try {
+          var bar = document.getElementById("__gw_err_box");
+          if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "__gw_err_box";
+            bar.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:rgba(127,29,29,0.95);color:#fecaca;border:1px solid #f87171;padding:10px 12px;border-radius:10px;font-family:monospace;font-size:11px;word-break:break-word;";
+            if (document.body) document.body.appendChild(bar);
+          }
+          bar.textContent = "Game Script Error: " + (err && err.message ? err.message : "Unknown error");
+        } catch (e) {}
+      });
+    }
+
+    function buildOptimizedGameSrcdoc(rawHtml) {
+      const openScr = "<" + "script>";
+      const closeScr = "<" + "/script>";
+      const initCfg = GameWiseMasterAI.buildContextPayload(Boolean(isBotMatch), currentOpponentUid, currentOpponentName || "Opponent");
+      const bootstrapCode = "(" + __gwIframeBootstrap.toString() + ")(" + JSON.stringify(initCfg) + ");";
+      const errCode = "(" + __gwIframeErrorCatcher.toString() + ")();";
+      const optimizerHeader = [
+        '<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">',
+        "<style>",
+        "* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }",
+        "html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; transform: translateZ(0); -webkit-transform: translateZ(0); }",
+        "canvas { display: block; max-width: 100%; touch-action: none; will-change: transform; }",
+        "button, a, input, select { touch-action: manipulation; }",
+        "</style>",
+        openScr + bootstrapCode + closeScr
+      ].join("\n");
+      const errorCatcher = openScr + errCode + closeScr;
+      const safeHtml = String(rawHtml || "");
       if (/<head[^>]*>/i.test(safeHtml)) {
         return safeHtml.replace(/<head[^>]*>/i, function(m) { return m + optimizerHeader; })
           .replace(/<\/body>/i, errorCatcher + "</body>");
