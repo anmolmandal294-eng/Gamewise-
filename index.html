@@ -1689,8 +1689,8 @@
       renderMyFriends();
       renderOnlinePlayers(latestOnlineList);
       renderStatuses(latestStatusList);
-      if (currentUserUid) {
-        update(ref(db, `presence/${currentUserUid}`), { lang: currentLang, ts: Date.now() }).catch(() => {});
+      if (currentUserUid && deviceId) {
+        update(ref(db, `presence/${deviceId}`), { lang: currentLang, ts: Date.now() }).catch(() => {});
       }
     };
 
@@ -2077,6 +2077,7 @@
             remove(ref(db, `presence/${prevUid}`)).catch(() => {});
             clearDeveloperSessionEntry(prevUid).catch(() => {});
           }
+          remove(ref(db, `presence/${result.user.uid}`)).catch(() => {});
 
           if (isVerifiedGmailAccount(result.user)) {
             await handleVerifiedGoogleUser(result.user, !openAdminAfter);
@@ -2145,6 +2146,9 @@
         }
         if (oldUid) {
           await remove(ref(db, `presence/${oldUid}`)).catch(() => {});
+        }
+        if (deviceId) {
+          await remove(ref(db, `presence/${deviceId}`)).catch(() => {});
         }
         await signOut(auth);
         devGoogleProfile = null;
@@ -3517,7 +3521,12 @@
     }
 
     // ==================== HIGH-SCALE 1,000+ PLAYER PRESENCE ENGINE (ZERO-LAG DEBOUNCED) ====================
+    const DEVICE_KEY_RE = /^GW-DEV-[A-Z0-9]{6,}$/;
+    const PRESENCE_STALE_MS = 35000;
     let presenceRenderTimer = null;
+    let connectedListenerAttached = false;
+    let anonSignInAttempted = false;
+
     function evaluatePresenceSnapshot(snap) {
       const now = Date.now();
       const activeRealUsers = [];
@@ -3527,39 +3536,49 @@
       if (snap && snap.exists()) {
         snap.forEach(child => {
           const p = child.val();
-          const uid = child.key;
-          if (!p || typeof p !== "object" || !p.online) return;
+          const key = child.key;
 
-          const lastPing = Number(p.ts) || 0;
-          if (now - lastPing > 65000) {
-            // Only Owner/Admin cleans stale ghost records to avoid 1000x write storms
-            if (isOwnerVerified && uid !== currentUserUid) {
-              remove(ref(db, `presence/${uid}`)).catch(() => {});
+          // Strict Zero-Ghost Validation: ONLY valid per-device keys (GW-DEV-*) with matching deviceId & fresh heartbeat
+          const isValidDeviceKey = DEVICE_KEY_RE.test(key);
+          const isValidPayload = Boolean(p && typeof p === "object" && p.online === true && p.uid && p.deviceId === key);
+          const lastPing = Number(p && p.ts) || 0;
+          const isFresh = (now - lastPing) <= PRESENCE_STALE_MS;
+
+          if (!isValidDeviceKey || !isValidPayload || !isFresh) {
+            // Purge legacy UID-keyed entries, corrupted ghosts, and stale entries immediately
+            if (key !== deviceId) {
+              remove(ref(db, `presence/${key}`)).catch(() => {});
             }
             return;
           }
 
-          if (p.deviceId) {
-            if (seenDevices.has(p.deviceId)) return;
-            seenDevices.add(p.deviceId);
-          }
-          if (seenUids.has(uid)) return;
-          seenUids.add(uid);
+          if (seenDevices.has(key) || seenUids.has(p.uid)) return;
+          seenDevices.add(key);
+          seenUids.add(p.uid);
 
-          const cleanDispName = String(p.name || "Player").slice(0, 12);
-          GameWiseMasterAI.registerRealPlayer(uid, cleanDispName);
+          const isSelfDevice = (key === deviceId || p.uid === currentUserUid);
+          const cleanDispName = String(isSelfDevice ? playerName : (p.name || "Player")).slice(0, 12);
+          GameWiseMasterAI.registerRealPlayer(p.uid, cleanDispName);
           activeRealUsers.push({
-            uid: uid,
+            uid: p.uid,
+            deviceId: key,
             name: cleanDispName,
-            lang: p.lang || "en"
+            lang: isSelfDevice ? currentLang : (p.lang || "en")
           });
         });
       }
 
-      if (currentUserUid && !seenUids.has(currentUserUid)) {
+      // Add current device ONLY if not already counted by deviceId OR uid (never double-count!)
+      if (currentUserUid && !seenDevices.has(deviceId) && !seenUids.has(currentUserUid)) {
+        seenDevices.add(deviceId);
         seenUids.add(currentUserUid);
         GameWiseMasterAI.registerRealPlayer(currentUserUid, playerName);
-        activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
+        activeRealUsers.unshift({
+          uid: currentUserUid,
+          deviceId: deviceId,
+          name: playerName,
+          lang: currentLang
+        });
       }
       GameWiseMasterAI.pruneOfflineRealPlayers(seenUids);
 
@@ -3568,110 +3587,151 @@
       document.getElementById("onlineCountText").innerText = count;
       document.getElementById("adminStatOnline").innerText = count;
 
-      // Debounce DOM rendering so 1,000+ concurrent players never cause frame drops
+      // Debounce DOM rendering so 1,000+ concurrent devices never cause frame drops
       if (!presenceRenderTimer) {
         presenceRenderTimer = setTimeout(() => {
           presenceRenderTimer = null;
           renderOnlinePlayers(latestOnlineList.slice(0, 60));
-        }, 600);
+        }, 300);
       }
     }
 
-    signInAnonymously(auth).catch(err => {
-      const statusEl = document.getElementById("dbConnectionStatus");
-      statusEl.innerText = "● Check Firebase Auth";
-      statusEl.className = "text-[10px] text-rose-400 font-semibold";
-      console.error(err);
-    });
-
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const previousUid = currentUserUid;
-        currentUserUid = user.uid;
+      // Wait for persisted session (e.g., Owner/Developer Gmail) before creating an anonymous session!
+      if (!user) {
+        if (!anonSignInAttempted) {
+          anonSignInAttempted = true;
+          signInAnonymously(auth).catch(err => {
+            const statusEl = document.getElementById("dbConnectionStatus");
+            statusEl.innerText = "● Check Firebase Auth";
+            statusEl.className = "text-[10px] text-rose-400 font-semibold";
+            console.error(err);
+          });
+        }
+        return;
+      }
 
-        if (previousUid && previousUid !== currentUserUid) {
-          remove(ref(db, `presence/${previousUid}`)).catch(() => {});
+      anonSignInAttempted = false;
+      const previousUid = currentUserUid;
+      currentUserUid = user.uid;
+
+      // Immediately purge any legacy UID-keyed ghost presence nodes from older versions
+      remove(ref(db, `presence/${user.uid}`)).catch(() => {});
+      if (previousUid && previousUid !== currentUserUid) {
+        remove(ref(db, `presence/${previousUid}`)).catch(() => {});
+        clearDeveloperSessionEntry(previousUid).catch(() => {});
+      }
+
+      const statusEl = document.getElementById("dbConnectionStatus");
+      statusEl.innerText = "● Live Synced";
+      attachPendingGamesListener();
+      bindUserFriendListeners(user.uid);
+      statusEl.className = "text-[10px] text-emerald-400 font-semibold";
+
+      if (isVerifiedGmailAccount(user)) {
+        await handleVerifiedGoogleUser(user, false);
+      } else {
+        if (previousUid) {
           clearDeveloperSessionEntry(previousUid).catch(() => {});
         }
+        devGoogleProfile = null;
+        isOwnerVerified = false;
+        updateDeveloperAndOwnerUI();
+      }
 
-        const statusEl = document.getElementById("dbConnectionStatus");
-        statusEl.innerText = "● Live Synced";
-        attachPendingGamesListener();
-        bindUserFriendListeners(user.uid);
-        statusEl.className = "text-[10px] text-emerald-400 font-semibold";
-
-        if (isVerifiedGmailAccount(user)) {
-          await handleVerifiedGoogleUser(user, false);
-        } else {
-          if (previousUid) {
-            clearDeveloperSessionEntry(previousUid).catch(() => {});
-          }
-          devGoogleProfile = null;
-          isOwnerVerified = false;
-          updateDeveloperAndOwnerUI();
+      // STRICT 1-DEVICE = 1-ONLINE-PLAYER: Presence is keyed solely by persistent deviceId!
+      const devicePresenceRef = ref(db, `presence/${deviceId}`);
+      const writeMyPresence = () => {
+        if (!currentUserUid || !deviceId) return;
+        set(devicePresenceRef, {
+          uid: currentUserUid,
+          deviceId: deviceId,
+          sessionId: tabSessionId,
+          name: playerName,
+          lang: currentLang,
+          online: true,
+          ts: Date.now()
+        }).catch(() => {});
+        if (auth.currentUser && isVerifiedGmailAccount(auth.currentUser)) {
+          update(ref(db, `developers/${auth.currentUser.uid}`), { ts: Date.now(), activeSession: true }).catch(() => {});
         }
+      };
 
-        const userPresenceRef = ref(db, `presence/${user.uid}`);
-        const writeMyPresence = () => {
-          set(userPresenceRef, {
-            uid: user.uid,
-            deviceId: deviceId,
-            sessionId: tabSessionId,
-            name: playerName,
-            lang: currentLang,
-            online: true,
-            ts: Date.now()
-          }).catch(() => {});
-          if (isVerifiedGmailAccount(user)) {
-            update(ref(db, `developers/${user.uid}`), { ts: Date.now(), activeSession: true }).catch(() => {});
+      // Re-arm onDisconnect automatically on every Firebase reconnect so dropped connections never leave ghosts
+      if (!connectedListenerAttached) {
+        connectedListenerAttached = true;
+        onValue(ref(db, ".info/connected"), (connSnap) => {
+          if (connSnap && connSnap.val() === true && currentUserUid && deviceId) {
+            onDisconnect(ref(db, `presence/${deviceId}`)).remove().catch(() => {});
+            writeMyPresence();
           }
-        };
+        });
+      }
 
-        writeMyPresence();
-        onDisconnect(userPresenceRef).remove();
+      onDisconnect(devicePresenceRef).remove().catch(() => {});
+      writeMyPresence();
 
-        clearInterval(heartbeatInterval);
-        heartbeatInterval = setInterval(writeMyPresence, 25000);
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = setInterval(writeMyPresence, 15000);
 
-        clearInterval(ghostSweepInterval);
-        ghostSweepInterval = setInterval(() => {
-          if (!isOwnerVerified) return;
-          get(ref(db, "developers")).then((dSnap) => {
-            if (!dSnap || !dSnap.exists()) return;
-            const now = Date.now();
-            dSnap.forEach(child => {
-              const val = child.val();
-              const k = child.key;
-              if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 70000)) {
-                if (k !== currentUserUid || !devGoogleProfile) {
-                  remove(ref(db, `developers/${k}`)).catch(() => {});
-                }
-              }
-            });
-          }).catch(() => {});
-        }, 30000);
-
-        if (!listenersInitialized) {
-          listenersInitialized = true;
-          const cleanupOwnSession = () => {
-            if (currentUserUid) {
-              remove(ref(db, `presence/${currentUserUid}`)).catch(() => {});
-            }
-            if (devGoogleProfile && devGoogleProfile.uid) {
-              remove(ref(db, `developers/${devGoogleProfile.uid}`)).catch(() => {});
-            }
-          };
-          window.addEventListener("pagehide", cleanupOwnSession);
-          window.addEventListener("beforeunload", cleanupOwnSession);
-          document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible" && currentUserUid) {
-              writeMyPresence();
-            } else if (document.visibilityState === "hidden" && currentUserUid && isIOSorMobile) {
-              update(userPresenceRef, { ts: Date.now() }).catch(() => {});
+      clearInterval(ghostSweepInterval);
+      ghostSweepInterval = setInterval(() => {
+        const now = Date.now();
+        // Sweep any stale or legacy ghost presence nodes proactively
+        get(ref(db, "presence")).then((pSnap) => {
+          if (!pSnap || !pSnap.exists()) return;
+          pSnap.forEach(child => {
+            const k = child.key;
+            const v = child.val();
+            if (k === deviceId) return;
+            const invalidKey = !DEVICE_KEY_RE.test(k);
+            const invalidData = !v || typeof v !== "object" || v.online !== true || v.deviceId !== k;
+            const isStale = (now - (Number(v && v.ts) || 0)) > PRESENCE_STALE_MS;
+            if (invalidKey || invalidData || isStale) {
+              remove(ref(db, `presence/${k}`)).catch(() => {});
             }
           });
-          initRealtimeListeners();
-        }
+        }).catch(() => {});
+
+        if (!isOwnerVerified) return;
+        get(ref(db, "developers")).then((dSnap) => {
+          if (!dSnap || !dSnap.exists()) return;
+          dSnap.forEach(child => {
+            const val = child.val();
+            const k = child.key;
+            if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 70000)) {
+              if (k !== currentUserUid || !devGoogleProfile) {
+                remove(ref(db, `developers/${k}`)).catch(() => {});
+              }
+            }
+          });
+        }).catch(() => {});
+      }, 20000);
+
+      if (!listenersInitialized) {
+        listenersInitialized = true;
+        const cleanupOwnSession = () => {
+          if (deviceId) {
+            remove(ref(db, `presence/${deviceId}`)).catch(() => {});
+          }
+          if (currentUserUid) {
+            remove(ref(db, `presence/${currentUserUid}`)).catch(() => {});
+          }
+          if (devGoogleProfile && devGoogleProfile.uid) {
+            remove(ref(db, `developers/${devGoogleProfile.uid}`)).catch(() => {});
+          }
+        };
+        window.addEventListener("pagehide", cleanupOwnSession);
+        window.addEventListener("beforeunload", cleanupOwnSession);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && currentUserUid) {
+            onDisconnect(ref(db, `presence/${deviceId}`)).remove().catch(() => {});
+            writeMyPresence();
+          } else if (document.visibilityState === "hidden" && currentUserUid && isIOSorMobile) {
+            update(ref(db, `presence/${deviceId}`), { ts: Date.now() }).catch(() => {});
+          }
+        });
+        initRealtimeListeners();
       }
     });
 
@@ -4131,8 +4191,8 @@
         playerName = name.slice(0, 12);
         safeSetStorage("gw_player_name", playerName);
         document.getElementById("playerTag").innerText = `👤 ${playerName}`;
-        if (currentUserUid) {
-          update(ref(db, `presence/${currentUserUid}`), { name: playerName, ts: Date.now() }).catch(() => {});
+        if (currentUserUid && deviceId) {
+          update(ref(db, `presence/${deviceId}`), { name: playerName, ts: Date.now() }).catch(() => {});
         }
         showToast(`👤 Name updated to ${playerName}`);
       }
@@ -4774,7 +4834,7 @@
 
     function renderOnlinePlayers(players) {
       const box = document.getElementById("onlinePlayersList");
-      const others = (players || []).filter(p => p.uid && p.uid !== currentUserUid);
+      const others = (players || []).filter(p => p && p.uid && p.uid !== currentUserUid && p.deviceId !== deviceId);
       if (!others.length) {
         box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("onlyYouOnline"))}</p>`;
         return;
