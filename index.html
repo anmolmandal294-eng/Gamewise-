@@ -671,7 +671,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔌</span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.1 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.2 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
                 <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
               </div>
             </div>
@@ -749,9 +749,10 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">Player Capacity (2P / 3P / 4P)</label>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Player Capacity (1P / 2P / 3P / 4P)</label>
               <select id="devGameMaxPlayers" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
-                <option value="auto">🤖 Auto Detect (2P/3P/4P)</option>
+                <option value="auto">🤖 Auto Detect (1P/2P/3P/4P)</option>
+                <option value="1">👤 1 Player (Solo — No Bot)</option>
                 <option value="2">👥 2 Players (1v1)</option>
                 <option value="3">👨‍👩‍👦 3 Players (1v1v1)</option>
                 <option value="4">👨‍👩‍👧‍👦 4 Players (Squad)</option>
@@ -1992,7 +1993,7 @@
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
         sdkVerified: true,
-        sdkVersion: "3.1.0",
+        sdkVersion: "3.2.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -2259,21 +2260,56 @@
         this.activeAgent = chosen;
         return this.activeAgent;
       },
-      // Dedicated Player Capacity Classifier (2 Players / 3 Players / 4 Players)
+      // Intelligent Exact Player Capacity Analyzer (Strictly 1P, 2P, 3P, or 4P — NEVER over-allocates extra players/bots!)
       classifyPlayerCapacity: function(gameObj) {
         if (!gameObj) return 2;
+        // 1. Honor explicit developer-configured capacity first (1, 2, 3, or 4)
         const explicit = Number(gameObj.maxPlayers);
-        if (explicit === 2 || explicit === 3 || explicit === 4) return explicit;
-        const text = `${gameObj.title || ""} ${gameObj.category || ""} ${gameObj.id || ""} ${gameObj.code || ""}`.toLowerCase();
-        // 4-player games (Ludo, Snakes & Ladders, 4-player squad/battle games)
-        if (/(?:4[\s_-]*p(?:layer)?|four[\s_-]*player|ludo|snake.*ladder|squad|4p)/i.test(text)) {
+        if (explicit === 1 || explicit === 2 || explicit === 3 || explicit === 4) return explicit;
+
+        const titleAndCat = `${gameObj.title || ""} ${gameObj.category || ""} ${gameObj.id || ""}`.toLowerCase();
+        const codeText = String(gameObj.code || "").slice(0, 12000).toLowerCase();
+        const combined = `${titleAndCat} ${codeText}`;
+
+        // 2. Check explicit SDK or code declarations (e.g. maxPlayers: 1/2/3/4 or setRequiredPlayers(N))
+        const codeCapMatch = combined.match(/(?:setrequiredplayers\s*\(\s*([1-4])\s*\)|maxplayers\s*[:=]\s*([1-4])|requiredplayers\s*[:=]\s*([1-4]))/i);
+        if (codeCapMatch) {
+          const detected = Number(codeCapMatch[1] || codeCapMatch[2] || codeCapMatch[3]);
+          if (detected >= 1 && detected <= 4) return detected;
+        }
+
+        // 3. Exact 1-Player Solo games (0 extra players, 0 bots!)
+        if (/\b(?:1[\s_-]*p(?:layer)?|single[\s_-]*player|solo|snake\s*bite|flappy|endless\s*runner|tetris|2048|sudoku|solitaire|minesweeper|brick\s*breaker|breakout|pac-?man|dino\s*run|clicker|platformer|tower\s*defense)\b/i.test(titleAndCat)) {
+          return 1;
+        }
+
+        // 4. Exact 4-Player games (4R, 3R+1AI, 2R+2AI, or 1R+3AI)
+        if (/\b(?:4[\s_-]*p(?:layer)?s?|four[\s_-]*player|ludo|uno|snakes?\s*(?:&|and)?\s*ladders?|carrom|rummy|monopoly|squad|free\s*for\s*all|4p)\b/i.test(titleAndCat)) {
           return 4;
         }
-        // 3-player games
-        if (/(?:3[\s_-]*p(?:layer)?|three[\s_-]*player|triangle|3p)/i.test(text)) {
+
+        // 5. Exact 3-Player games (3R, 2R+1AI, or 1R+2AI)
+        if (/\b(?:3[\s_-]*p(?:layer)?s?|three[\s_-]*player|1v1v1|trio|triangle|3p)\b/i.test(titleAndCat)) {
           return 3;
         }
-        // Default 2-player 1v1
+
+        // 6. Exact 2-Player 1v1 games (2R or 1R+1AI)
+        if (/\b(?:2[\s_-]*p(?:layer)?s?|two[\s_-]*player|1v1|tic-?tac-?toe|chess|checkers|connect\s*4|connect4|reversi|othello|battleship|pong|air\s*hockey|pool|8\s*ball|duel|versus|target)\b/i.test(titleAndCat)) {
+          return 2;
+        }
+
+        // 7. Secondary code scan for 4P/3P/1P hints if title was generic
+        if (/(?:4[\s_-]*players?|four[\s_-]*players?|player\s*4|\bp4\b)/i.test(codeText) && /(?:\bp3\b|player\s*3)/i.test(codeText)) {
+          return 4;
+        }
+        if (/(?:3[\s_-]*players?|three[\s_-]*players?|player\s*3|\bp3\b)/i.test(codeText) && !/(?:\bp4\b|player\s*4)/i.test(codeText)) {
+          return 3;
+        }
+        if (/(?:single[\s_-]*player|solo[\s_-]*mode)/i.test(codeText) && !/(?:opponent|player\s*2|\bp2\b|multiplayer)/i.test(codeText)) {
+          return 1;
+        }
+
+        // Default safe capacity: 2 players (never over-allocates 4 bots!)
         return 2;
       },
       // Universal Turn-Based Engine: applies to ALL games (built-in & custom) so 1P -> 2P -> (3P) -> (4P) -> 1P alternates smoothly
@@ -2286,10 +2322,10 @@
         }
         return true;
       },
-      // Hybrid 2P / 3P / 4P Roster Builder:
-      // 4 Real -> 4R+0AI | 3 Real -> 3R+1AI | 2 Real -> 2R+2AI | 1 Real -> 1R+3AI
-      buildHybridRoster: function(realPlayersList, maxPlayers = 4) {
-        const cap = Math.max(2, Math.min(4, Number(maxPlayers) || 2));
+      // Exact 1P / 2P / 3P / 4P Roster Builder (Zero extra players or bots!):
+      // 1P -> 1R+0AI | 2P -> 2R / 1R+1AI | 3P -> 3R / 2R+1AI / 1R+2AI | 4P -> 4R / 3R+1AI / 2R+2AI / 1R+3AI
+      buildHybridRoster: function(realPlayersList, maxPlayers = 2) {
+        const cap = Math.max(1, Math.min(4, Number(maxPlayers) || 2));
         const humans = (Array.isArray(realPlayersList) ? realPlayersList : [])
           .filter(p => p && p.uid && !p.isAI)
           .sort((a, b) => String(a.role || "p1").localeCompare(String(b.role || "p1")))
@@ -2379,6 +2415,38 @@
         }
         const rosterCopy = this.activeRoster.map(r => ({ ...r }));
         const firstAi = rosterCopy.find(r => r.isAI);
+        const isSolo = (capacity === 1);
+        if (isSolo) {
+          return {
+            role: "p1",
+            maxPlayers: 1,
+            turnOrder: ["p1"],
+            currentTurnSlot: "p1",
+            roster: rosterCopy.slice(0, 1),
+            humanCount: 1,
+            aiCount: 0,
+            isSoloGame: true,
+            isHybridMatch: false,
+            isHost: true,
+            playerName: playerName,
+            opponentName: "",
+            isBotMatch: false,
+            gameCategory: gameCat,
+            isTurnBasedGame: false,
+            activeTurn: "player",
+            turnStepDelayMs: 0,
+            aiPersona: null,
+            _aiRegistry: {
+              selfHiddenId: myHiddenId,
+              selfType: "REAL_HUMAN",
+              opponentHiddenId: null,
+              opponentType: "SOLO_NONE",
+              activeRealPlayers: [{ hiddenId: myHiddenId, name: playerName }],
+              activeAiBots: []
+            },
+            language: currentLang
+          };
+        }
         if (isBot) {
           const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
           return {
@@ -2518,7 +2586,7 @@
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function __gwIframeBootstrap(initCfg) {
-      var SDK_VER = "3.1.0";
+      var SDK_VER = "3.2.0";
       var moveListeners = [];
       var scoreListeners = [];
       var turnListeners = [];
@@ -3536,6 +3604,16 @@
         }
         return;
       }
+      if (event.data.gwType === "GW_SET_REQUIRED_PLAYERS") {
+        const reqN = Math.max(1, Math.min(4, Math.round(Number(event.data.maxPlayers) || 2)));
+        if (activeGameObj) {
+          activeGameObj.maxPlayers = reqN;
+          if (GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > reqN) {
+            GameWiseMasterAI.setActiveRoster(GameWiseMasterAI.activeRoster.slice(0, reqN));
+          }
+        }
+        return;
+      }
       if (event.data.gwType === "GW_AI_SCORE_TICK") {
         if (isBotMatch) {
           const oppEl = document.getElementById("customOppScore");
@@ -4093,7 +4171,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.1 Auto-AI Ready</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.2 Auto-AI Ready</span></p>
               </div>
             </div>
           </div>
@@ -5082,6 +5160,8 @@
         grid.innerHTML = filteredGames.map(g => {
           const shortCat = getShortCategoryLabel(g.category);
           const isLand = g.orientation === "landscape";
+          const capNum = GameWiseMasterAI.classifyPlayerCapacity(g);
+          const capPill = capNum === 1 ? "1P" : `${capNum}P`;
           return `
             <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="gw-game-tile glass rounded-2xl overflow-hidden flex flex-col text-left cursor-pointer no-select gpu-layer p-1.5 sm:p-2 gap-1.5 border border-slate-700/60">
               <div class="gw-icon-stage rounded-xl ${g.iconData ? 'bg-slate-950/90 border border-white/10' : `bg-gradient-to-br ${g.color}`} p-1">
@@ -5090,7 +5170,7 @@
                   : `<span class="text-3xl sm:text-4xl drop-shadow">${g.icon}</span>`
                 }
                 <span class="absolute top-1 left-1 text-[8px] sm:text-[9px] font-extrabold bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md text-white gw-force-white leading-none">
-                  ${escapeHTML(shortCat)}
+                  ${escapeHTML(shortCat)} • ${capPill}
                 </span>
                 ${isLand ? `<span class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-indigo-600/85 px-1 py-0.5 rounded-md text-white gw-force-white leading-none" title="Landscape">📺</span>` : ""}
               </div>
@@ -5351,6 +5431,20 @@
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
       if (!activeGameObj) return;
 
+      const exactCap = getGameCapacity(activeGameObj);
+      // 1-Player Solo Game: launch IMMEDIATELY with 0 bots & 0 matchmaking wait for maximum smoothness!
+      if (exactCap === 1) {
+        myRole = "p1";
+        isBotMatch = false;
+        GameWiseMasterAI.buildHybridRoster(
+          [{ uid: currentUserUid || deviceId, deviceId, name: playerName, role: "p1", isAI: false }],
+          1
+        );
+        document.getElementById("gameModal").classList.remove("hidden");
+        enterGameRoom("SOLO_" + Math.random().toString(36).slice(2, 10), "", "Solo Mode", true);
+        return;
+      }
+
       matchmakingBusy = true;
       try {
         const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
@@ -5554,12 +5648,17 @@
           }
         });
       }
-      let assignedRole = "p2";
+      // Hard Exact-Capacity Guard: NEVER cram extra players beyond the game's required seat count!
+      if (capLimit <= 1) return false;
+      let assignedRole = "";
       for (let s = 2; s <= capLimit; s++) {
         if (!takenRoles.has(`p${s}`)) {
           assignedRole = `p${s}`;
           break;
         }
+      }
+      if (!assignedRole) {
+        return false;
       }
       myRole = assignedRole;
 
@@ -5879,8 +5978,11 @@
       if (activeGameObj && activeGameObj.title) {
         document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       }
-      document.getElementById("opponentBadge").innerText = `${playerName} vs ${oppName}`;
-      document.getElementById("matchStatusText").innerText = botFlag ? "Smart AI Match" : `● Live Synced • #${roomId.replace("GW_", "")}`;
+      const isSoloRun = (getGameCapacity(activeGameObj) === 1);
+      document.getElementById("opponentBadge").innerText = isSoloRun ? `👤 ${playerName} (Solo)` : `${playerName} vs ${oppName}`;
+      document.getElementById("matchStatusText").innerText = isSoloRun
+        ? "⚡ Solo Mode (1 Player)"
+        : (botFlag ? `🤖 Master AI (${GameWiseMasterAI.getRosterSummaryLabel() || "1v1"})` : `● Live Synced • ${GameWiseMasterAI.getRosterSummaryLabel() || "Live"} • #${roomId.replace("GW_", "")}`);
 
       const addFriendBtn = document.getElementById("roomAddFriendBtn");
       addFriendBtn.innerHTML = `➕ <span data-i18n="btnAddFriend">${escapeHTML(t("btnAddFriend"))}</span>`;
@@ -6350,10 +6452,10 @@
           <div class="w-full h-full flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold no-select shrink-0">
               <span id="customMyScoreWrap" class="text-emerald-400 truncate transition-all duration-200">${escapeHTML(playerName)}: <b id="customMyScore">0</b></span>
-              <span id="arenaTurnFlowPill" class="${isTurnBased ? '' : 'hidden '}text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
-              <span id="customOppScoreWrap" class="text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
+              <span id="arenaTurnFlowPill" class="${(getGameCapacity(game) === 1 || !isTurnBased) ? 'hidden ' : ''}text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
+              <span id="customOppScoreWrap" class="${getGameCapacity(game) === 1 ? 'hidden ' : ''}text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
-            <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} grid-cols-2 sm:grid-cols-4 gap-1.5 no-select shrink-0"></div>
+            <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} ${GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5 no-select shrink-0"></div>
             <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black overflow-hidden gpu-layer">
               <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block bg-black gpu-layer"></iframe>
               <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
@@ -6386,7 +6488,10 @@
         }
 
         if (botFlag) {
-          GameWiseMasterAI.updateTurnBanner("player", opponentName);
+          const isSoloMode = (getGameCapacity(game) === 1);
+          if (!isSoloMode) {
+            GameWiseMasterAI.updateTurnBanner("player", opponentName);
+          }
           const pushMasterCtx = () => {
             try {
               if (f && f.contentWindow) {
@@ -6402,6 +6507,7 @@
             f.addEventListener("load", pushMasterCtx, { once: true });
           }
           if (botPaceTimer) clearInterval(botPaceTimer);
+          if (isSoloMode) return;
           botPaceTimer = setInterval(() => {
             const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
             if (modalClosed || !isBotMatch) {
@@ -6983,12 +7089,12 @@
       const type = document.getElementById("devSubmitType").value;
       if (type === "code") {
         const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
-        badge.innerText = ok ? "✅ SDK v3.1 Integrated" : "⚡ Auto-SDK will inject on Upload";
+        badge.innerText = ok ? "✅ SDK v3.2 Integrated" : "⚡ Auto-SDK will inject on Upload";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       } else {
         const urlVal = document.getElementById("devGameUrl").value.trim();
         const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
-        badge.innerText = ok ? "✅ Hosted SDK v3.1 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
+        badge.innerText = ok ? "✅ Hosted SDK v3.2 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       }
     }
@@ -7067,7 +7173,7 @@
           showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
-        // Automatically integrate GameWise SDK v3.1 if developer didn't include it yet
+        // Automatically integrate GameWise SDK v3.2 if developer didn't include it yet
         if (!hasGameWiseSdkInCode(code)) {
           if (/<head[^>]*>/i.test(code)) {
             code = code.replace(/<head[^>]*>/i, function(m) { return m + "\n  " + GAMEWISE_SDK_TAG; });
