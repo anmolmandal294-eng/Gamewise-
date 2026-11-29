@@ -1,5 +1,5 @@
 /**
- * GameWise Official Universal SDK v2.6 + Master AI Orchestrator & Live Turn Sync
+ * GameWise Official Universal SDK v2.8 + Master AI Orchestrator & Live Turn Sync
  * Manages smooth one-by-one turn pacing, automatic DOM turn detection (Green/Red Turn Pill),
  * hidden entity registry (GW-REAL-* vs GW-BOT-*), and cross-origin iframe sync.
  * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
@@ -30,7 +30,7 @@
     },
     language: "en",
     _aiRegistry: null,
-    sdkVersion: "2.6.0"
+    sdkVersion: "2.8.0"
   };
 
   function postToHost(payload) {
@@ -110,7 +110,7 @@
   }
 
   function syncDomTurnToHost() {
-    if (!isBoardOrPuzzleCategory()) return;
+    if (!isBoardOrPuzzleCategory() || !roomContext.isBotMatch) return;
     var detected = detectDomTurnOwner();
     if (detected && detected !== lastReportedTurn) {
       lastReportedTurn = detected;
@@ -132,7 +132,7 @@
   }
 
   var GameWiseSDK = {
-    version: "2.6.0",
+    version: "2.8.0",
     isIntegrated: true,
 
     init: function (cb) {
@@ -140,7 +140,7 @@
         initListeners.push(cb);
         try { cb(GameWiseSDK.getContext()); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
       return GameWiseSDK.getContext();
     },
 
@@ -239,7 +239,7 @@
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
       Object.assign(roomContext, d.context);
       initListeners.forEach(function (fn) {
@@ -266,7 +266,7 @@
   });
 
   function startSdkTurnWatchers() {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
+    postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
     syncDomTurnToHost();
     if (document.body && typeof MutationObserver !== "undefined") {
       var debounce = null;
@@ -283,6 +283,19 @@
     }
     setInterval(syncDomTurnToHost, 350);
   }
+
+  var sdkActionTimer = null;
+  document.addEventListener("pointerup", function () {
+    if (!isBoardOrPuzzleCategory() || roomContext.isBotMatch) return;
+    if (roomContext.activeTurn !== "player") return;
+    if (sdkActionTimer) clearTimeout(sdkActionTimer);
+    sdkActionTimer = setTimeout(function () {
+      sdkActionTimer = null;
+      if (isBoardOrPuzzleCategory() && !roomContext.isBotMatch && roomContext.activeTurn === "player") {
+        postToHost({ gwType: "GW_PLAYER_TURN_COMPLETED", role: roomContext.role, ts: Date.now() });
+      }
+    }, 250);
+  }, true);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", startSdkTurnWatchers);
