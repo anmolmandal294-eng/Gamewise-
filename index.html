@@ -2838,6 +2838,27 @@
         return null;
       }
 
+      function isElTrulyVisible(el) {
+        try {
+          if (!el || el.nodeType !== 1) return false;
+          var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          if (rect && (rect.width < 2 || rect.height < 2)) return false;
+          var cur = el;
+          var depth = 0;
+          while (cur && cur.nodeType === 1 && depth < 12) {
+            var st = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+            if (st) {
+              if (st.display === "none" || st.visibility === "hidden") return false;
+              if (parseFloat(st.opacity) <= 0.05) return false;
+            }
+            if (cur.hasAttribute && cur.hasAttribute("hidden")) return false;
+            cur = cur.parentElement;
+            depth++;
+          }
+          return true;
+        } catch (e) { return false; }
+      }
+
       function detectCurrentTurnOwner() {
         try {
           if (!document || !document.body) return null;
@@ -2845,14 +2866,13 @@
           for (var i = 0; i < candidates.length; i++) {
             var el = candidates[i];
             if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+            if (!isElTrulyVisible(el)) continue;
             var dt = el.getAttribute && el.getAttribute("data-turn");
             if (dt) {
               var dtl = String(dt).toLowerCase();
               if (dtl === "ai" || dtl === "bot" || dtl === "opponent" || dtl === "p2") return isOppBotHidden() ? "ai" : "opponent";
               if (dtl === "player" || dtl === "human" || dtl === "p1" || dtl === sdkObj.role) return "player";
             }
-            var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
-            if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
             var t = (el.innerText || el.textContent || "").trim();
             if (!t || t.length > 85) continue;
             var res = classifyTurnText(t);
@@ -3098,13 +3118,7 @@
       };
 
       function syncTurnStatusAndAct() {
-        if (!lastReportedResult) {
-          var domOut = detectDomOutcome();
-          if (domOut) {
-            lastReportedResult = domOut;
-            window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: domOut, ts: Date.now() }, "*");
-          }
-        }
+        // Never trigger false Win/Lose from hidden DOM modals on boot; rely on explicit SDK result calls
         if (!sdkObj.isTurnBasedGame || !isOppBotHidden()) return;
         var currentOwner = detectCurrentTurnOwner();
         if (currentOwner && currentOwner !== lastReportedTurn) {
@@ -3649,6 +3663,8 @@
           }
         }
       } else if (event.data.gwType === "GW_MATCH_RESULT") {
+        // Guard: ignore accidental result events fired before the game has actually been playable for 2.5s
+        if (Date.now() - (window.__gwMatchEnteredAt || 0) < 2500) return;
         const out = String(event.data.outcome || "").toLowerCase();
         if (out === "win") {
           handleMatchOutcomeTriggered(currentUserUid, playerName, false);
@@ -5529,6 +5545,7 @@
       document.getElementById("matchmakingOverlay").classList.remove("hidden");
       document.getElementById("arenaContainer").classList.add("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+      document.getElementById("matchStatusText").innerText = "Connecting Zero-Lag Match...";
       document.getElementById("opponentBadge").innerText = `Waiting (1/${capLimit})...`;
       document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")}`;
 
@@ -5968,6 +5985,7 @@
     };
 
     function enterGameRoom(roomId, oppUid, oppName, botFlag) {
+      window.__gwMatchEnteredAt = Date.now();
       currentRoomId = roomId;
       currentOpponentUid = oppUid;
       currentOpponentName = oppName;
