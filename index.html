@@ -404,7 +404,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v23)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v26)</p>
         </div>
       </div>
     </div>
@@ -740,6 +740,16 @@
               <select id="devSubmitType" onchange="toggleDevInputType()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
                 <option value="code">Single-File HTML Code</option>
                 <option value="url">Hosted URL (GitHub/Itch)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Player Capacity (2P / 3P / 4P)</label>
+              <select id="devGameMaxPlayers" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                <option value="auto">🤖 Auto Detect (2P/3P/4P)</option>
+                <option value="2">👥 2 Players (1v1)</option>
+                <option value="3">👨‍👩‍👦 3 Players (1v1v1)</option>
+                <option value="4">👨‍👩‍👧‍👦 4 Players (Squad)</option>
               </select>
             </div>
           </div>
@@ -2218,18 +2228,46 @@
         this.activeAgent = chosen;
         return this.activeAgent;
       },
+      // Dedicated Player Capacity Classifier (2 Players / 3 Players / 4 Players)
+      classifyPlayerCapacity: function(gameObj) {
+        if (!gameObj) return 2;
+        const explicit = Number(gameObj.maxPlayers);
+        if (explicit === 2 || explicit === 3 || explicit === 4) return explicit;
+        const text = `${gameObj.title || ""} ${gameObj.category || ""} ${gameObj.id || ""} ${gameObj.code || ""}`.toLowerCase();
+        // 4-player games (Ludo, Snakes & Ladders, 4-player squad/battle games)
+        if (/(?:4[\s_-]*p(?:layer)?|four[\s_-]*player|ludo|snake.*ladder|squad|4p)/i.test(text)) {
+          return 4;
+        }
+        // 3-player games
+        if (/(?:3[\s_-]*p(?:layer)?|three[\s_-]*player|triangle|3p)/i.test(text)) {
+          return 3;
+        }
+        // Default 2-player 1v1
+        return 2;
+      },
+      // Universal Turn-Based Engine: applies to ALL games (built-in & custom) so 1P -> 2P -> (3P) -> (4P) -> 1P alternates smoothly
       isTurnBasedCategory: function(gameObj) {
-        const cat = String((gameObj && gameObj.category) || "").trim().toLowerCase();
-        return cat.includes("board") || cat.includes("puzzle");
+        if (!gameObj) return true;
+        if (gameObj.id === "target") return false;
+        const cat = String(gameObj.category || "").trim().toLowerCase();
+        if (cat.includes("action") || cat.includes("reflex") || cat.includes("race") || cat.includes("shooter")) {
+          return false;
+        }
+        return true;
       },
       buildContextPayload: function(isBot = true, realOppUid = null, realOppName = null) {
         const myHiddenId = this.registerRealPlayer(currentUserUid || deviceId, playerName);
         const turnBasedFlag = this.isTurnBasedCategory(activeGameObj);
         const gameCat = String((activeGameObj && activeGameObj.category) || "");
+        const capacity = this.classifyPlayerCapacity(activeGameObj);
+        const slots = Array.from({ length: capacity }, (_, idx) => `p${idx + 1}`);
         if (isBot) {
           const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
           return {
             role: myRole,
+            maxPlayers: capacity,
+            turnOrder: slots,
+            currentTurnSlot: "p1",
             playerName: playerName,
             opponentName: agent.name,
             isBotMatch: true,
@@ -2252,6 +2290,9 @@
         const oppHiddenId = this.registerRealPlayer(realOppUid || "remote_human", realOppName || currentOpponentName);
         return {
           role: myRole,
+          maxPlayers: capacity,
+          turnOrder: slots,
+          currentTurnSlot: "p1",
           playerName: playerName,
           opponentName: realOppName || currentOpponentName,
           isBotMatch: false,
@@ -2302,7 +2343,7 @@
           resolved = "ended";
         } else if (raw === "ai" || raw === "bot" || raw === "cpu" || raw === "opponent" || raw === "opp" || raw === "remote") {
           resolved = isAiOpp ? "ai" : "opponent";
-        } else if (raw === "p1" || raw === "p2") {
+        } else if (/^p[1-4]$/.test(raw)) {
           resolved = (raw === myRole) ? "player" : (isAiOpp ? "ai" : "opponent");
         } else if (raw === "player" || raw === "self" || raw === "you" || raw === "human") {
           resolved = "player";
@@ -2350,7 +2391,7 @@
       var lastReportedTurn = "";
 
       var sdkObj = {
-        version: "2.4.0",
+        version: "2.6.0",
         isIntegrated: true,
         role: initCfg.role || "p1",
         playerName: initCfg.playerName || "Player",
@@ -2364,7 +2405,7 @@
         _aiRegistry: initCfg._aiRegistry || null,
         init: function(cb) {
           if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
-          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() }, "*");
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() }, "*");
           return sdkObj.getContext();
         },
         getContext: function() {
@@ -2400,6 +2441,11 @@
         },
         sendMove: function(payload) {
           window.parent.postMessage({ gwType: "GW_MOVE", payload: payload, ts: Date.now() }, "*");
+          if (sdkObj.isTurnBasedGame && !sdkObj.isBotMatch && sdkObj.activeTurn === "player") {
+            sdkObj.activeTurn = "opponent";
+            lastReportedTurn = "opponent";
+            window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: "opponent", ts: Date.now() }, "*");
+          }
         },
         onMove: function(cb) {
           if (typeof cb === "function") moveListeners.push(cb);
@@ -2426,7 +2472,7 @@
 
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
-      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() }, "*");
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() }, "*");
 
       function isUtilityOrHudElement(el, txt) {
         var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
@@ -2760,8 +2806,11 @@
           }
         } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
           if (!sdkObj.isTurnBasedGame) return;
-          sdkObj.activeTurn = String(ev.data.turn);
-          if (sdkObj.isBotMatch && sdkObj.activeTurn === "ai") {
+          var nextT = String(ev.data.turn).toLowerCase();
+          sdkObj.activeTurn = nextT;
+          lastReportedTurn = nextT;
+          turnListeners.forEach(function(fn) { try { fn(nextT, sdkObj.getContext()); } catch(e){} });
+          if (sdkObj.isBotMatch && nextT === "ai") {
             setTimeout(performSingleCalmAiStep, 600);
           }
         } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
@@ -3142,11 +3191,21 @@
         if (!GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) return;
         const rawT = String(event.data.turn || "player").toLowerCase();
         GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
-        if (!isBotMatch && currentGameStateRef && (rawT === "player" || rawT === "opponent" || rawT === "p1" || rawT === "p2")) {
-          let mappedRole = myRole;
-          if (rawT === "p1" || rawT === "p2") mappedRole = rawT;
-          else if (rawT === "opponent") mappedRole = (myRole === "p1" ? "p2" : "p1");
-          update(currentGameStateRef, { turn: mappedRole }).catch(() => {});
+        if (!isBotMatch && currentGameStateRef && event.data._fromRemote !== true) {
+          const capCount = getGameCapacity(activeGameObj);
+          const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
+          let mappedRole = null;
+          if (/^p[1-4]$/.test(rawT) && slots.includes(rawT)) {
+            mappedRole = rawT;
+          } else if (rawT === "opponent" || rawT === "ai") {
+            const curIdx = Math.max(0, slots.indexOf(myRole));
+            mappedRole = slots[(curIdx + 1) % slots.length];
+          } else if (rawT === "player") {
+            mappedRole = myRole;
+          }
+          if (mappedRole) {
+            update(currentGameStateRef, { turn: mappedRole, maxPlayers: capCount, turnUpdatedAt: Date.now() }).catch(() => {});
+          }
         }
         return;
       }
@@ -3173,8 +3232,8 @@
         const myScEl = document.getElementById("customMyScore");
         if (myScEl) myScEl.innerText = sc;
         if (!isBotMatch && currentGameStateRef) {
-          const field = myRole === "p1" ? "p1Score" : "p2Score";
-          update(currentGameStateRef, { [field]: sc }).catch(() => {});
+          const slotKey = /^p[1-4]$/.test(myRole) ? myRole : "p1";
+          update(currentGameStateRef, { [`${slotKey}Score`]: sc }).catch(() => {});
         } else if (isBotMatch) {
           const oppEl = document.getElementById("customOppScore");
           if (oppEl) oppEl.innerText = Math.max(0, sc - Math.floor(Math.random() * 2));
@@ -3445,7 +3504,7 @@
 
       onValue(ref(db, `game_challenges/${uid}`), (snap) => {
         const list = [];
-        if (snap.exists()) {
+        if (snap && snap.exists()) {
           snap.forEach(c => {
             const val = c.val();
             if (val && typeof val === "object") {
@@ -3464,7 +3523,9 @@
         if (list.length) {
           challengeTickTimer = setInterval(renderIncomingGameChallenges, 1000);
         }
-      }, () => {});
+      }, (err) => {
+        console.warn("game_challenges read error:", err && err.code);
+      });
 
       onValue(ref(db, `banned_users/${uid}`), (snap) => {
         enforceLocalBanState(snap && snap.exists() ? snap.val() : null);
@@ -4250,8 +4311,13 @@
     };
 
     window.sendSixtySecGameChallenge = async function(gameId) {
-      if (!pendingChallengeFriend || !currentUserUid) return;
-      const target = pendingChallengeFriend;
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (!pendingChallengeFriend || !myUid) {
+        showToast("⚠️ Select a friend and wait for connection first.");
+        return;
+      }
+      currentUserUid = myUid;
+      const target = { ...pendingChallengeFriend };
       const gameObj = allLiveGames.find(g => g.id === gameId) || builtInGames[0];
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const roomId = `GW_${roomCode}`;
@@ -4261,28 +4327,35 @@
       activeGameObj = gameObj;
       window.closeChallengePickerModal();
 
-      await set(ref(db, `game_challenges/${target.uid}/${currentUserUid}`), {
-        fromUid: currentUserUid,
-        fromName: playerName,
-        toUid: target.uid,
-        toName: target.name,
-        gameId: gameObj.id,
-        gameTitle: gameObj.title,
-        gameCategory: gameObj.category || "Multiplayer",
-        gameOrientation: gameObj.orientation || "auto",
-        gameType: gameObj.type || "builtin",
-        gameUrl: gameObj.url || "",
-        gameCode: gameObj.code || "",
-        gameIconData: gameObj.iconData || "",
-        gameAuthor: gameObj.author || "GameWise",
-        roomId,
-        status: "pending",
-        createdAt: now,
-        expiresAt
-      }).catch(() => {});
-
-      showToast(`⚔️ Challenge sent for ${gameObj.title}! Waiting up to 60s for ${target.name} to accept...`);
+      // 1. Setup room first so it is 100% ready the instant the friend taps Accept
       await setupRoomHost(roomId, true);
+
+      // 2. Write challenge payload to friend's `game_challenges/{targetUid}/{myUid}`
+      try {
+        await set(ref(db, `game_challenges/${target.uid}/${myUid}`), {
+          fromUid: myUid,
+          fromName: playerName,
+          toUid: target.uid,
+          toName: target.name,
+          gameId: gameObj.id,
+          gameTitle: gameObj.title,
+          gameCategory: gameObj.category || "Multiplayer",
+          gameOrientation: gameObj.orientation || "auto",
+          gameType: gameObj.type || "builtin",
+          gameUrl: gameObj.url || "",
+          gameCode: gameObj.code || "",
+          gameIconData: gameObj.iconData || "",
+          gameAuthor: gameObj.author || "GameWise",
+          roomId,
+          status: "pending",
+          createdAt: now,
+          expiresAt
+        });
+        showToast(`⚔️ Challenge sent to ${target.name} for ${gameObj.title}! (60s)`);
+      } catch (err) {
+        console.error("Challenge write failed:", err);
+        showToast(`⚠️ Challenge send failed (${err.code || "permission"}): Check Firebase Rules on game_challenges`);
+      }
     };
 
     window.acceptGameChallenge = async function(fromUid) {
@@ -4407,6 +4480,9 @@
             <span class="text-[10px] text-pink-400 font-semibold shrink-0">Chat →</span>
           </button>
           <div class="flex flex-wrap gap-1 no-select">
+            <button type="button" onclick="openChallengeGamePicker('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-2 py-0.5 rounded-lg cursor-pointer">
+              ⚔️ Challenge
+            </button>
             <button type="button" onclick="toggleBlockFriend('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] ${isBlocked ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/30' : 'bg-amber-600/20 text-amber-300 border-amber-500/30'} border font-bold px-2 py-0.5 rounded-lg cursor-pointer">
               ${isBlocked ? '🔓 Unblock' : '🚫 Block'}
             </button>
@@ -4649,6 +4725,7 @@
           title: String(rData.gameTitle),
           category: String(rData.gameCategory || "Multiplayer"),
           orientation: String(rData.gameOrientation || "auto"),
+          maxPlayers: Number(rData.gameMaxPlayers) || 2,
           author: String(rData.gameAuthor || "GameWise"),
           type: rData.gameType || ((rData.gameUrl || rData.gameCode) ? "custom" : "builtin"),
           url: String(rData.gameUrl || ""),
@@ -4691,15 +4768,18 @@
     };
 
 
-    // ==================== UNIVERSAL 4-PLAYER HIDDEN SERVER (SHARD) & AUTO-SPILLOVER ENGINE ====================
-    const MAX_HIDDEN_SHARD_PLAYERS = 4;
+    // ==================== DYNAMIC 2P / 3P / 4P HIDDEN SERVER SHARD & AUTO-SPILLOVER HUB ====================
     let activeShardRef = null;
+    function getGameCapacity(gameObj) {
+      return GameWiseMasterAI.classifyPlayerCapacity(gameObj);
+    }
 
     function getOrCreateHiddenRoomId() {
       return "GW_" + Math.floor(1000 + Math.random() * 9000);
     }
 
     async function claimHiddenFourPlayerShard(game) {
+      const capLimit = getGameCapacity(game);
       const now = Date.now();
       const shardsRootRef = query(ref(db, `game_shards/${game.id}`), limitToLast(12));
       let snap = null;
@@ -4744,7 +4824,7 @@
               }
             });
             const activeCount = Object.keys(playersObj).length;
-            if (activeCount === 0 || activeCount >= MAX_HIDDEN_SHARD_PLAYERS || playersObj[currentUserUid]) {
+            if (activeCount === 0 || activeCount >= capLimit || playersObj[currentUserUid]) {
               return curr;
             }
             playersObj[currentUserUid] = {
@@ -4761,7 +4841,7 @@
               ...curr,
               players: playersObj,
               playerCount: Object.keys(playersObj).length,
-              status: Object.keys(playersObj).length >= MAX_HIDDEN_SHARD_PLAYERS ? "full" : "open",
+              status: Object.keys(playersObj).length >= capLimit ? "full" : "open",
               updatedAt: Date.now()
             };
           });
@@ -4796,7 +4876,7 @@
         roomId: newRoomId,
         hostUid: currentUserUid,
         hostName: playerName,
-        maxPlayers: MAX_HIDDEN_SHARD_PLAYERS,
+        maxPlayers: capLimit,
         playerCount: 1,
         status: "open",
         players: {
@@ -4850,6 +4930,7 @@
         gameTitle: activeGameObj.title,
         gameCategory: activeGameObj.category || "Arcade",
         gameOrientation: activeGameObj.orientation || "auto",
+        gameMaxPlayers: getGameCapacity(activeGameObj),
         gameType: activeGameObj.type || "builtin",
         gameUrl: activeGameObj.url || "",
         gameCode: activeGameObj.code || "",
@@ -4907,7 +4988,6 @@
     }
 
     async function joinExistingRoom(roomId, hostUid, hostName, preloadedRoomData = null) {
-      myRole = "p2";
       isBotMatch = false;
       currentRoomId = roomId;
 
@@ -4922,27 +5002,47 @@
         if ((!hostName || hostName === "Player") && roomData.player1) hostName = roomData.player1;
       }
 
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (myUid) currentUserUid = myUid;
+
+      // Dynamically assign first free slot (p2, p3, or p4) up to game's capacity
+      const capLimit = getGameCapacity(activeGameObj);
+      const takenRoles = new Set(["p1"]);
+      if (roomData && roomData.players && typeof roomData.players === "object") {
+        Object.values(roomData.players).forEach(pl => {
+          if (pl && pl.uid && pl.uid !== myUid && pl.role) takenRoles.add(String(pl.role));
+        });
+      }
+      let assignedRole = "p2";
+      for (let s = 2; s <= capLimit; s++) {
+        if (!takenRoles.has(`p${s}`)) {
+          assignedRole = `p${s}`;
+          break;
+        }
+      }
+      myRole = assignedRole;
+
       document.getElementById("gameModal").classList.remove("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
 
-      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
-      if (myUid) currentUserUid = myUid;
       const myRoomPlayerRef = ref(db, `game_rooms/${roomId}/players/${currentUserUid}`);
       const hostPlayerUid = (roomData && roomData.player1Uid) || hostUid || "";
       const hostPlayerName = (roomData && roomData.player1) || hostName || "Host";
 
       // Ensure Host's player node also exists in `players/` alongside Joiner's player node
       const multiUpdates = {
-        player2Uid: currentUserUid,
-        player2: playerName,
         status: "matched",
         [`players/${currentUserUid}`]: {
           uid: currentUserUid,
           name: playerName,
-          role: "p2",
+          role: myRole,
           ts: Date.now()
         }
       };
+      if (myRole === "p2") {
+        multiUpdates.player2Uid = currentUserUid;
+        multiUpdates.player2 = playerName;
+      }
       if (hostPlayerUid && (!roomData || !roomData.players || !roomData.players[hostPlayerUid])) {
         multiUpdates[`players/${hostPlayerUid}`] = {
           uid: hostPlayerUid,
@@ -4955,7 +5055,7 @@
         await set(myRoomPlayerRef, {
           uid: currentUserUid,
           name: playerName,
-          role: "p2",
+          role: myRole,
           ts: Date.now()
         }).catch(() => {});
       });
@@ -5614,19 +5714,36 @@
           if (f) {
             f.addEventListener("load", pushHumanCtx, { once: true });
           }
+          // Re-push human context periodically for the first 3s in case iframe finished loading slightly later
+          setTimeout(pushHumanCtx, 450);
+          setTimeout(pushHumanCtx, 1400);
+
+          let currentSyncedTurnRole = "p1";
           GameWiseMasterAI.updateTurnBanner(myRole === "p1" ? "player" : "opponent", opponentName);
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
               const st = snap.val();
-              const oppSc = myRole === "p1" ? (st.p2Score || 0) : (st.p1Score || 0);
+              const allScores = [
+                { r: "p1", v: Number(st.p1Score) || 0 },
+                { r: "p2", v: Number(st.p2Score) || 0 },
+                { r: "p3", v: Number(st.p3Score) || 0 },
+                { r: "p4", v: Number(st.p4Score) || 0 }
+              ].filter(x => x.r !== myRole);
+              const oppSc = allScores.reduce((mx, cur) => Math.max(mx, cur.v), 0);
               const oppEl = document.getElementById("customOppScore");
               if (oppEl) oppEl.innerText = oppSc;
-              if (st.turn === "p1" || st.turn === "p2") {
+              if (/^p[1-4]$/.test(String(st.turn || ""))) {
+                currentSyncedTurnRole = st.turn;
                 const isMyT = (st.turn === myRole);
                 GameWiseMasterAI.updateTurnBanner(isMyT ? "player" : "opponent", opponentName);
                 if (f && f.contentWindow) {
-                  f.contentWindow.postMessage({ gwType: "GW_TURN_CHANGE", turn: isMyT ? "player" : "opponent" }, "*");
+                  f.contentWindow.postMessage({
+                    gwType: "GW_TURN_CHANGE",
+                    turn: isMyT ? "player" : "opponent",
+                    roleTurn: st.turn,
+                    _fromRemote: true
+                  }, "*");
                 }
               }
               if (f && f.contentWindow) {
@@ -5635,18 +5752,31 @@
             }
           });
 
-          const roomJoinedAtTs = Date.now();
-          let lastProcessedMoveKey = "";
-          currentCustomSyncRef = query(ref(db, `game_rooms/${roomId}/moves`), limitToLast(1));
+          const roomJoinedAtTs = Date.now() - 3000;
+          const processedMoveKeys = new Set();
+          currentCustomSyncRef = query(ref(db, `game_rooms/${roomId}/moves`), limitToLast(25));
           onValue(currentCustomSyncRef, (snap) => {
             if (snap.exists()) {
               snap.forEach(c => {
                 const mv = c.val();
-                if (!mv || c.key === lastProcessedMoveKey) return;
-                if (Number(mv.ts || 0) < roomJoinedAtTs - 1500) return;
-                lastProcessedMoveKey = c.key;
-                if (mv.senderUid !== currentUserUid && mv.senderRole !== myRole && f && f.contentWindow) {
-                  f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
+                if (!mv || processedMoveKeys.has(c.key)) return;
+                if (Number(mv.ts || 0) < roomJoinedAtTs) return;
+                processedMoveKeys.add(c.key);
+                if (mv.senderUid !== currentUserUid && mv.senderRole !== myRole) {
+                  if (f && f.contentWindow) {
+                    f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
+                  }
+                  // Advance turn sequentially across active player slots (p1 -> p2 -> ... -> pN -> p1)
+                  if (isTurnBased && currentGameStateRef) {
+                    const capCount = getGameCapacity(activeGameObj);
+                    const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
+                    const senderSlot = /^p[1-4]$/.test(String(mv.senderRole || "")) ? mv.senderRole : currentSyncedTurnRole;
+                    const sIdx = Math.max(0, slots.indexOf(senderSlot));
+                    const nextSlot = slots[(sIdx + 1) % slots.length];
+                    if (nextSlot !== currentSyncedTurnRole) {
+                      update(currentGameStateRef, { turn: nextSlot, maxPlayers: capCount, turnUpdatedAt: Date.now() }).catch(() => {});
+                    }
+                  }
                 }
               });
             }
@@ -6100,6 +6230,7 @@
         title,
         category,
         orientation,
+        maxPlayers: getGameCapacity({ title, category, orientation, code, maxPlayers: document.getElementById("devGameMaxPlayers")?.value }),
         author: devGoogleProfile.name || playerName,
         authorEmail: devGoogleProfile.email,
         authorUid: devGoogleProfile.uid || currentUserUid || "",
@@ -6152,6 +6283,7 @@
                 title: String(val.title || "Untitled Game"),
                 category: String(val.category || "Arcade"),
                 orientation: String(val.orientation || "auto"),
+                maxPlayers: Number(val.maxPlayers) || 2,
                 author: String(val.author || "Developer"),
                 authorEmail: String(val.authorEmail || ""),
                 authorUid: String(val.authorUid || ""),
