@@ -163,6 +163,29 @@
     return null;
   }
 
+  function isElementTrulyVisible(el) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (rect && (rect.width < 2 || rect.height < 2)) return false;
+      var cur = el;
+      var depth = 0;
+      while (cur && cur.nodeType === 1 && depth < 12) {
+        var st = global.getComputedStyle ? global.getComputedStyle(cur) : null;
+        if (st) {
+          if (st.display === "none" || st.visibility === "hidden") return false;
+          if (parseFloat(st.opacity) <= 0.05) return false;
+        }
+        if (cur.hasAttribute && cur.hasAttribute("hidden")) return false;
+        cur = cur.parentElement;
+        depth++;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function detectDomTurnOwner() {
     try {
       if (!document || !document.body) return null;
@@ -173,14 +196,13 @@
       for (var i = 0; i < candidates.length; i++) {
         var el = candidates[i];
         if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+        if (!isElementTrulyVisible(el)) continue;
         var dt = el.getAttribute && el.getAttribute("data-turn");
         if (dt) {
           var dtl = String(dt).toLowerCase();
           if (dtl === "ai" || dtl === "bot" || dtl === "opponent" || dtl === "p2") return isOpponentAI() ? "ai" : "opponent";
           if (dtl === "player" || dtl === "human" || dtl === "p1" || dtl === roomContext.role) return "player";
         }
-        var st = global.getComputedStyle ? global.getComputedStyle(el) : null;
-        if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
         var t = (el.innerText || el.textContent || "").trim();
         if (!t || t.length > 85) continue;
         var res = classifyTurnText(t);
@@ -582,15 +604,8 @@
   }
 
   function syncDomTurnAndStateToHost() {
-    // Check automatic DOM outcome fallback
-    if (!lastReportedResult) {
-      var domOutcome = detectDomMatchOutcome();
-      if (domOutcome) {
-        lastReportedResult = domOutcome;
-        postToHost({ gwType: "GW_MATCH_RESULT", outcome: domOutcome, ts: Date.now() });
-      }
-    }
-
+    // Never fire GW_MATCH_RESULT by blind DOM text scraping (hidden win/lose modals cause instant false victories!)
+    // Match results are reported strictly via explicit GameWiseSDK.reportWin/reportLose/reportDraw/matchOver calls.
     if (!isTurnBasedMode()) return;
 
     // In real human multiplayer, Host Firebase state is single source of truth
