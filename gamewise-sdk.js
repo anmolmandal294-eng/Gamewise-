@@ -1,5 +1,5 @@
 /**
- * GameWise Official Universal SDK v2.3 + Master AI Orchestrator & Live Turn Sync
+ * GameWise Official Universal SDK v2.4 + Master AI Orchestrator & Live Turn Sync
  * Manages smooth one-by-one turn pacing, automatic DOM turn detection (Green/Red Turn Pill),
  * hidden entity registry (GW-REAL-* vs GW-BOT-*), and cross-origin iframe sync.
  * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
@@ -30,7 +30,7 @@
     },
     language: "en",
     _aiRegistry: null,
-    sdkVersion: "2.3.0"
+    sdkVersion: "2.4.0"
   };
 
   function postToHost(payload) {
@@ -132,7 +132,7 @@
   }
 
   var GameWiseSDK = {
-    version: "2.3.0",
+    version: "2.4.0",
     isIntegrated: true,
 
     init: function (cb) {
@@ -140,7 +140,7 @@
         initListeners.push(cb);
         try { cb(GameWiseSDK.getContext()); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
       return GameWiseSDK.getContext();
     },
 
@@ -182,7 +182,11 @@
 
     setScore: function (score) {
       var val = Number(score) || 0;
-      postToHost({ gwType: "GW_SCORE", score: val, ts: Date.now() });
+      var now = Date.now();
+      if (this._lastScoreSent === val && now - (this._lastScoreAt || 0) < 250) return;
+      this._lastScoreSent = val;
+      this._lastScoreAt = now;
+      postToHost({ gwType: "GW_SCORE", score: val, ts: now });
     },
 
     sendMove: function (data) {
@@ -226,7 +230,7 @@
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
       Object.assign(roomContext, d.context);
       initListeners.forEach(function (fn) {
@@ -251,7 +255,7 @@
   });
 
   function startSdkTurnWatchers() {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
+    postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
     syncDomTurnToHost();
     if (document.body && typeof MutationObserver !== "undefined") {
       var debounce = null;
