@@ -404,7 +404,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v21)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v23)</p>
         </div>
       </div>
     </div>
@@ -499,7 +499,7 @@
         <div class="space-y-4">
           <div class="glass rounded-2xl p-4">
             <h3 class="text-sm font-extrabold text-white mb-2">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
-            <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap a friend to open private chat.</p>
+            <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap a friend to open private chat (Works without Gmail login).</p>
             <div id="myFriendsList" class="space-y-2 max-h-52 smooth-scroll"></div>
           </div>
 
@@ -1003,6 +1003,25 @@
         <div id="adminDevelopersList" class="space-y-2"></div>
       </div>
 
+      <!-- Player Reports & 7-Day Auto-Ban Manager (Admin Control) -->
+      <div class="glass rounded-2xl p-5 border border-rose-500/35 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-rose-400">🚩 Player Reports & 7-Day Auto-Ban Center</h3>
+            <p class="text-[11px] text-slate-400">Kisi bhi player ko <strong>10 se zyada reports (11+)</strong> milte hi woh automatically <strong>7 days</strong> ke liye ban ho jata hai. Sabhi reports aur violations yahan live dikhenge.</p>
+          </div>
+          <span id="adminReportsCountBadge" class="text-xs bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Reports</span>
+        </div>
+        <div id="adminReportsList" class="space-y-2.5 max-h-72 smooth-scroll"></div>
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-amber-300">🚫 Currently Banned Players (7-Day Auto / Manual)</h4>
+            <span id="adminBannedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Banned</span>
+          </div>
+          <div id="adminBannedPlayersList" class="space-y-2 max-h-48 smooth-scroll"></div>
+        </div>
+      </div>
+
       <!-- Owner Live Ad Revenue & Edge-Ad Controller (100% Active Control for Owner) -->
       <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -1223,7 +1242,37 @@
     </div>
   </div>
 
-    <!-- Non-blocking Toast Notification Banner -->
+    <!-- Global Floating Incoming Game Challenge Popup (Visible on ALL tabs!) -->
+  <div id="globalChallengePopup" class="hidden fixed top-16 right-3 left-3 sm:left-auto sm:w-80 z-[82] glass rounded-2xl p-3.5 border border-amber-500/50 shadow-2xl space-y-2.5 animate-profile-in">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold text-amber-300">⚔️ Incoming Game Challenge!</span>
+      <span id="globalChallengeTimerPill" class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">60s</span>
+    </div>
+    <div>
+      <p id="globalChallengeTitle" class="text-xs font-extrabold text-white truncate">🎮 Game</p>
+      <p id="globalChallengeFrom" class="text-[11px] text-slate-300 truncate">From Player</p>
+    </div>
+    <div class="flex gap-2 no-select">
+      <button type="button" id="globalChallengeAcceptBtn" onclick="acceptTopGlobalChallenge()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer">✅ Accept</button>
+      <button type="button" id="globalChallengeDeclineBtn" onclick="declineTopGlobalChallenge()" class="flex-1 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer">✕ Reject</button>
+    </div>
+  </div>
+
+  <!-- 7-Day Auto-Ban Enforcement Overlay -->
+  <div id="userBanOverlay" class="hidden fixed inset-0 z-[99] bg-slate-950/98 backdrop-blur-xl flex items-center justify-center p-5 text-center">
+    <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full border border-rose-500/50 shadow-2xl space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-4xl">🚫</div>
+      <h2 class="text-xl font-extrabold text-rose-400">Account Temporarily Banned</h2>
+      <p id="userBanReasonText" class="text-xs text-slate-300 leading-relaxed">Aapke account par 10 se zyada player reports aane ki wajah se 7 dino ka auto-ban lagaya gaya hai.</p>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
+        <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Ban Expires In</p>
+        <p id="userBanCountdownText" class="text-base font-extrabold text-amber-300 mt-0.5">7 days</p>
+      </div>
+      <p class="text-[11px] text-slate-500">Ban khatam hone ke baad aap dobara GameWise par khel sakte hain.</p>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Notification Banner -->
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- Firebase Modular SDK Integration -->
@@ -2301,7 +2350,7 @@
       var lastReportedTurn = "";
 
       var sdkObj = {
-        version: "2.3.0",
+        version: "2.4.0",
         isIntegrated: true,
         role: initCfg.role || "p1",
         playerName: initCfg.playerName || "Player",
@@ -2315,7 +2364,7 @@
         _aiRegistry: initCfg._aiRegistry || null,
         init: function(cb) {
           if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
-          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() }, "*");
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() }, "*");
           return sdkObj.getContext();
         },
         getContext: function() {
@@ -2377,7 +2426,7 @@
 
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
-      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() }, "*");
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() }, "*");
 
       function isUtilityOrHudElement(el, txt) {
         var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
@@ -3131,8 +3180,9 @@
           if (oppEl) oppEl.innerText = Math.max(0, sc - Math.floor(Math.random() * 2));
         }
       } else if (event.data.gwType === "GW_MOVE") {
-        if (!isBotMatch && currentCustomSyncRef) {
-          set(currentCustomSyncRef, {
+        if (!isBotMatch && currentRoomId) {
+          push(ref(db, `game_rooms/${currentRoomId}/moves`), {
+            senderUid: currentUserUid,
             senderRole: myRole,
             payload: event.data.payload,
             ts: Date.now()
@@ -3195,54 +3245,33 @@
       updateDeveloperAndOwnerUI();
     }
 
-    // ==================== ZERO-GHOST PRESENCE ENGINE ====================
+    // ==================== HIGH-SCALE 1,000+ PLAYER PRESENCE ENGINE (ZERO-LAG DEBOUNCED) ====================
+    let presenceRenderTimer = null;
     function evaluatePresenceSnapshot(snap) {
       const now = Date.now();
       const activeRealUsers = [];
       const seenDevices = new Set();
       const seenUids = new Set();
-      const seenSessions = new Set();
 
       if (snap && snap.exists()) {
         snap.forEach(child => {
           const p = child.val();
           const uid = child.key;
-
-          if (!p || typeof p !== "object" || !p.online) {
-            if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
-            return;
-          }
+          if (!p || typeof p !== "object" || !p.online) return;
 
           const lastPing = Number(p.ts) || 0;
-
-          if (now - lastPing > 18000) {
-            if (uid !== currentUserUid) {
+          if (now - lastPing > 65000) {
+            // Only Owner/Admin cleans stale ghost records to avoid 1000x write storms
+            if (isOwnerVerified && uid !== currentUserUid) {
               remove(ref(db, `presence/${uid}`)).catch(() => {});
             }
             return;
           }
 
-          if (uid !== currentUserUid && p.deviceId && p.deviceId === deviceId) {
-            remove(ref(db, `presence/${uid}`)).catch(() => {});
-            return;
-          }
-
           if (p.deviceId) {
-            if (seenDevices.has(p.deviceId)) {
-              if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
-              return;
-            }
+            if (seenDevices.has(p.deviceId)) return;
             seenDevices.add(p.deviceId);
           }
-
-          if (p.sessionId) {
-            if (seenSessions.has(p.sessionId)) {
-              if (uid !== currentUserUid) remove(ref(db, `presence/${uid}`)).catch(() => {});
-              return;
-            }
-            seenSessions.add(p.sessionId);
-          }
-
           if (seenUids.has(uid)) return;
           seenUids.add(uid);
 
@@ -3267,7 +3296,14 @@
       const count = Math.max(1, activeRealUsers.length);
       document.getElementById("onlineCountText").innerText = count;
       document.getElementById("adminStatOnline").innerText = count;
-      renderOnlinePlayers(activeRealUsers);
+
+      // Debounce DOM rendering so 1,000+ concurrent players never cause frame drops
+      if (!presenceRenderTimer) {
+        presenceRenderTimer = setTimeout(() => {
+          presenceRenderTimer = null;
+          renderOnlinePlayers(latestOnlineList.slice(0, 60));
+        }, 600);
+      }
     }
 
     signInAnonymously(auth).catch(err => {
@@ -3324,25 +3360,25 @@
         onDisconnect(userPresenceRef).remove();
 
         clearInterval(heartbeatInterval);
-        heartbeatInterval = setInterval(writeMyPresence, 7000);
+        heartbeatInterval = setInterval(writeMyPresence, 25000);
 
         clearInterval(ghostSweepInterval);
         ghostSweepInterval = setInterval(() => {
-          get(ref(db, "presence")).then(evaluatePresenceSnapshot).catch(() => {});
+          if (!isOwnerVerified) return;
           get(ref(db, "developers")).then((dSnap) => {
             if (!dSnap || !dSnap.exists()) return;
             const now = Date.now();
             dSnap.forEach(child => {
               const val = child.val();
               const k = child.key;
-              if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 22000)) {
+              if (!val || !val.activeSession || (now - (Number(val.ts) || 0) > 70000)) {
                 if (k !== currentUserUid || !devGoogleProfile) {
                   remove(ref(db, `developers/${k}`)).catch(() => {});
                 }
               }
             });
           }).catch(() => {});
-        }, 8000);
+        }, 30000);
 
         if (!listenersInitialized) {
           listenersInitialized = true;
@@ -3417,12 +3453,21 @@
             }
           });
         }
+        const prevLen = incomingChallengesList.length;
         incomingChallengesList = list;
         renderIncomingGameChallenges();
+        if (list.length > prevLen && list.length > 0) {
+          const newest = list[list.length - 1];
+          showToast(`⚔️ ${newest.fromName || "Player"} challenged you to ${newest.gameTitle || "a game"}!`);
+        }
         clearInterval(challengeTickTimer);
         if (list.length) {
           challengeTickTimer = setInterval(renderIncomingGameChallenges, 1000);
         }
+      }, () => {});
+
+      onValue(ref(db, `banned_users/${uid}`), (snap) => {
+        enforceLocalBanState(snap && snap.exists() ? snap.val() : null);
       }, () => {});
     }
 
@@ -3498,6 +3543,23 @@
             document.getElementById("ownerMobileAdInput").value = ads.mobileAd;
           }
         }
+      }, () => {});
+
+      onValue(query(ref(db, "reports"), limitToLast(100)), (snap) => {
+        const repList = [];
+        if (snap && snap.exists()) {
+          snap.forEach(c => {
+            const v = c.val();
+            if (v && typeof v === "object") repList.unshift({ key: c.key, ...v });
+          });
+        }
+        latestAdminReports = repList;
+        renderAdminReportsAndBans();
+      }, () => {});
+
+      onValue(ref(db, "banned_users"), (snap) => {
+        latestBannedUsersMap = (snap && snap.exists()) ? snap.val() : {};
+        renderAdminReportsAndBans();
       }, () => {});
 
       listenToLoungeChat();
@@ -3947,6 +4009,135 @@
       document.getElementById("reportFriendModal").classList.add("hidden");
     };
 
+    let latestAdminReports = [];
+    let latestBannedUsersMap = {};
+
+    function formatRemainingBan(ms) {
+      if (ms <= 0) return "Expired";
+      const totalMins = Math.ceil(ms / 60000);
+      const days = Math.floor(totalMins / (60 * 24));
+      const hrs = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days}d ${hrs}h remaining`;
+      if (hrs > 0) return `${hrs}h ${mins}m remaining`;
+      return `${mins}m remaining`;
+    }
+
+    function enforceLocalBanState(banRecord) {
+      const overlay = document.getElementById("userBanOverlay");
+      const reasonEl = document.getElementById("userBanReasonText");
+      const cdEl = document.getElementById("userBanCountdownText");
+      if (!overlay) return;
+      if (!banRecord || !banRecord.banUntil || Number(banRecord.banUntil) <= Date.now()) {
+        overlay.classList.add("hidden");
+        return;
+      }
+      if (reasonEl) {
+        reasonEl.innerText = banRecord.reason || "Aapke account par 10 se zyada player reports aane ki wajah se 7 dino ka auto-ban lagaya gaya hai.";
+      }
+      if (cdEl) {
+        cdEl.innerText = formatRemainingBan(Number(banRecord.banUntil) - Date.now());
+      }
+      overlay.classList.remove("hidden");
+      window.closeGameModal();
+    }
+
+    window.adminBanPlayerSevenDays = async function(uid, name, totalReports = 11) {
+      if (!isOwnerVerified || !uid) return;
+      const now = Date.now();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      await set(ref(db, `banned_users/${uid}`), {
+        uid,
+        name: name || "Player",
+        bannedAt: now,
+        banUntil: now + sevenDaysMs,
+        totalReports: Number(totalReports) || 11,
+        reason: "Banned for 7 days by Admin / Violation Reports"
+      }).catch(() => {});
+      showToast(`🚫 ${name || uid} banned for 7 days.`);
+    };
+
+    window.adminUnbanPlayer = async function(uid, name) {
+      if (!isOwnerVerified || !uid) return;
+      await remove(ref(db, `banned_users/${uid}`)).catch(() => {});
+      showToast(`🔓 ${name || uid} unbanned!`);
+    };
+
+    function renderAdminReportsAndBans() {
+      const repBox = document.getElementById("adminReportsList");
+      const repBadge = document.getElementById("adminReportsCountBadge");
+      const banBox = document.getElementById("adminBannedPlayersList");
+      const banBadge = document.getElementById("adminBannedCountBadge");
+      if (!repBox || !banBox) return;
+
+      const reports = latestAdminReports || [];
+      if (repBadge) repBadge.innerText = `${reports.length} Reports`;
+
+      if (!reports.length) {
+        repBox.innerHTML = `<p class="text-xs text-slate-500">No player reports yet.</p>`;
+      } else {
+        // Group reports by reportedUid so Admin clearly sees count + all violation reasons
+        const grouped = {};
+        reports.forEach(r => {
+          const id = r.reportedUid || r.reportedName || "unknown";
+          if (!grouped[id]) {
+            grouped[id] = {
+              uid: r.reportedUid || "",
+              name: r.reportedName || "Player",
+              count: 0,
+              reasons: []
+            };
+          }
+          grouped[id].count++;
+          grouped[id].reasons.push({
+            reason: r.reason || "Violation",
+            by: r.reporterName || "Player",
+            ts: r.ts || 0
+          });
+        });
+
+        const sortedGroups = Object.values(grouped).sort((a, b) => b.count - a.count);
+        repBox.innerHTML = sortedGroups.map(g => {
+          const isBanned = Boolean(g.uid && latestBannedUsersMap[g.uid] && Number(latestBannedUsersMap[g.uid].banUntil) > Date.now());
+          const recentReasons = g.reasons.slice(0, 4).map(x => `<span class="inline-block text-[10px] bg-slate-800 text-slate-200 px-2 py-0.5 rounded-md mr-1 mb-1">• ${escapeHTML(x.reason)} <span class="text-slate-400">(by ${escapeHTML(x.by)})</span></span>`).join("");
+          return `
+            <div class="bg-slate-900/90 border ${g.count > 10 ? 'border-rose-500/60' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-extrabold text-white">👤 ${escapeHTML(g.name)} <span class="text-rose-400">(${g.count} Reports)</span></h4>
+                  <p class="text-[10px] text-slate-400">UID: ${escapeHTML(g.uid || "N/A")} ${g.count > 10 ? '• <strong class="text-rose-300">Auto-Ban Threshold Crossed (>10)</strong>' : ''}</p>
+                </div>
+                <div class="flex gap-1.5 no-select">
+                  ${isBanned
+                    ? `<button type="button" onclick="adminUnbanPlayer('${escapeHTML(g.uid)}', '${escapeHTML(g.name)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🔓 Unban</button>`
+                    : `<button type="button" onclick="adminBanPlayerSevenDays('${escapeHTML(g.uid)}', '${escapeHTML(g.name)}', ${g.count})" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Ban 7d</button>`
+                  }
+                </div>
+              </div>
+              <div class="flex flex-wrap">${recentReasons}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const now = Date.now();
+      const activeBans = Object.values(latestBannedUsersMap || {}).filter(b => b && Number(b.banUntil) > now);
+      if (banBadge) banBadge.innerText = `${activeBans.length} Banned`;
+      if (!activeBans.length) {
+        banBox.innerHTML = `<p class="text-xs text-slate-500">No active banned players right now.</p>`;
+      } else {
+        banBox.innerHTML = activeBans.map(b => `
+          <div class="bg-rose-950/40 border border-rose-500/35 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-rose-300 truncate">🚫 ${escapeHTML(b.name || "Player")} (${Number(b.totalReports || 11)} Reports)</p>
+              <p class="text-[10px] text-amber-300">${escapeHTML(formatRemainingBan(Number(b.banUntil) - now))} • ${escapeHTML(b.reason || "Auto-Ban 7 Days")}</p>
+            </div>
+            <button type="button" onclick="adminUnbanPlayer('${escapeHTML(b.uid)}', '${escapeHTML(b.name || "Player")}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">🔓 Unban</button>
+          </div>
+        `).join("");
+      }
+    }
+
     window.submitFriendReportForm = async function(e) {
       e.preventDefault();
       const reporterId = (auth.currentUser && auth.currentUser.uid) || currentUserUid || deviceId;
@@ -3954,18 +4145,47 @@
         showToast("⚠️ Select a player to report.");
         return;
       }
+      const targetUid = reportingFriendTarget.uid;
+      const targetName = reportingFriendTarget.name;
       const reasonEl = document.getElementById("reportReasonSelect");
       const reason = (reasonEl && reasonEl.value) || "Other violation";
       try {
+        const now = Date.now();
         await push(ref(db, "reports"), {
-          reportedUid: reportingFriendTarget.uid,
-          reportedName: reportingFriendTarget.name,
+          reportedUid: targetUid,
+          reportedName: targetName,
           reporterUid: reporterId,
           reporterName: playerName,
           reason,
-          ts: Date.now()
+          ts: now
         });
-        showToast(`🚩 Report submitted against ${reportingFriendTarget.name}!`);
+
+        // Track per-player report count & automatically ban for 7 days if reports > 10
+        const playerRepRef = ref(db, `player_reports/${targetUid}/${reporterId}`);
+        await set(playerRepRef, { reporterUid: reporterId, reporterName: playerName, reason, ts: now }).catch(() => {});
+
+        const allRepSnap = await get(ref(db, `player_reports/${targetUid}`)).catch(() => null);
+        let totalCount = 0;
+        if (allRepSnap && allRepSnap.exists()) {
+          allRepSnap.forEach(() => { totalCount++; });
+        }
+        if (totalCount > 10) {
+          const existingBanSnap = await get(ref(db, `banned_users/${targetUid}`)).catch(() => null);
+          const alreadyBanned = existingBanSnap && existingBanSnap.exists() && Number(existingBanSnap.val().banUntil || 0) > now;
+          if (!alreadyBanned) {
+            await set(ref(db, `banned_users/${targetUid}`), {
+              uid: targetUid,
+              name: targetName,
+              bannedAt: now,
+              banUntil: now + (7 * 24 * 60 * 60 * 1000),
+              totalReports: totalCount,
+              reason: `Auto-banned for 7 days (${totalCount} violation reports)`
+            }).catch(() => {});
+          }
+          showToast(`🚫 ${targetName} crossed 10+ reports and has been auto-banned for 7 days!`);
+        } else {
+          showToast(`🚩 Report submitted against ${targetName}! (${totalCount}/10)`);
+        }
       } catch (err) {
         console.error("Report submit failed:", err);
         showToast(`⚠️ Report error: ${err.message || "Check Firebase Rules"}`);
@@ -4095,6 +4315,20 @@
       await joinExistingRoom(ch.roomId, ch.fromUid, ch.fromName);
     };
 
+    window.acceptTopGlobalChallenge = function() {
+      const pop = document.getElementById("globalChallengePopup");
+      const uid = pop && pop.dataset.fromUid;
+      if (pop) pop.classList.add("hidden");
+      if (uid) window.acceptGameChallenge(uid);
+    };
+
+    window.declineTopGlobalChallenge = function() {
+      const pop = document.getElementById("globalChallengePopup");
+      const uid = pop && pop.dataset.fromUid;
+      if (pop) pop.classList.add("hidden");
+      if (uid) window.declineGameChallenge(uid);
+    };
+
     window.declineGameChallenge = async function(fromUid) {
       if (!currentUserUid || !fromUid) return;
       await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
@@ -4117,9 +4351,25 @@
         return true;
       });
 
+      const globalPop = document.getElementById("globalChallengePopup");
       if (!valid.length) {
         box.classList.add("hidden");
+        if (globalPop) globalPop.classList.add("hidden");
         return;
+      }
+
+      // Show Global Floating Accept/Reject Popup on EVERY tab so player never misses a challenge!
+      const topCh = valid[0];
+      const topSecs = Math.max(0, Math.ceil((Number(topCh.expiresAt || 0) - now) / 1000));
+      if (globalPop) {
+        const gTitle = document.getElementById("globalChallengeTitle");
+        const gFrom = document.getElementById("globalChallengeFrom");
+        const gTimer = document.getElementById("globalChallengeTimerPill");
+        if (gTitle) gTitle.innerText = `🎮 ${topCh.gameTitle || "Game"}`;
+        if (gFrom) gFrom.innerText = `Challenged by ${topCh.fromName || "Player"}`;
+        if (gTimer) gTimer.innerText = `${topSecs}s`;
+        globalPop.dataset.fromUid = topCh.fromUid || "";
+        globalPop.classList.remove("hidden");
       }
 
       box.classList.remove("hidden");
@@ -4451,7 +4701,7 @@
 
     async function claimHiddenFourPlayerShard(game) {
       const now = Date.now();
-      const shardsRootRef = ref(db, `game_shards/${game.id}`);
+      const shardsRootRef = query(ref(db, `game_shards/${game.id}`), limitToLast(12));
       let snap = null;
       try {
         snap = await get(shardsRootRef);
@@ -4634,19 +4884,20 @@
         }
       }, 1000);
 
-      activeRoomWatchRef = roomRef;
-      onValue(roomRef, (rSnap) => {
-        const rData = rSnap.val();
-        if (rData && rData.status === "matched" && rData.player2) {
+      const roomStatusRef = ref(db, `game_rooms/${roomId}/status`);
+      activeRoomWatchRef = roomStatusRef;
+      onValue(roomStatusRef, async (sSnap) => {
+        if (sSnap.val() === "matched") {
           clearTimeout(matchTimeout);
           clearInterval(countdownInterval);
-          off(roomRef);
+          off(roomStatusRef);
           activeRoomWatchRef = null;
           activeLobbyWaitRef = null;
-          if (rData.gameTitle) {
-            activeGameObj = resolveGameObjectFromRoomData(rData, activeGameObj.id);
-          }
-          enterGameRoom(roomId, rData.player2Uid, rData.player2, false);
+          const p2Snap = await get(ref(db, `game_rooms/${roomId}/player2`)).catch(() => null);
+          const p2UidSnap = await get(ref(db, `game_rooms/${roomId}/player2Uid`)).catch(() => null);
+          const p2Name = (p2Snap && p2Snap.val()) || "Player";
+          const p2Uid = (p2UidSnap && p2UidSnap.val()) || "";
+          enterGameRoom(roomId, p2Uid, p2Name, false);
         }
       });
 
@@ -5384,13 +5635,20 @@
             }
           });
 
-          currentCustomSyncRef = ref(db, `game_rooms/${roomId}/customMove`);
+          const roomJoinedAtTs = Date.now();
+          let lastProcessedMoveKey = "";
+          currentCustomSyncRef = query(ref(db, `game_rooms/${roomId}/moves`), limitToLast(1));
           onValue(currentCustomSyncRef, (snap) => {
             if (snap.exists()) {
-              const mv = snap.val();
-              if (mv.senderRole !== myRole && f && f.contentWindow) {
-                f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
-              }
+              snap.forEach(c => {
+                const mv = c.val();
+                if (!mv || c.key === lastProcessedMoveKey) return;
+                if (Number(mv.ts || 0) < roomJoinedAtTs - 1500) return;
+                lastProcessedMoveKey = c.key;
+                if (mv.senderUid !== currentUserUid && mv.senderRole !== myRole && f && f.contentWindow) {
+                  f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
+                }
+              });
             }
           });
         }
@@ -5828,8 +6086,8 @@
         }
       }
       if (type === "code") {
-        if (!code || new Blob([code]).size > 250000) {
-          showToast("⚠️ Valid HTML code required (max 250KB).");
+        if (!code || new Blob([code]).size > 600 * 1024) {
+          showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
         if (!hasGameWiseSdkInCode(code)) {
