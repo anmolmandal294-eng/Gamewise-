@@ -192,6 +192,103 @@
     html.light-theme #mobileBottomAdBar {
       background-color: rgba(248, 250, 252, 0.96) !important;
     }
+
+    /* Transparent Floating In-Game Chat Box & Corner Icon */
+    .gw-floating-chat-btn {
+      background: rgba(79, 70, 229, 0.72);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .gw-floating-chat-box {
+      background: rgba(9, 13, 22, 0.38);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+    .gw-floating-chat-box .gw-chat-header {
+      background: rgba(15, 23, 42, 0.36);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gw-floating-chat-box .gw-chat-form {
+      background: rgba(15, 23, 42, 0.36);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gw-floating-chat-box .gw-chat-input {
+      background: rgba(15, 23, 42, 0.52) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    }
+    .gw-floating-chat-box .gw-chat-input::placeholder {
+      color: rgba(226, 232, 240, 0.72);
+    }
+    .gw-chat-text-shadow {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+    .gw-chat-peek {
+      background: rgba(9, 13, 22, 0.58);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Landscape / Horizontal & Portrait Preview Stage */
+    #previewStageWrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+    }
+    #fullscreenPreviewFrame {
+      transition: transform 0.22s ease, width 0.22s ease, height 0.22s ease;
+    }
+
+    /* Compact Square-Box Game Cards (Crisp Uncropped 1:1 Icons) */
+    .gw-game-tile {
+      transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .gw-game-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(129, 140, 248, 0.55);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    }
+    .gw-game-tile:active {
+      transform: scale(0.96);
+    }
+    .gw-icon-stage {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .gw-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Keep white text crisp inside dark-glass & gradient surfaces even in Light Theme */
+    html.light-theme #heroArcadeCard,
+    html.light-theme #heroArcadeCard h2,
+    html.light-theme #heroArcadeCard p,
+    html.light-theme #floatingChatToggleBtn,
+    html.light-theme #floatingChatPeekBubble,
+    html.light-theme #floatingChatBox,
+    html.light-theme #floatingChatBox .text-white,
+    html.light-theme #floatingChatBox .gw-chat-header,
+    html.light-theme .gw-force-white {
+      color: #ffffff !important;
+    }
   </style>
 </head>
 <body class="flex flex-col pb-20 xl:pb-6">
@@ -307,7 +404,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v18)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v20)</p>
         </div>
       </div>
     </div>
@@ -346,29 +443,40 @@
   <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pb-10">
 
     <!-- ==================== TAB 1: ARCADE ==================== -->
-    <section id="view-arcade" class="space-y-5 mt-2">
-      <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/80 via-slate-900 to-sky-900/70 border border-indigo-500/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <section id="view-arcade" class="space-y-4 mt-2">
+      <!-- Big Hero Banner (Random Match & Room Code kept full-size) -->
+      <div id="heroArcadeCard" class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/90 via-slate-900 to-sky-900/80 border border-indigo-500/25 shadow-xl shadow-indigo-950/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded-full">Zero-Lag Global Sync Engine</span>
-          <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-1.5">Play Live With Anyone</h2>
-          <p data-i18n="heroSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Match with global players in real-time, send friend requests, and chat privately.</p>
+          <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-bold text-sky-300 bg-sky-500/15 px-2.5 py-0.5 rounded-full">Zero-Lag Global Sync Engine</span>
+          <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-1.5 text-white">Play Live With Anyone</h2>
+          <p data-i18n="heroSubtitle" class="text-xs sm:text-sm text-slate-200 mt-1">Match with global players in real-time, send friend requests, and chat privately.</p>
         </div>
         <div class="flex flex-wrap gap-2 w-full md:w-auto no-select">
-          <button type="button" onclick="quickRandomGame()" class="flex-1 md:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition cursor-pointer">
+          <button type="button" onclick="quickRandomGame()" class="flex-1 md:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white gw-force-white font-bold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition cursor-pointer">
             ⚡ <span data-i18n="btnRandomMatch">Random Match</span>
           </button>
-          <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
+          <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800/95 hover:bg-slate-700 border border-slate-600/80 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
             🔑 <span data-i18n="btnRoomCode">Room Code</span>
           </button>
         </div>
       </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <h3 data-i18n="gamesSectionTitle" class="text-sm font-bold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
-          <span id="gameCountLabel" class="text-xs text-slate-400">2 Games Live</span>
+      <!-- Compact Multi-Box Square Tile Games Grid -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 data-i18n="gamesSectionTitle" class="text-sm font-extrabold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
+            <span id="gameCountLabel" class="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">2 Live</span>
+          </div>
+          <div id="arcadeCategoryFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
+            <button type="button" onclick="setArcadeCategoryFilter('all')" id="cat-filter-all" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0">All</button>
+            <button type="button" onclick="setArcadeCategoryFilter('board')" id="cat-filter-board" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">♟️ Board</button>
+            <button type="button" onclick="setArcadeCategoryFilter('puzzle')" id="cat-filter-puzzle" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🧩 Puzzle</button>
+            <button type="button" onclick="setArcadeCategoryFilter('action')" id="cat-filter-action" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">⚔️ Action</button>
+            <button type="button" onclick="setArcadeCategoryFilter('arcade')" id="cat-filter-arcade" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🕹️ Arcade</button>
+          </div>
         </div>
-        <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="gamesGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3"></div>
       </div>
     </section>
 
@@ -581,8 +689,8 @@
           <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <label class="block text-xs font-bold text-slate-200">Game Icon (Optional • Max 80 KB)</label>
-                <p class="text-[10px] text-slate-400">Auto-compressed to compact size so cloud database stays light.</p>
+                <label class="block text-xs font-bold text-slate-200">Game Icon (1:1 Full Fit • Max 500 KB)</label>
+                <p class="text-[10px] text-slate-400">Full icon cleanly fits in 1:1 square tile without cropping (Auto-compressed &lt;= 32 KB).</p>
               </div>
               <div class="flex items-center gap-2 no-select">
                 <label class="cursor-pointer text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-bold transition">
@@ -602,7 +710,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label data-i18n="lblGameTitle" class="block text-xs font-bold text-slate-300 mb-1">Game Title *</label>
               <input id="devGameTitle" required maxlength="35" type="text" placeholder="e.g. Neon Space Shooter" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:border-indigo-500 focus:outline-none" />
@@ -615,6 +723,15 @@
                 <option value="Board">Board</option>
                 <option value="Puzzle">Puzzle</option>
                 <option value="Action">Action</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Screen Orientation</label>
+              <select id="devGameOrientation" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                <option value="auto">Auto (Responsive)</option>
+                <option value="portrait">📱 Portrait (Vertical)</option>
+                <option value="landscape">📺 Landscape (Horizontal)</option>
               </select>
             </div>
 
@@ -753,41 +870,65 @@
     </div>
   </div>
 
-  <!-- ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW (DEVELOPER & ADMIN) ==================== -->
-  <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[65] bg-slate-950 flex flex-col">
-    <div class="px-3 sm:px-5 pb-2.5 safe-top-pad bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition shrink-0 cursor-pointer">
+  <!-- ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW (DEVELOPER & ADMIN — PORTRAIT + LANDSCAPE) ==================== -->
+  <div id="dedicatedFullscreenPreviewModal" class="hidden fixed inset-0 z-[65] bg-black flex flex-col">
+    <div id="previewModalHeaderBar" class="px-2.5 sm:px-4 pb-2 safe-top-pad bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-2 no-select shrink-0 z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl transition shrink-0 cursor-pointer">
           ← Back
         </button>
         <div class="truncate">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <h3 id="previewModalGameTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Game Full-Screen Preview</h3>
-            <span id="previewModeBadge" class="hidden sm:inline-block text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
-              ⚡ Zero-Lag Optimized
+            <span id="previewModeBadge" class="hidden md:inline-block text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
+              ⚡ Zero-Lag
             </span>
           </div>
-          <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">iOS, Android, Tablet & Desktop GPU Accelerated</p>
+          <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">Portrait & Landscape Full-Screen Ready</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button type="button" onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold px-2.5 py-2 rounded-xl border border-slate-700 transition cursor-pointer" title="Restart Game">
-          🔄 Restart
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap justify-end">
+        <button type="button" id="previewOrientationToggleBtn" onclick="cyclePreviewOrientation()" class="bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="Switch Auto / Portrait / Landscape">
+          ✨ Auto
         </button>
-        <div id="adminPreviewActionGroup" class="hidden flex items-center gap-1.5">
-          <button type="button" onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow transition cursor-pointer">
+        <button type="button" id="previewTrueFullscreenBtn" onclick="togglePreviewNativeFullscreen()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Full Screen">
+          ⛶ Full
+        </button>
+        <button type="button" onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-bold px-2 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Restart Game">
+          🔄
+        </button>
+        <button type="button" onclick="togglePreviewHeaderCollapse(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold px-2 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Hide Bar for Max Screen">
+          ▲
+        </button>
+        <div id="adminPreviewActionGroup" class="hidden flex items-center gap-1">
+          <button type="button" onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow transition cursor-pointer">
             ✅ Approve
           </button>
-          <button type="button" onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow transition cursor-pointer">
+          <button type="button" onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow transition cursor-pointer">
             🗑️ Reject
           </button>
         </div>
       </div>
     </div>
 
+    <!-- Floating Mini Pill when Header Bar is Hidden for Ultra-Clean Fullscreen -->
+    <div id="previewFloatingRestoreControls" class="hidden fixed top-2 right-2 z-30 flex items-center gap-1.5 no-select">
+      <button type="button" onclick="cyclePreviewOrientation()" id="previewFloatingOrientBtn" class="bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md text-sky-300 border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
+        📺 Rotate
+      </button>
+      <button type="button" onclick="togglePreviewHeaderCollapse(false)" class="bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md text-white border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
+        ▼ Controls
+      </button>
+      <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-rose-600/80 hover:bg-rose-500 backdrop-blur-md text-white border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
+        ✕
+      </button>
+    </div>
+
     <div id="fullscreenPreviewViewport" class="flex-1 w-full h-full bg-black relative overflow-hidden gpu-layer">
-      <iframe id="fullscreenPreviewFrame" sandbox="allow-scripts allow-pointer-lock" class="w-full h-full border-0 block gpu-layer"></iframe>
+      <div id="previewStageWrapper">
+        <iframe id="fullscreenPreviewFrame" sandbox="allow-scripts allow-pointer-lock allow-forms" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block gpu-layer"></iframe>
+      </div>
     </div>
   </div>
 
@@ -902,10 +1043,13 @@
       </div>
 
       <div class="flex items-center gap-1.5">
+        <button type="button" id="arenaLandscapeToggleBtn" onclick="toggleArenaLandscapeMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer" title="Switch Portrait / Landscape">
+          📺
+        </button>
         <button type="button" id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full transition shadow cursor-pointer">
           ➕ <span data-i18n="btnAddFriend">Add Friend</span>
         </button>
-        <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[160px] sm:max-w-xs">
+        <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[140px] sm:max-w-xs">
           Searching...
         </span>
       </div>
@@ -921,18 +1065,34 @@
       </button>
     </div>
 
-    <div id="arenaContainer" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden">
-      <div id="gameStage" class="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-slate-950 smooth-scroll gpu-layer"></div>
+    <div id="arenaContainer" class="hidden relative flex-1 flex flex-col overflow-hidden">
+      <div id="gameStage" class="flex-1 w-full h-full flex flex-col items-center justify-center p-1.5 sm:p-3 bg-slate-950 overflow-hidden gpu-layer"></div>
 
-      <div class="h-44 lg:h-auto lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-900/90 flex flex-col safe-bottom-pad">
-        <div class="px-3 py-2 border-b border-slate-800 text-xs font-bold text-slate-300 flex justify-between no-select">
-          <span>💬 <span data-i18n="liveMatchChat">Live Match Chat</span></span>
-          <span class="text-emerald-400">● Synced</span>
+      <!-- Brief Transparent Incoming Message Peek (Non-Blocking pointer-events-none) -->
+      <div id="floatingChatPeekBubble" class="hidden pointer-events-none absolute bottom-16 right-3 z-40 max-w-[220px] px-3 py-1.5 rounded-xl gw-chat-peek text-[11px] font-semibold text-white gw-chat-text-shadow truncate transition-opacity duration-200"></div>
+
+      <!-- Compact Corner Floating Chat Icon Button -->
+      <button type="button" id="floatingChatToggleBtn" onclick="openFloatingChatBox()" aria-label="Open Chat" class="absolute bottom-3 right-3 z-40 w-11 h-11 rounded-full gw-floating-chat-btn text-white flex items-center justify-center text-lg transition active:scale-95 no-select cursor-pointer">
+        <span>💬</span>
+        <span id="floatingChatUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+      </button>
+
+      <!-- Transparent Floating Overlay Chat Box (Auto-Collapses after 3s inactivity) -->
+      <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-3 right-3 z-40 w-[265px] sm:w-[305px] max-w-[calc(100vw-24px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
+        <div class="gw-chat-header px-3 py-1.5 text-[11px] font-extrabold text-white gw-chat-text-shadow flex items-center justify-between no-select">
+          <span class="flex items-center gap-1.5">
+            <span>💬</span>
+            <span data-i18n="liveMatchChat">Live Chat</span>
+            <span class="text-[9px] text-emerald-300 font-bold">● 3s Auto</span>
+          </span>
+          <button type="button" onclick="collapseFloatingChat(); event.stopPropagation();" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold flex items-center justify-center cursor-pointer" title="Minimize to Corner Icon">
+            −
+          </button>
         </div>
-        <div id="roomChatMessages" class="flex-1 p-3 smooth-scroll space-y-2 text-xs"></div>
-        <form onsubmit="sendRoomChat(event)" class="p-2 border-t border-slate-800 flex gap-1.5">
-          <input id="roomChatInput" type="text" maxlength="100" placeholder="Say hi..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
-          <button type="submit" data-i18n="btnSend" class="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg no-select">Send</button>
+        <div id="roomChatMessages" onscroll="resetFloatingChatAutoHide()" class="flex-1 p-2.5 smooth-scroll space-y-1.5 text-xs gw-chat-text-shadow"></div>
+        <form onsubmit="sendRoomChat(event)" class="gw-chat-form p-1.5 flex gap-1.5">
+          <input id="roomChatInput" type="text" maxlength="100" oninput="resetFloatingChatAutoHide()" onfocus="resetFloatingChatAutoHide()" onkeydown="resetFloatingChatAutoHide()" placeholder="Say hi..." class="gw-chat-input flex-1 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none" />
+          <button type="submit" data-i18n="btnSend" class="bg-indigo-600/85 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl no-select cursor-pointer">Send</button>
         </form>
       </div>
     </div>
@@ -1043,14 +1203,14 @@
         <button type="button" onclick="closeDevIconEditModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <p id="editIconGameLabel" class="text-xs font-bold text-white truncate">Game Title</p>
-      <p class="text-[11px] text-slate-400">Sirf icon badla ja sakta hai. File max 80 KB (compressed &lt;= 28 KB).</p>
+      <p class="text-[11px] text-slate-400">Sirf icon badla ja sakta hai. File max 500 KB (1:1 full fit, auto-compressed &lt;= 32 KB).</p>
       <div class="flex items-center gap-3">
         <div id="editModalIconPreview" class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
           🕹️
         </div>
         <div class="space-y-1.5 flex-1">
           <label class="cursor-pointer inline-block text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg transition">
-            📂 Select Icon (Max 80 KB)
+            📂 Select Icon (Max 500 KB)
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleEditModalIconFile(event)" class="hidden" />
           </label>
           <p id="editModalIconMeta" class="text-[10px] text-emerald-400 font-semibold">No new icon selected</p>
@@ -1558,7 +1718,7 @@
       document.getElementById("profileWinEmail").innerText = devGoogleProfile.email;
       const avatarBox = document.getElementById("profileWinAvatar");
       if (devGoogleProfile.photoURL) {
-        avatarBox.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Profile" class="w-full h-full object-cover rounded-xl" />`;
+        avatarBox.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Profile" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
       } else {
         avatarBox.innerText = "👤";
       }
@@ -1621,7 +1781,7 @@
 
       listBox.innerHTML = rows.map(item => {
         const thumbHtml = item.iconData
-          ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0" />`
+          ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-10 h-10 rounded-lg object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
           : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">🕹️</div>`;
         return `
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-profile-in">
@@ -1703,7 +1863,7 @@
         if (openProfBtn) openProfBtn.classList.remove("hidden");
         logoutBtn.classList.remove("hidden");
         if (devGoogleProfile.photoURL) {
-          avatarEl.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Dev" class="w-full h-full object-cover rounded-xl" />`;
+          avatarEl.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Dev" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
         } else {
           avatarEl.innerHTML = "✅";
         }
@@ -2009,8 +2169,14 @@
         this.activeAgent = chosen;
         return this.activeAgent;
       },
+      isTurnBasedCategory: function(gameObj) {
+        const cat = String((gameObj && gameObj.category) || "").trim().toLowerCase();
+        return cat.includes("board") || cat.includes("puzzle");
+      },
       buildContextPayload: function(isBot = true, realOppUid = null, realOppName = null) {
         const myHiddenId = this.registerRealPlayer(currentUserUid || deviceId, playerName);
+        const turnBasedFlag = this.isTurnBasedCategory(activeGameObj);
+        const gameCat = String((activeGameObj && activeGameObj.category) || "");
         if (isBot) {
           const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
           return {
@@ -2018,6 +2184,8 @@
             playerName: playerName,
             opponentName: agent.name,
             isBotMatch: true,
+            gameCategory: gameCat,
+            isTurnBasedGame: turnBasedFlag,
             activeTurn: "player",
             turnStepDelayMs: agent.stepDelayMs || 1150,
             aiPersona: agent,
@@ -2038,6 +2206,8 @@
           playerName: playerName,
           opponentName: realOppName || currentOpponentName,
           isBotMatch: false,
+          gameCategory: gameCat,
+          isTurnBasedGame: turnBasedFlag,
           activeTurn: myRole === "p1" ? "player" : "opponent",
           turnStepDelayMs: 1150,
           aiPersona: null,
@@ -2065,6 +2235,14 @@
         const myScoreWrap = document.getElementById("customMyScoreWrap");
         const oppScoreWrap = document.getElementById("customOppScoreWrap");
         if (!pill) return;
+
+        // Strictly apply Your Turn / AI Turn ONLY to Board and Puzzle categories (NEVER Action/Arcade)
+        if (!this.isTurnBasedCategory(activeGameObj)) {
+          pill.classList.add("hidden");
+          if (myScoreWrap) myScoreWrap.classList.remove("ring-1", "ring-emerald-400/70", "bg-emerald-500/10", "px-2", "py-0.5", "rounded-lg");
+          if (oppScoreWrap) oppScoreWrap.classList.remove("ring-1", "ring-rose-400/70", "bg-rose-500/10", "px-2", "py-0.5", "rounded-lg");
+          return;
+        }
 
         const raw = String(turnOwner || "player").trim().toLowerCase();
         const oppInfo = this.getActiveOpponentEntityInfo();
@@ -2123,19 +2301,21 @@
       var lastReportedTurn = "";
 
       var sdkObj = {
-        version: "2.2.0",
+        version: "2.3.0",
         isIntegrated: true,
         role: initCfg.role || "p1",
         playerName: initCfg.playerName || "Player",
         opponentName: initCfg.opponentName || "Opponent",
         isBotMatch: Boolean(initCfg.isBotMatch),
+        gameCategory: initCfg.gameCategory || "",
+        isTurnBasedGame: Boolean(initCfg.isTurnBasedGame),
         activeTurn: initCfg.activeTurn || "player",
         turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1150,
         language: initCfg.language || "en",
         _aiRegistry: initCfg._aiRegistry || null,
         init: function(cb) {
           if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
-          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() }, "*");
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() }, "*");
           return sdkObj.getContext();
         },
         getContext: function() {
@@ -2147,6 +2327,7 @@
           return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
         },
         setTurn: function(who) {
+          if (!sdkObj.isTurnBasedGame) return;
           sdkObj.activeTurn = String(who || "player").toLowerCase();
           lastReportedTurn = sdkObj.activeTurn;
           var activeEntId = null;
@@ -2196,7 +2377,7 @@
 
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
-      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() }, "*");
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() }, "*");
 
       function isUtilityOrHudElement(el, txt) {
         var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
@@ -2476,6 +2657,7 @@
       };
 
       function syncTurnStatusAndAct() {
+        if (!sdkObj.isTurnBasedGame) return;
         var currentOwner = detectCurrentTurnOwner();
         if (currentOwner && currentOwner !== lastReportedTurn) {
           lastReportedTurn = currentOwner;
@@ -2521,18 +2703,21 @@
         if (!ev.data || !ev.data.gwType) return;
         if (ev.data.gwType === "GW_SDK_CONTEXT" && ev.data.context) {
           Object.assign(sdkObj, ev.data.context);
-          setTimeout(syncTurnStatusAndAct, 120);
-          if (sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
-            setTimeout(performSingleCalmAiStep, 700);
+          if (sdkObj.isTurnBasedGame) {
+            setTimeout(syncTurnStatusAndAct, 120);
+            if (sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
+              setTimeout(performSingleCalmAiStep, 700);
+            }
           }
         } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
+          if (!sdkObj.isTurnBasedGame) return;
           sdkObj.activeTurn = String(ev.data.turn);
           if (sdkObj.isBotMatch && sdkObj.activeTurn === "ai") {
             setTimeout(performSingleCalmAiStep, 600);
           }
         } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
           var p = ev.data.payload || {};
-          if (p.type === "AI_TURN" && sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
+          if (sdkObj.isTurnBasedGame && p.type === "AI_TURN" && sdkObj.isBotMatch && detectCurrentTurnOwner() === "ai") {
             performSingleCalmAiStep();
           }
           moveListeners.forEach(function(fn) { try { fn(p); } catch(e){} });
@@ -2557,10 +2742,13 @@
       });
     }
 
-    function buildOptimizedGameSrcdoc(rawHtml) {
+    function buildOptimizedGameSrcdoc(rawHtml, overrideGameObj = null) {
       const openScr = "<" + "script>";
       const closeScr = "<" + "/script>";
+      const prevGame = activeGameObj;
+      if (overrideGameObj) activeGameObj = overrideGameObj;
       const initCfg = GameWiseMasterAI.buildContextPayload(Boolean(isBotMatch), currentOpponentUid, currentOpponentName || "Opponent");
+      if (overrideGameObj) activeGameObj = prevGame;
       const bootstrapCode = "(" + __gwIframeBootstrap.toString() + ")(" + JSON.stringify(initCfg) + ");";
       const errCode = "(" + __gwIframeErrorCatcher.toString() + ")();";
       const optimizerHeader = [
@@ -2582,9 +2770,159 @@
       return "<!DOCTYPE html><html><head>" + optimizerHeader + "</head><body>" + safeHtml + errorCatcher + "</body></html>";
     }
 
-    // ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW LOGIC ====================
-    function launchFullscreenPreview({ title, type, code, url, pendingKey = null }) {
-      activePreviewPayload = { title, type, code, url, pendingKey };
+    // ==================== DEDICATED FULL-SCREEN PREVIEW WINDOW LOGIC (AUTO / PORTRAIT / LANDSCAPE) ====================
+    let previewOrientationMode = "auto";
+    let previewHeaderCollapsed = false;
+
+    function updatePreviewOrientationButtons() {
+      const btn = document.getElementById("previewOrientationToggleBtn");
+      const fBtn = document.getElementById("previewFloatingOrientBtn");
+      const subEl = document.getElementById("previewModalSub");
+      let label = "✨ Auto";
+      let sub = "Auto Fit • Tap Landscape for Horizontal Games";
+      if (previewOrientationMode === "landscape") {
+        label = "📺 Landscape";
+        sub = "Landscape (Horizontal) Full-Screen Active";
+      } else if (previewOrientationMode === "portrait") {
+        label = "📱 Portrait";
+        sub = "Portrait (Vertical) Full-Screen Active";
+      }
+      if (btn) btn.innerText = label;
+      if (fBtn) fBtn.innerText = label;
+      if (subEl) subEl.innerText = sub;
+    }
+
+    function applyPreviewOrientationLayout() {
+      const modal = document.getElementById("dedicatedFullscreenPreviewModal");
+      const vp = document.getElementById("fullscreenPreviewViewport");
+      const frame = document.getElementById("fullscreenPreviewFrame");
+      if (!modal || modal.classList.contains("hidden") || !vp || !frame) return;
+
+      const rect = vp.getBoundingClientRect();
+      const vw = Math.max(1, Math.floor(rect.width || window.innerWidth));
+      const vh = Math.max(1, Math.floor(rect.height || window.innerHeight));
+
+      // Reset inline transforms first
+      frame.style.position = "";
+      frame.style.top = "";
+      frame.style.left = "";
+      frame.style.transform = "";
+      frame.style.transformOrigin = "";
+      frame.style.maxWidth = "";
+      frame.style.maxHeight = "";
+
+      if (previewOrientationMode === "landscape") {
+        if (vh > vw) {
+          // Device is held vertically: rotate the game stage 90deg so horizontal/landscape games render full widescreen!
+          frame.style.position = "absolute";
+          frame.style.top = "50%";
+          frame.style.left = "50%";
+          frame.style.width = `${vh}px`;
+          frame.style.height = `${vw}px`;
+          frame.style.transformOrigin = "center center";
+          frame.style.transform = "translate(-50%, -50%) rotate(90deg)";
+        } else {
+          // Device is already horizontal: true 100% x 100% landscape
+          frame.style.width = "100%";
+          frame.style.height = "100%";
+        }
+      } else if (previewOrientationMode === "portrait") {
+        if (vw > vh * 1.15) {
+          // On wide desktop/landscape screen, show crisp portrait mobile frame
+          const targetW = Math.min(vw, Math.max(360, Math.round(vh * 0.5625)));
+          frame.style.width = `${targetW}px`;
+          frame.style.height = "100%";
+        } else {
+          frame.style.width = "100%";
+          frame.style.height = "100%";
+        }
+      } else {
+        frame.style.width = "100%";
+        frame.style.height = "100%";
+      }
+      updatePreviewOrientationButtons();
+    }
+
+    function tryLockDeviceOrientation(mode) {
+      try {
+        if (!screen || !screen.orientation) return;
+        if (mode === "landscape" && typeof screen.orientation.lock === "function") {
+          screen.orientation.lock("landscape").catch(() => {});
+        } else if (mode === "portrait" && typeof screen.orientation.lock === "function") {
+          screen.orientation.lock("portrait").catch(() => {});
+        } else if (typeof screen.orientation.unlock === "function") {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+    }
+
+    window.cyclePreviewOrientation = function() {
+      const order = ["auto", "landscape", "portrait"];
+      const nextIdx = (order.indexOf(previewOrientationMode) + 1) % order.length;
+      previewOrientationMode = order[nextIdx];
+      tryLockDeviceOrientation(previewOrientationMode);
+      applyPreviewOrientationLayout();
+      showToast(
+        previewOrientationMode === "landscape"
+          ? "📺 Landscape (Horizontal) Preview Mode Active!"
+          : previewOrientationMode === "portrait"
+            ? "📱 Portrait (Vertical) Preview Mode Active!"
+            : "✨ Auto Responsive Preview Mode Active!"
+      );
+    };
+
+    window.togglePreviewHeaderCollapse = function(shouldHide) {
+      previewHeaderCollapsed = Boolean(shouldHide);
+      const bar = document.getElementById("previewModalHeaderBar");
+      const restore = document.getElementById("previewFloatingRestoreControls");
+      if (bar) bar.classList.toggle("hidden", previewHeaderCollapsed);
+      if (restore) restore.classList.toggle("hidden", !previewHeaderCollapsed);
+      requestAnimationFrame(applyPreviewOrientationLayout);
+    };
+
+    window.togglePreviewNativeFullscreen = async function() {
+      const modal = document.getElementById("dedicatedFullscreenPreviewModal");
+      if (!modal) return;
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (modal.requestFullscreen) {
+            await modal.requestFullscreen();
+          } else if (modal.webkitRequestFullscreen) {
+            modal.webkitRequestFullscreen();
+          }
+          if (previewOrientationMode === "landscape") {
+            tryLockDeviceOrientation("landscape");
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (e) {
+        // Fallback for browsers that disallow Fullscreen API: collapse header bar for max viewport
+        window.togglePreviewHeaderCollapse(!previewHeaderCollapsed);
+      }
+      setTimeout(applyPreviewOrientationLayout, 150);
+    };
+
+    window.addEventListener("resize", () => {
+      applyPreviewOrientationLayout();
+      applyArenaOrientationLayout();
+    });
+    window.addEventListener("orientationchange", () => {
+      setTimeout(() => {
+        applyPreviewOrientationLayout();
+        applyArenaOrientationLayout();
+      }, 180);
+    });
+
+    function launchFullscreenPreview({ title, type, code, url, pendingKey = null, orientation = "auto", category = "Arcade" }) {
+      activePreviewPayload = { title, type, code, url, pendingKey, orientation, category };
+      previewOrientationMode = ["auto", "portrait", "landscape"].includes(orientation) ? orientation : "auto";
+      previewHeaderCollapsed = false;
+
       const modal = document.getElementById("dedicatedFullscreenPreviewModal");
       const frame = document.getElementById("fullscreenPreviewFrame");
       const titleEl = document.getElementById("previewModalGameTitle");
@@ -2597,11 +2935,19 @@
         adminBtns.classList.add("hidden");
       }
 
+      window.togglePreviewHeaderCollapse(false);
       frame.src = "about:blank";
       frame.removeAttribute("srcdoc");
+      frame.setAttribute(
+        "sandbox",
+        type === "url"
+          ? "allow-scripts allow-same-origin allow-pointer-lock allow-forms"
+          : "allow-scripts allow-pointer-lock allow-forms"
+      );
 
       modal.classList.remove("hidden");
       document.body.style.overflow = "hidden";
+      tryLockDeviceOrientation(previewOrientationMode);
 
       frame.onload = () => {
         try {
@@ -2611,10 +2957,11 @@
         } catch (e) {}
       };
       requestAnimationFrame(() => {
+        applyPreviewOrientationLayout();
         if (type === "url") {
           frame.src = url;
         } else {
-          frame.srcdoc = buildOptimizedGameSrcdoc(code);
+          frame.srcdoc = buildOptimizedGameSrcdoc(code, { title, category, orientation });
         }
       });
     }
@@ -2626,6 +2973,12 @@
     window.closeDedicatedPreviewModal = function() {
       const modal = document.getElementById("dedicatedFullscreenPreviewModal");
       const frame = document.getElementById("fullscreenPreviewFrame");
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        tryLockDeviceOrientation("auto");
+      } catch (e) {}
       modal.classList.add("hidden");
       document.body.style.overflow = "";
       frame.removeAttribute("srcdoc");
@@ -2644,6 +2997,10 @@
         if (titleInput) titleInput.focus();
         return;
       }
+      const orientEl = document.getElementById("devGameOrientation");
+      const orientation = (orientEl && orientEl.value) || "auto";
+      const catEl = document.getElementById("devGameCategory");
+      const category = (catEl && catEl.value) || "Arcade";
       const type = document.getElementById("devSubmitType").value;
       if (type === "url") {
         const url = document.getElementById("devGameUrl").value.trim();
@@ -2651,14 +3008,14 @@
           showToast("⚠️ Please enter a valid HTTPS URL first!");
           return;
         }
-        launchFullscreenPreview({ title, type: "url", url, code: "", pendingKey: null });
+        launchFullscreenPreview({ title, type: "url", url, code: "", pendingKey: null, orientation, category });
       } else {
         const code = document.getElementById("devGameCode").value.trim();
         if (!code) {
           showToast("⚠️ Please paste your HTML game code first!");
           return;
         }
-        launchFullscreenPreview({ title, type: "code", code, url: "", pendingKey: null });
+        launchFullscreenPreview({ title, type: "code", code, url: "", pendingKey: null, orientation, category });
       }
     };
 
@@ -2671,7 +3028,9 @@
         type: item.url ? "url" : "code",
         code: item.code || "",
         url: item.url || "",
-        pendingKey: isPending ? key : null
+        pendingKey: isPending ? key : null,
+        orientation: item.orientation || "auto",
+        category: item.category || "Arcade"
       });
     };
 
@@ -2731,6 +3090,7 @@
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
       if (event.data.gwType === "GW_TURN_CHANGE") {
+        if (!GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) return;
         const rawT = String(event.data.turn || "player").toLowerCase();
         GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
         if (!isBotMatch && currentGameStateRef && (rawT === "player" || rawT === "opponent" || rawT === "p1" || rawT === "p2")) {
@@ -2742,7 +3102,9 @@
         return;
       }
       if (event.data.gwType === "GW_REQUEST_AI_MOVE") {
-        GameWiseMasterAI.updateTurnBanner("ai", currentOpponentName);
+        if (GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) {
+          GameWiseMasterAI.updateTurnBanner("ai", currentOpponentName);
+        }
         const cf = document.getElementById("customPlayFrame");
         if (cf && cf.contentWindow) {
           cf.contentWindow.postMessage({
@@ -3193,7 +3555,7 @@
       }
       box.innerHTML = list.map(g => {
         const iconThumb = g.iconData
-          ? `<img src="${escapeHTML(g.iconData)}" alt="Icon" class="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0" />`
+          ? `<img src="${escapeHTML(g.iconData)}" alt="Icon" class="w-11 h-11 rounded-xl object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
           : `<div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0">🕹️</div>`;
         return `
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
@@ -3254,13 +3616,18 @@
 
       const communityRows = communityGamesList.map(g => `
         <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${g.iconData
+              ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-10 h-10 rounded-lg object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
+              : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">🕹️</div>`
+            }
+            <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-base">🕹️</span>
-              <h4 class="text-xs font-bold text-white">${escapeHTML(g.title)}</h4>
+              <h4 class="text-xs font-bold text-white truncate">${escapeHTML(g.title)}</h4>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Live Community</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Verified")})</p>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Verified")})</p>
+            </div>
           </div>
           <div class="flex gap-1.5 no-select">
             <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.id)}', false)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
@@ -3643,7 +4010,7 @@
         listEl.innerHTML = pool.map(g => `
           <button type="button" onclick="sendSixtySecGameChallenge('${escapeHTML(g.id)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-indigo-500 rounded-xl p-3 flex items-center justify-between gap-2 transition cursor-pointer">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-xl shrink-0">${g.iconData ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-8 h-8 rounded-lg object-cover"/>` : (g.icon || "🕹️")}</span>
+              <span class="text-xl shrink-0">${g.iconData ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-8 h-8 rounded-lg object-contain bg-slate-950 p-0.5"/>` : (g.icon || "🕹️")}</span>
               <div class="truncate">
                 <p class="text-xs font-extrabold text-white truncate">${escapeHTML(g.title)}</p>
                 <p class="text-[10px] text-slate-400">${escapeHTML(g.category || "Multiplayer")}</p>
@@ -3682,6 +4049,7 @@
         gameId: gameObj.id,
         gameTitle: gameObj.title,
         gameCategory: gameObj.category || "Multiplayer",
+        gameOrientation: gameObj.orientation || "auto",
         gameType: gameObj.type || "builtin",
         gameUrl: gameObj.url || "",
         gameCode: gameObj.code || "",
@@ -3716,6 +4084,7 @@
         gameId: ch.gameId,
         gameTitle: ch.gameTitle,
         gameCategory: ch.gameCategory,
+        gameOrientation: ch.gameOrientation || "auto",
         gameType: ch.gameType,
         gameUrl: ch.gameUrl,
         gameCode: ch.gameCode,
@@ -3886,42 +4255,84 @@
       openChallengeGamePicker(activePrivateFriend.uid, activePrivateFriend.name);
     };
 
-    // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING ====================
+    // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING (COMPACT SQUARE TILE GRID) ====================
+    let activeArcadeCategory = "all";
+
+    window.setArcadeCategoryFilter = function(catKey) {
+      activeArcadeCategory = String(catKey || "all").toLowerCase();
+      ["all", "board", "puzzle", "action", "arcade"].forEach(k => {
+        const b = document.getElementById(`cat-filter-${k}`);
+        if (!b) return;
+        if (k === activeArcadeCategory) {
+          b.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0";
+        } else {
+          b.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0";
+        }
+      });
+      renderGames();
+    };
+
+    function getShortCategoryLabel(catStr) {
+      const c = String(catStr || "Arcade").toLowerCase();
+      if (c.includes("board")) return "Board";
+      if (c.includes("puzzle")) return "Puzzle";
+      if (c.includes("action")) return "Action";
+      return "Arcade";
+    }
+
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
       if (!grid) return;
       if (!Array.isArray(allLiveGames) || !allLiveGames.length) {
         allLiveGames = [...builtInGames];
       }
+
+      const filteredGames = activeArcadeCategory === "all"
+        ? allLiveGames
+        : allLiveGames.filter(g => String(g.category || "").toLowerCase().includes(activeArcadeCategory));
+
       const countEl = document.getElementById("gameCountLabel");
-      if (countEl) countEl.innerText = `${allLiveGames.length} Live`;
-      grid.innerHTML = allLiveGames.map(g => `
-        <div class="glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-500/40 transition gpu-layer">
-          <div>
-            <div class="h-28 bg-gradient-to-br ${g.color} flex items-center justify-center text-4xl relative no-select overflow-hidden">
-              ${g.iconData
-                ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-full h-full object-cover" />`
-                : `${g.icon}`
-              }
-              <span class="absolute top-2.5 left-2.5 text-[10px] font-bold bg-black/40 backdrop-blur px-2 py-0.5 rounded-full text-white">
-                ${escapeHTML(g.category)}
-              </span>
-              <span class="absolute bottom-2.5 right-2.5 text-[10px] font-semibold bg-black/40 px-2 py-0.5 rounded-full text-emerald-300">
-                ⚡ Zero-Lag Sync
-              </span>
-            </div>
-            <div class="p-4">
-              <h4 class="font-extrabold text-base text-white">${escapeHTML(g.title)}</h4>
-              <p class="text-[11px] text-slate-400 mt-0.5">By ${escapeHTML(g.author)}</p>
-            </div>
+      if (countEl) {
+        countEl.innerText = activeArcadeCategory === "all"
+          ? `${allLiveGames.length} Live`
+          : `${filteredGames.length} / ${allLiveGames.length}`;
+      }
+
+      if (!filteredGames.length) {
+        grid.innerHTML = `
+          <div class="col-span-full glass rounded-2xl p-6 text-center space-y-2">
+            <p class="text-2xl">🎮</p>
+            <p class="text-xs font-bold text-slate-300">No games in this category yet.</p>
+            <button type="button" onclick="setArcadeCategoryFilter('all')" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>
           </div>
-          <div class="px-4 pb-4 no-select">
-            <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow-md shadow-indigo-500/20 cursor-pointer">
-              ${escapeHTML(t("btnPlayLive"))}
+        `;
+      } else {
+        grid.innerHTML = filteredGames.map(g => {
+          const shortCat = getShortCategoryLabel(g.category);
+          const isLand = g.orientation === "landscape";
+          return `
+            <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="gw-game-tile glass rounded-2xl overflow-hidden flex flex-col text-left cursor-pointer no-select gpu-layer p-1.5 sm:p-2 gap-1.5 border border-slate-700/60">
+              <div class="gw-icon-stage rounded-xl ${g.iconData ? 'bg-slate-950/90 border border-white/10' : `bg-gradient-to-br ${g.color}`} p-1">
+                ${g.iconData
+                  ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" loading="lazy" class="gw-icon-img rounded-lg" />`
+                  : `<span class="text-3xl sm:text-4xl drop-shadow">${g.icon}</span>`
+                }
+                <span class="absolute top-1 left-1 text-[8px] sm:text-[9px] font-extrabold bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md text-white gw-force-white leading-none">
+                  ${escapeHTML(shortCat)}
+                </span>
+                ${isLand ? `<span class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-indigo-600/85 px-1 py-0.5 rounded-md text-white gw-force-white leading-none" title="Landscape">📺</span>` : ""}
+              </div>
+              <div class="px-0.5 space-y-1 w-full">
+                <h4 class="font-extrabold text-[11px] sm:text-xs text-white leading-tight truncate">${escapeHTML(g.title)}</h4>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9px] text-slate-400 truncate">${escapeHTML(g.author)}</span>
+                  <span class="text-[9px] font-extrabold bg-indigo-600/90 text-white gw-force-white px-1.5 py-0.5 rounded-md shrink-0">▶ Play</span>
+                </div>
+              </div>
             </button>
-          </div>
-        </div>
-      `).join("");
+          `;
+        }).join("");
+      }
 
       const sel = document.getElementById("roomGameSelect");
       if (sel) {
@@ -3987,6 +4398,7 @@
           id: targetId || "custom_room_game",
           title: String(rData.gameTitle),
           category: String(rData.gameCategory || "Multiplayer"),
+          orientation: String(rData.gameOrientation || "auto"),
           author: String(rData.gameAuthor || "GameWise"),
           type: rData.gameType || ((rData.gameUrl || rData.gameCode) ? "custom" : "builtin"),
           url: String(rData.gameUrl || ""),
@@ -4125,6 +4537,7 @@
         gameId: game.id,
         gameTitle: game.title || "GameWise Match",
         gameCategory: game.category || "Arcade",
+        gameOrientation: game.orientation || "auto",
         gameType: game.type || "builtin",
         gameUrl: game.url || "",
         gameCode: game.code || "",
@@ -4186,6 +4599,7 @@
         gameId: activeGameObj.id,
         gameTitle: activeGameObj.title,
         gameCategory: activeGameObj.category || "Arcade",
+        gameOrientation: activeGameObj.orientation || "auto",
         gameType: activeGameObj.type || "builtin",
         gameUrl: activeGameObj.url || "",
         gameCode: activeGameObj.code || "",
@@ -4503,20 +4917,37 @@
         addFriendBtn.classList.add("hidden");
       }
 
+      resetFloatingChatState();
       if (currentRoomRef) off(currentRoomRef);
       currentRoomRef = ref(db, `game_rooms/${roomId}/chat`);
       onValue(currentRoomRef, (snap) => {
         const box = document.getElementById("roomChatMessages");
-        const msgs = [`<div class="text-center text-[11px] text-slate-400">Connected with <b>${escapeHTML(oppName)}</b>!</div>`];
+        const msgs = [`<div class="text-center text-[10px] text-slate-200/80">Connected with <b>${escapeHTML(oppName)}</b>!</div>`];
+        let totalMsgs = 0;
+        let lastMsg = null;
         if (snap.exists()) {
           snap.forEach(c => {
             const m = c.val();
+            if (!m) return;
+            totalMsgs++;
+            lastMsg = m;
             const isMe = m.uid === currentUserUid;
-            msgs.push(`<div class="${isMe ? 'bg-indigo-600 text-white ml-auto' : 'bg-slate-800 text-slate-200'} px-2.5 py-1.5 rounded-xl w-fit break-words">${isMe ? '' : `<b>${escapeHTML(m.user)}:</b> `}${cleanText(m.text)}</div>`);
+            msgs.push(`<div class="${isMe ? 'bg-indigo-600/75 text-white ml-auto' : 'bg-slate-900/65 text-white border border-white/10'} px-2.5 py-1.5 rounded-xl w-fit max-w-[88%] break-words">${isMe ? '' : `<b class="text-sky-300">${escapeHTML(m.user)}:</b> `}${cleanText(m.text)}</div>`);
           });
         }
-        box.innerHTML = msgs.join("");
-        box.scrollTop = box.scrollHeight;
+        if (box) {
+          box.innerHTML = msgs.join("");
+          box.scrollTop = box.scrollHeight;
+        }
+        if (totalMsgs > floatingChatSeenCount) {
+          const delta = totalMsgs - floatingChatSeenCount;
+          if (!floatingChatOpen && lastMsg && lastMsg.uid !== currentUserUid) {
+            floatingChatUnreadCount += delta;
+            updateFloatingChatUnreadUI();
+            showFloatingChatPeek(`${lastMsg.user}: ${lastMsg.text}`);
+          }
+          floatingChatSeenCount = totalMsgs;
+        }
       });
 
       clearMatchResultTimers();
@@ -4605,13 +5036,139 @@
       loadSyncedPlayableGame(activeGameObj, roomId, oppName, botFlag);
     }
 
+    // ==================== TRANSPARENT FLOATING CORNER CHAT (3s AUTO-COLLAPSE) ====================
+    let floatingChatOpen = false;
+    let floatingChatAutoHideTimer = null;
+    let floatingChatPeekTimer = null;
+    let floatingChatUnreadCount = 0;
+    let floatingChatSeenCount = 0;
+    let arenaLandscapeForced = false;
+
+    function updateFloatingChatUnreadUI() {
+      const badge = document.getElementById("floatingChatUnreadBadge");
+      if (!badge) return;
+      if (floatingChatUnreadCount > 0 && !floatingChatOpen) {
+        badge.innerText = floatingChatUnreadCount > 9 ? "9+" : String(floatingChatUnreadCount);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function showFloatingChatPeek(textStr) {
+      const peek = document.getElementById("floatingChatPeekBubble");
+      if (!peek || floatingChatOpen) return;
+      peek.innerText = String(textStr || "").slice(0, 60);
+      peek.classList.remove("hidden");
+      clearTimeout(floatingChatPeekTimer);
+      floatingChatPeekTimer = setTimeout(() => {
+        peek.classList.add("hidden");
+      }, 2600);
+    }
+
+    function resetFloatingChatState() {
+      clearTimeout(floatingChatAutoHideTimer);
+      clearTimeout(floatingChatPeekTimer);
+      floatingChatOpen = false;
+      floatingChatUnreadCount = 0;
+      floatingChatSeenCount = 0;
+      const box = document.getElementById("floatingChatBox");
+      const btn = document.getElementById("floatingChatToggleBtn");
+      const peek = document.getElementById("floatingChatPeekBubble");
+      if (box) box.classList.add("hidden");
+      if (btn) btn.classList.remove("hidden");
+      if (peek) peek.classList.add("hidden");
+      updateFloatingChatUnreadUI();
+    }
+
+    window.resetFloatingChatAutoHide = function() {
+      if (!floatingChatOpen) return;
+      clearTimeout(floatingChatAutoHideTimer);
+      floatingChatAutoHideTimer = setTimeout(() => {
+        window.collapseFloatingChat();
+      }, 3000);
+    };
+
+    window.openFloatingChatBox = function() {
+      floatingChatOpen = true;
+      floatingChatUnreadCount = 0;
+      updateFloatingChatUnreadUI();
+      const box = document.getElementById("floatingChatBox");
+      const btn = document.getElementById("floatingChatToggleBtn");
+      const peek = document.getElementById("floatingChatPeekBubble");
+      const msgs = document.getElementById("roomChatMessages");
+      if (peek) peek.classList.add("hidden");
+      if (btn) btn.classList.add("hidden");
+      if (box) box.classList.remove("hidden");
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+      window.resetFloatingChatAutoHide();
+    };
+
+    window.collapseFloatingChat = function() {
+      clearTimeout(floatingChatAutoHideTimer);
+      floatingChatOpen = false;
+      const box = document.getElementById("floatingChatBox");
+      const btn = document.getElementById("floatingChatToggleBtn");
+      const inp = document.getElementById("roomChatInput");
+      if (inp && document.activeElement === inp) inp.blur();
+      if (box) box.classList.add("hidden");
+      if (btn) btn.classList.remove("hidden");
+      updateFloatingChatUnreadUI();
+    };
+
+    function applyArenaOrientationLayout() {
+      const wrap = document.getElementById("customPlayFrameWrap");
+      const frame = document.getElementById("customPlayFrame");
+      if (!wrap || !frame) return;
+      const rect = wrap.getBoundingClientRect();
+      const vw = Math.max(1, Math.floor(rect.width || window.innerWidth));
+      const vh = Math.max(1, Math.floor(rect.height || window.innerHeight));
+
+      frame.style.position = "";
+      frame.style.top = "";
+      frame.style.left = "";
+      frame.style.transform = "";
+      frame.style.transformOrigin = "";
+
+      if (arenaLandscapeForced && vh > vw) {
+        frame.style.position = "absolute";
+        frame.style.top = "50%";
+        frame.style.left = "50%";
+        frame.style.width = `${vh}px`;
+        frame.style.height = `${vw}px`;
+        frame.style.transformOrigin = "center center";
+        frame.style.transform = "translate(-50%, -50%) rotate(90deg)";
+      } else {
+        frame.style.width = "100%";
+        frame.style.height = "100%";
+      }
+    }
+
+    window.toggleArenaLandscapeMode = function() {
+      arenaLandscapeForced = !arenaLandscapeForced;
+      const btn = document.getElementById("arenaLandscapeToggleBtn");
+      if (btn) {
+        btn.innerText = arenaLandscapeForced ? "📱" : "📺";
+        btn.className = arenaLandscapeForced
+          ? "bg-indigo-600 text-white border border-indigo-400 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer"
+          : "bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer";
+      }
+      tryLockDeviceOrientation(arenaLandscapeForced ? "landscape" : "auto");
+      applyArenaOrientationLayout();
+      showToast(arenaLandscapeForced ? "📺 Landscape Mode Enabled" : "📱 Normal Mode Enabled");
+    };
+
     window.sendRoomChat = function(e) {
       e.preventDefault();
       const inp = document.getElementById("roomChatInput");
       const txt = inp.value.trim();
-      if (!txt || !currentRoomRef) return;
+      if (!txt || !currentRoomRef) {
+        window.resetFloatingChatAutoHide();
+        return;
+      }
       push(currentRoomRef, { uid: currentUserUid, user: playerName, text: txt });
       inp.value = "";
+      window.resetFloatingChatAutoHide();
     };
 
     window.closeGameModal = function() {
@@ -4645,6 +5202,14 @@
         }).catch(() => {});
       }
 
+      resetFloatingChatState();
+      arenaLandscapeForced = false;
+      tryLockDeviceOrientation("auto");
+      const arenaOrientBtn = document.getElementById("arenaLandscapeToggleBtn");
+      if (arenaOrientBtn) {
+        arenaOrientBtn.classList.add("hidden");
+        arenaOrientBtn.innerText = "📺";
+      }
       GameWiseMasterAI.reset();
       currentRoomId = null;
       peakRoomPlayersCount = 1;
@@ -4715,18 +5280,34 @@
       if (currentGameStateRef) off(currentGameStateRef);
       if (currentCustomSyncRef) off(currentCustomSyncRef);
 
+      const arenaOrientBtn = document.getElementById("arenaLandscapeToggleBtn");
+      if (arenaOrientBtn) {
+        arenaOrientBtn.classList.toggle("hidden", game.type !== "custom");
+      }
+
       if (game.type === "custom") {
+        const isTurnBased = GameWiseMasterAI.isTurnBasedCategory(game);
+        arenaLandscapeForced = (game.orientation === "landscape");
+        if (arenaOrientBtn) {
+          arenaOrientBtn.innerText = arenaLandscapeForced ? "📱" : "📺";
+          arenaOrientBtn.className = arenaLandscapeForced
+            ? "bg-indigo-600 text-white border border-indigo-400 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer"
+            : "bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer";
+        }
         stage.innerHTML = `
-          <div class="w-full h-full flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold no-select">
+          <div class="w-full h-full flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-bold no-select shrink-0">
               <span id="customMyScoreWrap" class="text-emerald-400 truncate transition-all duration-200">${escapeHTML(playerName)}: <b id="customMyScore">0</b></span>
-              <span id="arenaTurnFlowPill" class="text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
+              <span id="arenaTurnFlowPill" class="${isTurnBased ? '' : 'hidden '}text-[10px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shrink-0 transition-all duration-200">🟢 Your Turn</span>
               <span id="customOppScoreWrap" class="text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
-            <iframe id="customPlayFrame" sandbox="allow-scripts allow-pointer-lock" class="flex-1 w-full min-h-[340px] rounded-xl border border-slate-800 bg-black gpu-layer"></iframe>
+            <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black overflow-hidden gpu-layer">
+              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block bg-black gpu-layer"></iframe>
+            </div>
           </div>
         `;
         const f = document.getElementById("customPlayFrame");
+        requestAnimationFrame(applyArenaOrientationLayout);
         if (game.url) {
           f.src = game.url;
         } else {
@@ -5229,6 +5810,10 @@
         return;
       }
       const category = document.getElementById("devGameCategory").value;
+      const orientEl = document.getElementById("devGameOrientation");
+      const orientation = (orientEl && orientEl.value) || "auto";
+      const catEl = document.getElementById("devGameCategory");
+      const category = (catEl && catEl.value) || "Arcade";
       const type = document.getElementById("devSubmitType").value;
       const url = document.getElementById("devGameUrl").value.trim();
       let code = document.getElementById("devGameCode").value.trim();
@@ -5257,6 +5842,7 @@
       const newItem = {
         title,
         category,
+        orientation,
         author: devGoogleProfile.name || playerName,
         authorEmail: devGoogleProfile.email,
         authorUid: devGoogleProfile.uid || currentUserUid || "",
@@ -5308,6 +5894,7 @@
                 key: child.key,
                 title: String(val.title || "Untitled Game"),
                 category: String(val.category || "Arcade"),
+                orientation: String(val.orientation || "auto"),
                 author: String(val.author || "Developer"),
                 authorEmail: String(val.authorEmail || ""),
                 authorUid: String(val.authorUid || ""),
@@ -5334,47 +5921,71 @@
       });
     }
 
-    // ==================== GAME ICON SIZE LIMIT (MAX 80 KB RAW -> <= 28 KB COMPRESSED) & ICON-ONLY EDIT ====================
-    const MAX_RAW_ICON_BYTES = 80 * 1024;      // 80 KB max input file size
-    const MAX_STORED_ICON_BYTES = 28 * 1024;   // ~28 KB max compressed payload for RTDB safety
+    // ==================== GAME ICON ENGINE (1:1 FULL FIT, ZERO CROPPING, AUTO-COMPRESS <= 32 KB) ====================
+    const MAX_RAW_ICON_BYTES = 500 * 1024;     // 500 KB max input file size
+    const MAX_STORED_ICON_BYTES = 32 * 1024;   // <= 32 KB compact cloud payload
 
     function compressIconFileToDataUrl(file) {
       return new Promise((resolve, reject) => {
         if (!file) return reject(new Error("No file"));
         if (file.size > MAX_RAW_ICON_BYTES) {
-          return reject(new Error("Icon size 80 KB se zyada nahi ho sakta! Chhota icon chunein."));
+          return reject(new Error("Icon size 500 KB se zyada nahi ho sakta! Chhota icon chunein."));
         }
         const reader = new FileReader();
         reader.onload = function(ev) {
           const img = new Image();
           img.onload = function() {
-            const targetSize = 192;
-            const canvas = document.createElement("canvas");
-            canvas.width = targetSize;
-            canvas.height = targetSize;
-            const ctx = canvas.getContext("2d");
-            ctx.clearRect(0, 0, targetSize, targetSize);
+            const sizes = [224, 176, 144];
+            let bestUrl = "";
 
-            const ratio = Math.min(targetSize / img.width, targetSize / img.height);
-            const drawW = Math.max(1, Math.round(img.width * ratio));
-            const drawH = Math.max(1, Math.round(img.height * ratio));
-            const offsetX = Math.floor((targetSize - drawW) / 2);
-            const offsetY = Math.floor((targetSize - drawH) / 2);
-            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            for (let sIdx = 0; sIdx < sizes.length; sIdx++) {
+              const targetSize = sizes[sIdx];
+              const canvas = document.createElement("canvas");
+              canvas.width = targetSize;
+              canvas.height = targetSize;
+              const ctx = canvas.getContext("2d");
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = "high";
+              ctx.clearRect(0, 0, targetSize, targetSize);
 
-            let quality = 0.78;
-            let dataUrl = canvas.toDataURL("image/webp", quality);
-            if (!dataUrl.startsWith("data:image/webp")) {
-              dataUrl = canvas.toDataURL("image/jpeg", quality);
+              // Preserve 100% of original icon inside 1:1 square with small safe padding (zero edge clipping!)
+              const pad = Math.round(targetSize * 0.03);
+              const usable = targetSize - pad * 2;
+              const ratio = Math.min(usable / img.width, usable / img.height);
+              const drawW = Math.max(1, Math.round(img.width * ratio));
+              const drawH = Math.max(1, Math.round(img.height * ratio));
+              const offsetX = Math.floor((targetSize - drawW) / 2);
+              const offsetY = Math.floor((targetSize - drawH) / 2);
+
+              // Test WebP support first (preserves clean transparency!)
+              ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+              let mime = "image/webp";
+              let testUrl = canvas.toDataURL("image/webp", 0.86);
+              if (!testUrl.startsWith("data:image/webp")) {
+                // Clean dark slate backdrop for JPEG fallback so transparent PNGs never turn harsh pitch black
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(0, 0, targetSize, targetSize);
+                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                mime = "image/jpeg";
+                testUrl = canvas.toDataURL(mime, 0.86);
+              }
+
+              let quality = 0.86;
+              while (new Blob([testUrl]).size > MAX_STORED_ICON_BYTES && quality > 0.42) {
+                quality = Number((quality - 0.09).toFixed(2));
+                testUrl = canvas.toDataURL(mime, quality);
+              }
+
+              bestUrl = testUrl;
+              if (new Blob([bestUrl]).size <= MAX_STORED_ICON_BYTES) {
+                return resolve(bestUrl);
+              }
             }
-            while (new Blob([dataUrl]).size > MAX_STORED_ICON_BYTES && quality > 0.35) {
-              quality -= 0.1;
-              dataUrl = canvas.toDataURL(dataUrl.startsWith("data:image/webp") ? "image/webp" : "image/jpeg", quality);
+
+            if (bestUrl && new Blob([bestUrl]).size <= MAX_STORED_ICON_BYTES) {
+              return resolve(bestUrl);
             }
-            if (new Blob([dataUrl]).size > MAX_STORED_ICON_BYTES) {
-              return reject(new Error("Compressed icon abhi bhi 28 KB se bada hai. Simple icon chunein."));
-            }
-            resolve(dataUrl);
+            return reject(new Error("Icon compress hone ke baad bhi 32 KB se bada hai. Thoda simple icon chunein."));
           };
           img.onerror = () => reject(new Error("Invalid image file."));
           img.src = ev.target.result;
@@ -5391,8 +6002,8 @@
         const compressed = await compressIconFileToDataUrl(file);
         selectedStudioIconData = compressed;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
-        document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(compressed)}" alt="Icon" class="w-full h-full object-cover rounded-xl" />`;
-        document.getElementById("devIconStatusText").innerText = `Icon ready (${kb} KB stored • Max 80 KB allowed)`;
+        document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(compressed)}" alt="Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
+        document.getElementById("devIconStatusText").innerText = `Icon ready (${kb} KB stored • Max 500 KB allowed)`;
         showToast(`🖼️ Icon ready (${kb} KB)`);
       } catch (err) {
         event.target.value = "";
@@ -5421,11 +6032,11 @@
       editingIconContext = { pathType, idOrKey, newIconData: item.iconData || "" };
       document.getElementById("editIconGameLabel").innerText = `Game: ${item.title}`;
       document.getElementById("editModalIconPreview").innerHTML = item.iconData
-        ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-full h-full object-cover rounded-xl" />`
+        ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`
         : "🕹️";
       document.getElementById("editModalIconMeta").innerText = item.iconData
         ? `Current icon: ${(new Blob([item.iconData]).size / 1024).toFixed(1)} KB`
-        : "No custom icon yet (Max 80 KB)";
+        : "No custom icon yet (Max 500 KB)";
       document.getElementById("devIconEditModal").classList.remove("hidden");
     };
 
@@ -5441,7 +6052,7 @@
         const compressed = await compressIconFileToDataUrl(file);
         editingIconContext.newIconData = compressed;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
-        document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(compressed)}" alt="New Icon" class="w-full h-full object-cover rounded-xl" />`;
+        document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(compressed)}" alt="New Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
         document.getElementById("editModalIconMeta").innerText = `New icon ready (${kb} KB • Save Icon dabayein)`;
       } catch (err) {
         event.target.value = "";
