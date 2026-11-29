@@ -1,5 +1,5 @@
 /**
- * GameWise Official Universal SDK v2.2 + Master AI Orchestrator & Live Turn Sync
+ * GameWise Official Universal SDK v2.3 + Master AI Orchestrator & Live Turn Sync
  * Manages smooth one-by-one turn pacing, automatic DOM turn detection (Green/Red Turn Pill),
  * hidden entity registry (GW-REAL-* vs GW-BOT-*), and cross-origin iframe sync.
  * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
@@ -18,6 +18,8 @@
     opponentName: "Opponent",
     roomId: "",
     isBotMatch: false,
+    gameCategory: "",
+    isTurnBasedGame: false,
     activeTurn: "player",
     turnStepDelayMs: 1150,
     aiPersona: {
@@ -28,7 +30,7 @@
     },
     language: "en",
     _aiRegistry: null,
-    sdkVersion: "2.2.0"
+    sdkVersion: "2.3.0"
   };
 
   function postToHost(payload) {
@@ -101,7 +103,14 @@
     return null;
   }
 
+  function isBoardOrPuzzleCategory() {
+    if (roomContext.isTurnBasedGame === true) return true;
+    var cat = String(roomContext.gameCategory || "").trim().toLowerCase();
+    return cat.indexOf("board") !== -1 || cat.indexOf("puzzle") !== -1;
+  }
+
   function syncDomTurnToHost() {
+    if (!isBoardOrPuzzleCategory()) return;
     var detected = detectDomTurnOwner();
     if (detected && detected !== lastReportedTurn) {
       lastReportedTurn = detected;
@@ -123,7 +132,7 @@
   }
 
   var GameWiseSDK = {
-    version: "2.2.0",
+    version: "2.3.0",
     isIntegrated: true,
 
     init: function (cb) {
@@ -131,7 +140,7 @@
         initListeners.push(cb);
         try { cb(GameWiseSDK.getContext()); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
       return GameWiseSDK.getContext();
     },
 
@@ -146,6 +155,7 @@
     },
 
     setTurn: function (who) {
+      if (!isBoardOrPuzzleCategory()) return;
       var cleanTurn = String(who || "player").toLowerCase();
       lastReportedTurn = cleanTurn;
       roomContext.activeTurn = cleanTurn;
@@ -216,7 +226,7 @@
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
       Object.assign(roomContext, d.context);
       initListeners.forEach(function (fn) {
@@ -241,7 +251,7 @@
   });
 
   function startSdkTurnWatchers() {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.2.0", ts: Date.now() });
+    postToHost({ gwType: "GW_SDK_READY", version: "2.3.0", ts: Date.now() });
     syncDomTurnToHost();
     if (document.body && typeof MutationObserver !== "undefined") {
       var debounce = null;
