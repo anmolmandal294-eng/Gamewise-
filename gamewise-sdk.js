@@ -1,5 +1,5 @@
 /**
- * GameWise Official Universal SDK v2.4 + Master AI Orchestrator & Live Turn Sync
+ * GameWise Official Universal SDK v2.6 + Master AI Orchestrator & Live Turn Sync
  * Manages smooth one-by-one turn pacing, automatic DOM turn detection (Green/Red Turn Pill),
  * hidden entity registry (GW-REAL-* vs GW-BOT-*), and cross-origin iframe sync.
  * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
@@ -30,7 +30,7 @@
     },
     language: "en",
     _aiRegistry: null,
-    sdkVersion: "2.4.0"
+    sdkVersion: "2.6.0"
   };
 
   function postToHost(payload) {
@@ -132,7 +132,7 @@
   }
 
   var GameWiseSDK = {
-    version: "2.4.0",
+    version: "2.6.0",
     isIntegrated: true,
 
     init: function (cb) {
@@ -140,7 +140,7 @@
         initListeners.push(cb);
         try { cb(GameWiseSDK.getContext()); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
       return GameWiseSDK.getContext();
     },
 
@@ -191,6 +191,15 @@
 
     sendMove: function (data) {
       postToHost({ gwType: "GW_MOVE", payload: data, ts: Date.now() });
+      if (!roomContext.isBotMatch && roomContext.activeTurn === "player") {
+        var slots = Array.isArray(roomContext.turnOrder) && roomContext.turnOrder.length ? roomContext.turnOrder : ["p1", "p2"];
+        var curIdx = Math.max(0, slots.indexOf(roomContext.role || "p1"));
+        var nextSlot = slots[(curIdx + 1) % slots.length];
+        roomContext.currentTurnSlot = nextSlot;
+        roomContext.activeTurn = (nextSlot === roomContext.role) ? "player" : "opponent";
+        lastReportedTurn = roomContext.activeTurn;
+        postToHost({ gwType: "GW_TURN_CHANGE", turn: roomContext.activeTurn, nextSlot: nextSlot, ts: Date.now() });
+      }
     },
 
     onMove: function (cb) {
@@ -230,7 +239,7 @@
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
       Object.assign(roomContext, d.context);
       initListeners.forEach(function (fn) {
@@ -238,7 +247,9 @@
       });
       setTimeout(syncDomTurnToHost, 120);
     } else if (d.gwType === "GW_TURN_CHANGE" && d.turn) {
-      roomContext.activeTurn = String(d.turn);
+      var nextTurnVal = String(d.turn).toLowerCase();
+      roomContext.activeTurn = nextTurnVal;
+      lastReportedTurn = nextTurnVal;
       turnListeners.forEach(function (fn) {
         try { fn(roomContext.activeTurn, GameWiseSDK.getContext()); } catch (e) {}
       });
@@ -255,7 +266,7 @@
   });
 
   function startSdkTurnWatchers() {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.4.0", ts: Date.now() });
+    postToHost({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() });
     syncDomTurnToHost();
     if (document.body && typeof MutationObserver !== "undefined") {
       var debounce = null;
