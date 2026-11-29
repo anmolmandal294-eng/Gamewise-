@@ -25,6 +25,7 @@
       thinkingMs: 1250
     },
     language: "en",
+    _aiRegistry: null,
     sdkVersion: "2.1.0"
   };
 
@@ -50,7 +51,12 @@
     },
 
     getContext: function () {
-      return Object.assign({}, roomContext);
+      var safeCopy = Object.assign({}, roomContext);
+      delete safeCopy._aiRegistry;
+      return safeCopy;
+    },
+    _getManagerEntityRegistry: function () {
+      return roomContext._aiRegistry ? JSON.parse(JSON.stringify(roomContext._aiRegistry)) : null;
     },
 
     setTurn: function (who) {
