@@ -404,7 +404,7 @@
         </svg>
         <div>
           <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-none">Game<span class="gradient-text">Wise</span></h1>
-          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v26)</p>
+          <p class="text-[9px] sm:text-[10px] text-amber-400 font-semibold" id="dbConnectionStatus">● Syncing... (v28)</p>
         </div>
       </div>
     </div>
@@ -1348,11 +1348,28 @@
     });
 
     const tabSessionId = "tab_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    let deviceId = safeGetStorage("gw_device_id");
-    if (!deviceId) {
-      deviceId = "dev_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      safeSetStorage("gw_device_id", deviceId);
+    function generatePersistentDeviceIdentity() {
+      let existing = safeGetStorage("gw_device_id");
+      if (existing && /^GW-DEV-[A-Z0-9]{8,}$/.test(existing)) return existing;
+      const hwSig = [
+        navigator.platform || "P",
+        screen.width + "x" + screen.height,
+        navigator.hardwareConcurrency || 4,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+      ].join("|");
+      let h = 2166136261;
+      for (let i = 0; i < hwSig.length; i++) {
+        h ^= hwSig.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const randPart = (window.crypto && window.crypto.getRandomValues)
+        ? Array.from(window.crypto.getRandomValues(new Uint32Array(2))).map(n => n.toString(36).toUpperCase()).join("").slice(0, 8)
+        : Math.random().toString(36).slice(2, 10).toUpperCase();
+      const freshId = `GW-DEV-${(h >>> 0).toString(36).toUpperCase()}${randPart}`;
+      safeSetStorage("gw_device_id", freshId);
+      return freshId;
     }
+    let deviceId = generatePersistentDeviceIdentity();
 
     // ==================== STRICT REAL GMAIL & OWNER VERIFICATION HELPERS ====================
     function isVerifiedGmailAccount(userObj) {
@@ -2290,6 +2307,8 @@
         const oppHiddenId = this.registerRealPlayer(realOppUid || "remote_human", realOppName || currentOpponentName);
         return {
           role: myRole,
+          deviceId: deviceId,
+          uid: currentUserUid,
           maxPlayers: capacity,
           turnOrder: slots,
           currentTurnSlot: "p1",
@@ -2391,7 +2410,7 @@
       var lastReportedTurn = "";
 
       var sdkObj = {
-        version: "2.6.0",
+        version: "2.8.0",
         isIntegrated: true,
         role: initCfg.role || "p1",
         playerName: initCfg.playerName || "Player",
@@ -2405,7 +2424,7 @@
         _aiRegistry: initCfg._aiRegistry || null,
         init: function(cb) {
           if (typeof cb === "function") { try { cb(sdkObj.getContext()); } catch(e){} }
-          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() }, "*");
+          window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() }, "*");
           return sdkObj.getContext();
         },
         getContext: function() {
@@ -2472,7 +2491,7 @@
 
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
-      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.6.0", ts: Date.now() }, "*");
+      window.parent.postMessage({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() }, "*");
 
       function isUtilityOrHudElement(el, txt) {
         var combined = (txt + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
@@ -2753,6 +2772,8 @@
 
       function syncTurnStatusAndAct() {
         if (!sdkObj.isTurnBasedGame) return;
+        // In Real Human Multiplayer, host Firebase state (turnRole / turnDeviceId) is the single source of truth!
+        if (!sdkObj.isBotMatch) return;
         var currentOwner = detectCurrentTurnOwner();
         if (currentOwner && currentOwner !== lastReportedTurn) {
           lastReportedTurn = currentOwner;
@@ -2793,6 +2814,22 @@
         attachTurnObserver();
       }
       setInterval(syncTurnStatusAndAct, 350);
+
+      // Detect completed player interaction inside iframe for automatic 2s hidden pause turn transfer
+      var actionNotifyTimer = null;
+      document.addEventListener("pointerup", function(ev) {
+        if (!sdkObj.isTurnBasedGame || sdkObj.isBotMatch) return;
+        if (sdkObj.activeTurn !== "player") return;
+        var tgt = ev && ev.target;
+        if (tgt && isUtilityOrHudElement(tgt, (tgt.innerText || "").trim())) return;
+        if (actionNotifyTimer) clearTimeout(actionNotifyTimer);
+        actionNotifyTimer = setTimeout(function() {
+          actionNotifyTimer = null;
+          if (sdkObj.isTurnBasedGame && !sdkObj.isBotMatch && sdkObj.activeTurn === "player") {
+            window.parent.postMessage({ gwType: "GW_PLAYER_TURN_COMPLETED", role: sdkObj.role, ts: Date.now() }, "*");
+          }
+        }, 250);
+      }, true);
 
       window.addEventListener("message", function(ev) {
         if (!ev.data || !ev.data.gwType) return;
@@ -3192,19 +3229,10 @@
         const rawT = String(event.data.turn || "player").toLowerCase();
         GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
         if (!isBotMatch && currentGameStateRef && event.data._fromRemote !== true) {
-          const capCount = getGameCapacity(activeGameObj);
-          const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
-          let mappedRole = null;
-          if (/^p[1-4]$/.test(rawT) && slots.includes(rawT)) {
-            mappedRole = rawT;
-          } else if (rawT === "opponent" || rawT === "ai") {
-            const curIdx = Math.max(0, slots.indexOf(myRole));
-            mappedRole = slots[(curIdx + 1) % slots.length];
-          } else if (rawT === "player") {
-            mappedRole = myRole;
-          }
-          if (mappedRole) {
-            update(currentGameStateRef, { turn: mappedRole, maxPlayers: capCount, turnUpdatedAt: Date.now() }).catch(() => {});
+          if (rawT === "opponent" || rawT === "ai" || (/^p[1-4]$/.test(rawT) && rawT !== myRole)) {
+            if (typeof window.advanceDeviceTurnToNextPlayer === "function") {
+              window.advanceDeviceTurnToNextPlayer();
+            }
           }
         }
         return;
@@ -3238,6 +3266,10 @@
           const oppEl = document.getElementById("customOppScore");
           if (oppEl) oppEl.innerText = Math.max(0, sc - Math.floor(Math.random() * 2));
         }
+      } else if (event.data.gwType === "GW_PLAYER_TURN_COMPLETED") {
+        if (!isBotMatch && GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
+          window.advanceDeviceTurnToNextPlayer(false);
+        }
       } else if (event.data.gwType === "GW_MOVE") {
         if (!isBotMatch && currentRoomId) {
           push(ref(db, `game_rooms/${currentRoomId}/moves`), {
@@ -3246,6 +3278,9 @@
             payload: event.data.payload,
             ts: Date.now()
           }).catch(() => {});
+          if (GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
+            window.advanceDeviceTurnToNextPlayer(false);
+          }
         }
       } else if (event.data.gwType === "GW_MATCH_RESULT") {
         const out = String(event.data.outcome || "").toLowerCase();
@@ -3472,11 +3507,37 @@
       if (friendsListRef) off(friendsListRef);
       if (friendRequestsRef) off(friendRequestsRef);
 
+      const watchedFriendChatIds = new Set();
       friendsListRef = ref(db, `friends/${uid}`);
       onValue(friendsListRef, (snap) => {
         myFriendsMap = snap.exists() ? snap.val() : {};
         renderMyFriends();
         renderOnlinePlayers(latestOnlineList);
+        // Watch each friend's private chat channel for incoming 60s game challenges (works even if game_challenges rule is restricted!)
+        Object.values(myFriendsMap).forEach(fr => {
+          if (!fr || !fr.uid) return;
+          const cid = fr.chatId || [uid, fr.uid].sort().join("_");
+          if (watchedFriendChatIds.has(cid)) return;
+          watchedFriendChatIds.add(cid);
+          onValue(query(ref(db, `private_chats/${cid}`), limitToLast(3)), (cSnap) => {
+            if (!cSnap || !cSnap.exists()) return;
+            const now = Date.now();
+            cSnap.forEach(msgNode => {
+              const msgVal = msgNode.val();
+              const ch = msgVal && msgVal.challenge;
+              if (ch && ch.gwChallenge && ch.toUid === uid && ch.fromUid !== uid && Number(ch.expiresAt || 0) > now) {
+                const already = incomingChallengesList.some(x => x.roomId === ch.roomId && x.fromUid === ch.fromUid);
+                if (!already) {
+                  incomingChallengesList = [...incomingChallengesList.filter(x => x.fromUid !== ch.fromUid), { ...ch, _viaChatKey: `${cid}/${msgNode.key}` }];
+                  renderIncomingGameChallenges();
+                  showToast(`⚔️ ${ch.fromName || "Friend"} challenged you to ${ch.gameTitle || "a game"}!`);
+                  clearInterval(challengeTickTimer);
+                  challengeTickTimer = setInterval(renderIncomingGameChallenges, 1000);
+                }
+              }
+            });
+          }, () => {});
+        });
       }, (err) => console.warn("friends read:", err && err.code));
 
       friendRequestsRef = ref(db, `friend_requests/${uid}`);
@@ -4330,42 +4391,73 @@
       // 1. Setup room first so it is 100% ready the instant the friend taps Accept
       await setupRoomHost(roomId, true);
 
-      // 2. Write challenge payload to friend's `game_challenges/{targetUid}/{myUid}`
+      const challengePayload = {
+        gwChallenge: true,
+        fromUid: myUid,
+        fromDeviceId: deviceId,
+        fromName: playerName,
+        toUid: target.uid,
+        toName: target.name,
+        gameId: gameObj.id,
+        gameTitle: gameObj.title,
+        gameCategory: gameObj.category || "Multiplayer",
+        gameOrientation: gameObj.orientation || "auto",
+        gameMaxPlayers: getGameCapacity(gameObj),
+        gameType: gameObj.type || "builtin",
+        gameUrl: gameObj.url || "",
+        gameCode: gameObj.code || "",
+        gameIconData: gameObj.iconData || "",
+        gameAuthor: gameObj.author || "GameWise",
+        roomId,
+        roomCode,
+        status: "pending",
+        createdAt: now,
+        expiresAt
+      };
+
+      // Dual-channel delivery: write to `game_challenges` AND fallback to friend's `private_chats`
+      // so challenge Accept/Reject popup ALWAYS arrives even if `game_challenges` rule is locked!
+      let delivered = false;
       try {
-        await set(ref(db, `game_challenges/${target.uid}/${myUid}`), {
-          fromUid: myUid,
-          fromName: playerName,
-          toUid: target.uid,
-          toName: target.name,
-          gameId: gameObj.id,
-          gameTitle: gameObj.title,
-          gameCategory: gameObj.category || "Multiplayer",
-          gameOrientation: gameObj.orientation || "auto",
-          gameType: gameObj.type || "builtin",
-          gameUrl: gameObj.url || "",
-          gameCode: gameObj.code || "",
-          gameIconData: gameObj.iconData || "",
-          gameAuthor: gameObj.author || "GameWise",
-          roomId,
-          status: "pending",
-          createdAt: now,
-          expiresAt
-        });
-        showToast(`⚔️ Challenge sent to ${target.name} for ${gameObj.title}! (60s)`);
+        await set(ref(db, `game_challenges/${target.uid}/${myUid}`), challengePayload);
+        delivered = true;
       } catch (err) {
-        console.error("Challenge write failed:", err);
-        showToast(`⚠️ Challenge send failed (${err.code || "permission"}): Check Firebase Rules on game_challenges`);
+        console.warn("game_challenges fallback to private_chats:", err && err.code);
+      }
+      const pairChatId = (myFriendsMap[target.uid] && myFriendsMap[target.uid].chatId) || [myUid, target.uid].sort().join("_");
+      try {
+        await push(ref(db, `private_chats/${pairChatId}`), {
+          senderUid: myUid,
+          senderName: playerName,
+          text: `⚔️ Game Challenge: ${gameObj.title} (Room #${roomCode}) — 60s to Accept!`,
+          challenge: challengePayload,
+          ts: now
+        });
+        delivered = true;
+      } catch (chatErr) {
+        console.warn("private_chats challenge fallback:", chatErr && chatErr.code);
+      }
+
+      if (delivered) {
+        showToast(`⚔️ Challenge sent to ${target.name} for ${gameObj.title}! (Room #${roomCode} • 60s)`);
+      } else {
+        showToast(`⚠️ Could not send challenge. Share Room Code: ${roomCode}`);
       }
     };
 
     window.acceptGameChallenge = async function(fromUid) {
       if (!currentUserUid || !fromUid) return;
+      let ch = (incomingChallengesList || []).find(x => x.fromUid === fromUid) || null;
       const snap = await get(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => null);
-      if (!snap || !snap.exists()) {
+      if (snap && snap.exists()) ch = snap.val();
+      if (!ch) {
         showToast("❌ Challenge not found.");
         return;
       }
-      const ch = snap.val();
+      incomingChallengesList = (incomingChallengesList || []).filter(x => x.fromUid !== fromUid);
+      if (ch._viaChatKey) {
+        remove(ref(db, `private_chats/${ch._viaChatKey}`)).catch(() => {});
+      }
       if (Date.now() > Number(ch.expiresAt || 0)) {
         await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
         showToast("⏰ 60 seconds expired! Ask them to send a new challenge.");
@@ -4404,6 +4496,11 @@
 
     window.declineGameChallenge = async function(fromUid) {
       if (!currentUserUid || !fromUid) return;
+      const cached = (incomingChallengesList || []).find(x => x.fromUid === fromUid);
+      incomingChallengesList = (incomingChallengesList || []).filter(x => x.fromUid !== fromUid);
+      if (cached && cached._viaChatKey) {
+        remove(ref(db, `private_chats/${cached._viaChatKey}`)).catch(() => {});
+      }
       await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
       renderIncomingGameChallenges();
       showToast("❌ Game challenge declined.");
@@ -4941,12 +5038,16 @@
         player2Uid: "",
         player2: "",
         players: {
-          [currentUserUid]: { uid: currentUserUid, name: playerName, role: "p1", ts: Date.now() }
+          [currentUserUid]: { uid: currentUserUid, deviceId: deviceId, name: playerName, role: "p1", ts: Date.now() }
         },
         status: "waiting",
         state: {
           board: ["", "", "", "", "", "", "", "", ""],
           turn: "p1",
+          turnRole: "p1",
+          turnUid: currentUserUid,
+          turnDeviceId: deviceId,
+          turnHolderName: playerName,
           winner: "",
           p1Score: 0,
           p2Score: 0
@@ -5034,6 +5135,7 @@
         status: "matched",
         [`players/${currentUserUid}`]: {
           uid: currentUserUid,
+          deviceId: deviceId,
           name: playerName,
           role: myRole,
           ts: Date.now()
@@ -5365,21 +5467,20 @@
             const namesSummary = others.map(o => o.name || "Player").join(", ");
             document.getElementById("opponentBadge").innerText = `${playerName} vs ${namesSummary}`;
             document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}`;
-          } else if (peakRoomPlayersCount >= 2 && activeList.length <= 1 && (Date.now() - enteredRoomAt > 2000)) {
-            // Double-check database snapshot after 1.2s so transient sync hiccups never kick players out
+          } else if (peakRoomPlayersCount >= 2 && activeList.length === 1 && activeList[0].uid === currentUserUid && (Date.now() - enteredRoomAt > 6500)) {
             setTimeout(async () => {
               if (document.getElementById("gameModal").classList.contains("hidden") || isBotMatch || currentRoomId !== roomId) return;
-              const verifySnap = await get(ref(db, `game_rooms/${roomId}/players`)).catch(() => null);
-              let liveCount = 0;
-              if (verifySnap && verifySnap.exists()) {
-                verifySnap.forEach(c => { if (c.val() && c.val().uid) liveCount++; });
-              }
-              if (liveCount <= 1 && peakRoomPlayersCount >= 2) {
-                showToast("🏠 All other players left — returning to Home Screen...");
+              const roomVerifySnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+              if (!roomVerifySnap || !roomVerifySnap.exists()) return;
+              const rFull = roomVerifySnap.val();
+              const pObj = (rFull && rFull.players) || {};
+              const liveUids = Object.values(pObj).filter(x => x && x.uid).map(x => x.uid);
+              if (liveUids.length === 1 && liveUids[0] === currentUserUid && peakRoomPlayersCount >= 2) {
+                showToast("🏠 Opponent left the room — returning to Home Screen...");
                 window.closeGameModal();
                 window.switchTab("arcade");
               }
-            }, 1200);
+            }, 2200);
           }
         });
       }
@@ -5526,6 +5627,7 @@
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       clearMatchResultTimers();
+      if (typeof window.clearHiddenTurnPause === "function") window.clearHiddenTurnPause();
       if (botPaceTimer) { clearInterval(botPaceTimer); botPaceTimer = null; }
       if (activeLobbyWaitRef) {
         remove(activeLobbyWaitRef).catch(() => {});
@@ -5654,6 +5756,13 @@
             </div>
             <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black overflow-hidden gpu-layer">
               <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block bg-black gpu-layer"></iframe>
+              <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
+                <div class="bg-slate-900/95 border border-rose-500/50 text-rose-200 px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                  <span id="customRemoteTurnGuardText">Waiting for Opponent's Turn...</span>
+                </div>
+              </div>
+
             </div>
           </div>
         `;
@@ -5719,7 +5828,90 @@
           setTimeout(pushHumanCtx, 1400);
 
           let currentSyncedTurnRole = "p1";
-          GameWiseMasterAI.updateTurnBanner(myRole === "p1" ? "player" : "opponent", opponentName);
+          let hiddenTurnPauseTimer = null;
+          let turnAdvanceScheduled = false;
+
+          window.clearHiddenTurnPause = function() {
+            if (hiddenTurnPauseTimer) {
+              clearTimeout(hiddenTurnPauseTimer);
+              hiddenTurnPauseTimer = null;
+            }
+            turnAdvanceScheduled = false;
+          };
+
+          window.advanceDeviceTurnToNextPlayer = async function(immediate = false) {
+            if (isBotMatch || !currentGameStateRef || !currentRoomId) return;
+            if (currentSyncedTurnRole !== myRole) return;
+            if (turnAdvanceScheduled && !immediate) return;
+
+            const executeShift = async () => {
+              hiddenTurnPauseTimer = null;
+              turnAdvanceScheduled = false;
+              if (isBotMatch || !currentGameStateRef || !currentRoomId) return;
+              if (currentSyncedTurnRole !== myRole) return;
+
+              const roomSnap = await get(ref(db, `game_rooms/${currentRoomId}/players`)).catch(() => null);
+              const activePlayers = [];
+              if (roomSnap && roomSnap.exists()) {
+                roomSnap.forEach(c => {
+                  const v = c.val();
+                  if (v && v.uid) activePlayers.push(v);
+                });
+              }
+              activePlayers.sort((a, b) => String(a.role || "p1").localeCompare(String(b.role || "p1")));
+              if (activePlayers.length >= 2) {
+                const curIdx = Math.max(0, activePlayers.findIndex(p => p.role === myRole || p.deviceId === deviceId));
+                const nextP = activePlayers[(curIdx + 1) % activePlayers.length];
+                await update(currentGameStateRef, {
+                  turn: nextP.role || "p2",
+                  turnRole: nextP.role || "p2",
+                  turnUid: nextP.uid || "",
+                  turnDeviceId: nextP.deviceId || "",
+                  turnHolderName: nextP.name || opponentName,
+                  turnUpdatedAt: Date.now()
+                }).catch(() => {});
+              } else {
+                const capCount = getGameCapacity(activeGameObj);
+                const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
+                const curIdx = Math.max(0, slots.indexOf(myRole));
+                const nextR = slots[(curIdx + 1) % slots.length];
+                await update(currentGameStateRef, {
+                  turn: nextR,
+                  turnRole: nextR,
+                  turnUid: currentOpponentUid || "",
+                  turnHolderName: opponentName,
+                  turnUpdatedAt: Date.now()
+                }).catch(() => {});
+              }
+            };
+
+            if (immediate) {
+              window.clearHiddenTurnPause();
+              await executeShift();
+            } else {
+              // 2-second hidden pause after current player's action completes so animations/flips settle smoothly before transferring turn
+              turnAdvanceScheduled = true;
+              hiddenTurnPauseTimer = setTimeout(executeShift, 2000);
+            }
+          };
+
+          function applyDeviceTurnUiState(isMyTurnNow, holderLabel) {
+            const guard = document.getElementById("customRemoteTurnGuard");
+            const guardTxt = document.getElementById("customRemoteTurnGuardText");
+            GameWiseMasterAI.updateTurnBanner(isMyTurnNow ? "player" : "opponent", holderLabel || opponentName);
+            if (!isTurnBased) {
+              if (guard) guard.classList.add("hidden");
+              return;
+            }
+            if (isMyTurnNow) {
+              if (guard) guard.classList.add("hidden");
+            } else {
+              if (guardTxt) guardTxt.innerText = `🔴 ${holderLabel || opponentName}'s Turn — Wait...`;
+              if (guard) guard.classList.remove("hidden");
+            }
+          }
+
+          applyDeviceTurnUiState(myRole === "p1", myRole === "p1" ? playerName : opponentName);
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
@@ -5733,15 +5925,25 @@
               const oppSc = allScores.reduce((mx, cur) => Math.max(mx, cur.v), 0);
               const oppEl = document.getElementById("customOppScore");
               if (oppEl) oppEl.innerText = oppSc;
-              if (/^p[1-4]$/.test(String(st.turn || ""))) {
-                currentSyncedTurnRole = st.turn;
-                const isMyT = (st.turn === myRole);
-                GameWiseMasterAI.updateTurnBanner(isMyT ? "player" : "opponent", opponentName);
+
+              const activeSlot = String(st.turnRole || st.turn || "p1");
+              if (/^p[1-4]$/.test(activeSlot)) {
+                currentSyncedTurnRole = activeSlot;
+                const isMyT = Boolean(
+                  (st.turnDeviceId && st.turnDeviceId === deviceId) ||
+                  (st.turnUid && st.turnUid === currentUserUid) ||
+                  (!st.turnDeviceId && !st.turnUid && activeSlot === myRole) ||
+                  (activeSlot === myRole)
+                );
+                const holderName = isMyT ? playerName : (st.turnHolderName || opponentName);
+                applyDeviceTurnUiState(isMyT, holderName);
                 if (f && f.contentWindow) {
                   f.contentWindow.postMessage({
                     gwType: "GW_TURN_CHANGE",
                     turn: isMyT ? "player" : "opponent",
-                    roleTurn: st.turn,
+                    roleTurn: activeSlot,
+                    turnDeviceId: st.turnDeviceId || "",
+                    turnHolderName: holderName,
                     _fromRemote: true
                   }, "*");
                 }
