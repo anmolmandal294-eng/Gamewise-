@@ -14,7 +14,7 @@
 (function (global) {
   "use strict";
 
-  var SDK_VERSION = "3.0.0";
+  var SDK_VERSION = "3.1.0";
 
   // Prevent double initialization if host already injected bootstrap or script included twice
   if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
@@ -55,6 +55,11 @@
     opponentName: "Opponent",
     roomId: "",
     isBotMatch: false,
+    isHybridMatch: false,
+    isHost: true,
+    humanCount: 1,
+    aiCount: 0,
+    roster: [],
     gameCategory: "",
     isTurnBasedGame: true,
     activeTurn: "player",
@@ -83,7 +88,22 @@
     return String(s || "").replace(re, "\\$&");
   }
 
+  function isCurrentSlotAI() {
+    if (Array.isArray(roomContext.roster) && roomContext.roster.length) {
+      var cur = roomContext.currentTurnSlot || "p1";
+      for (var i = 0; i < roomContext.roster.length; i++) {
+        if (roomContext.roster[i] && roomContext.roster[i].slot === cur) {
+          return Boolean(roomContext.roster[i].isAI);
+        }
+      }
+    }
+    return Boolean(roomContext.isBotMatch && roomContext.activeTurn === "ai");
+  }
+
   function isOpponentAI() {
+    if (roomContext.isHybridMatch) {
+      return Boolean(roomContext.isHost && (roomContext.activeTurn === "ai" || isCurrentSlotAI()));
+    }
     if (roomContext._aiRegistry && String(roomContext._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) {
       return true;
     }
@@ -640,6 +660,18 @@
 
     getTurnOrder: function () {
       return Array.isArray(roomContext.turnOrder) ? roomContext.turnOrder.slice() : ["p1", "p2"];
+    },
+
+    getRoster: function () {
+      return Array.isArray(roomContext.roster) ? JSON.parse(JSON.stringify(roomContext.roster)) : [];
+    },
+
+    isHybridMatch: function () {
+      return Boolean(roomContext.isHybridMatch);
+    },
+
+    isCurrentSlotAI: function () {
+      return isCurrentSlotAI();
     },
 
     _getManagerEntityRegistry: function () {
