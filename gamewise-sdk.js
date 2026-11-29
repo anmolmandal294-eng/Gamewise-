@@ -14,7 +14,7 @@
 (function (global) {
   "use strict";
 
-  var SDK_VERSION = "3.1.0";
+  var SDK_VERSION = "3.2.0";
 
   // Prevent double initialization if host already injected bootstrap or script included twice
   if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
@@ -54,6 +54,7 @@
     playerName: "Player",
     opponentName: "Opponent",
     roomId: "",
+    isSoloGame: false,
     isBotMatch: false,
     isHybridMatch: false,
     isHost: true,
@@ -101,6 +102,9 @@
   }
 
   function isOpponentAI() {
+    if (roomContext.isSoloGame || Number(roomContext.maxPlayers) === 1) {
+      return false;
+    }
     if (roomContext.isHybridMatch) {
       return Boolean(roomContext.isHost && (roomContext.activeTurn === "ai" || isCurrentSlotAI()));
     }
@@ -672,6 +676,17 @@
 
     isCurrentSlotAI: function () {
       return isCurrentSlotAI();
+    },
+
+    isSoloGame: function () {
+      return Boolean(roomContext.isSoloGame || Number(roomContext.maxPlayers) === 1);
+    },
+
+    setRequiredPlayers: function (count) {
+      var n = Math.max(1, Math.min(4, Math.round(Number(count) || 2)));
+      roomContext.maxPlayers = n;
+      roomContext.isSoloGame = (n === 1);
+      postToHost({ gwType: "GW_SET_REQUIRED_PLAYERS", maxPlayers: n, ts: Date.now() });
     },
 
     _getManagerEntityRegistry: function () {
