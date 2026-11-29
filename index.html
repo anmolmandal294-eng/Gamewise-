@@ -1915,37 +1915,137 @@
       }
     };
 
-    // ==================== MASTER AI ORCHESTRATOR (ALL CURRENT & FUTURE GAMES) ====================
+    // ==================== MASTER AI ORCHESTRATOR & HIDDEN ENTITY IDENTITY REGISTRY ====================
     const GameWiseMasterAI = {
       activeAgent: null,
+      _realEntityMap: {},
+      _botEntityMap: {},
       personas: [
         { id: "aarav_ai", name: "Aarav_AI", badge: "🧠 Grandmaster Strategist", categories: ["board", "strategy", "chess", "ludo", "tic", "checkers", "connect", "snake", "ladder"], thinkMs: 1150, stepDelayMs: 1150 },
         { id: "zoya_iq", name: "Zoya_IQ", badge: "💡 Memory & Logic AI", categories: ["puzzle", "memory", "card", "clash", "match", "quiz", "word", "sudoku", "math"], thinkMs: 1200, stepDelayMs: 1150 },
         { id: "kabir_pro", name: "Kabir_Pro", badge: "⚡ Pro Reflex AI", categories: ["arcade", "action", "race", "target", "shooter", "runner", "tap", "reflex", "ball"], thinkMs: 1000, stepDelayMs: 950 },
         { id: "mia_bot", name: "Mia_Bot", badge: "🎯 Adaptive Omni-AI", categories: [], thinkMs: 1150, stepDelayMs: 1150 }
       ],
+      _computeStableHash: function(str) {
+        let h = 2166136261;
+        const s = String(str || "");
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(36).toUpperCase().padStart(7, "0");
+      },
+      registerRealPlayer: function(uid, displayName) {
+        if (!uid || uid === "bot_uid" || String(uid).startsWith("GW-BOT-")) return null;
+        if (!this._realEntityMap[uid]) {
+          const token = this._computeStableHash(uid + "_GW_HUMAN");
+          this._realEntityMap[uid] = {
+            hiddenEntityId: `GW-REAL-${token}`,
+            entityType: "REAL_HUMAN",
+            uid: uid,
+            displayName: String(displayName || "Player").slice(0, 12),
+            registeredAt: Date.now()
+          };
+        } else if (displayName) {
+          this._realEntityMap[uid].displayName = String(displayName).slice(0, 12);
+        }
+        return this._realEntityMap[uid].hiddenEntityId;
+      },
+      pruneOfflineRealPlayers: function(activeUidsSet) {
+        Object.keys(this._realEntityMap).forEach(uid => {
+          if (!activeUidsSet.has(uid)) {
+            delete this._realEntityMap[uid];
+          }
+        });
+      },
+      registerBotAgent: function(persona) {
+        const p = persona || this.personas[0];
+        const randTag = Math.floor(1000 + Math.random() * 9000);
+        const hiddenBotId = `GW-BOT-${String(p.id || "AGENT").toUpperCase()}-${randTag}`;
+        this._botEntityMap[hiddenBotId] = {
+          hiddenEntityId: hiddenBotId,
+          entityType: "AI_BOT",
+          personaId: p.id,
+          displayName: p.name,
+          createdAt: Date.now()
+        };
+        return hiddenBotId;
+      },
+      identifyEntity: function(hiddenId) {
+        const idStr = String(hiddenId || "");
+        if (idStr.startsWith("GW-REAL-")) {
+          const found = Object.values(this._realEntityMap).find(x => x.hiddenEntityId === idStr);
+          return { isRealPlayer: true, isAI: false, entityType: "REAL_HUMAN", hiddenId: idStr, record: found || null };
+        }
+        if (idStr.startsWith("GW-BOT-")) {
+          return { isRealPlayer: false, isAI: true, entityType: "AI_BOT", hiddenId: idStr, record: this._botEntityMap[idStr] || null };
+        }
+        return { isRealPlayer: false, isAI: false, entityType: "UNKNOWN", hiddenId: idStr, record: null };
+      },
+      getRegistrySnapshot: function() {
+        return {
+          realPlayers: Object.values(this._realEntityMap).map(x => ({ ...x })),
+          aiBots: Object.values(this._botEntityMap).map(x => ({ ...x })),
+          activeBotHiddenId: (this.activeAgent && this.activeAgent.hiddenBotId) || null
+        };
+      },
       selectAgentForGame: function(gameObj) {
         const hay = `${(gameObj && gameObj.title) || ""} ${(gameObj && gameObj.category) || ""} ${(gameObj && gameObj.id) || ""}`.toLowerCase();
+        let chosen = null;
         for (const p of this.personas) {
           if (p.categories.some(kw => hay.includes(kw))) {
-            this.activeAgent = { ...p };
-            return this.activeAgent;
+            chosen = { ...p };
+            break;
           }
         }
-        const idx = Math.floor(Math.random() * this.personas.length);
-        this.activeAgent = { ...this.personas[idx] };
+        if (!chosen) {
+          const idx = Math.floor(Math.random() * this.personas.length);
+          chosen = { ...this.personas[idx] };
+        }
+        chosen.hiddenBotId = this.registerBotAgent(chosen);
+        this.activeAgent = chosen;
         return this.activeAgent;
       },
-      buildContextPayload: function() {
-        const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
+      buildContextPayload: function(isBot = true, realOppUid = null, realOppName = null) {
+        const myHiddenId = this.registerRealPlayer(currentUserUid || deviceId, playerName);
+        if (isBot) {
+          const agent = this.activeAgent || this.selectAgentForGame(activeGameObj);
+          return {
+            role: myRole,
+            playerName: playerName,
+            opponentName: agent.name,
+            isBotMatch: true,
+            activeTurn: "player",
+            turnStepDelayMs: agent.stepDelayMs || 1150,
+            aiPersona: agent,
+            _aiRegistry: {
+              selfHiddenId: myHiddenId,
+              selfType: "REAL_HUMAN",
+              opponentHiddenId: agent.hiddenBotId,
+              opponentType: "AI_BOT",
+              activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
+              activeAiBots: Object.values(this._botEntityMap).map(b => ({ hiddenId: b.hiddenEntityId, name: b.displayName }))
+            },
+            language: currentLang
+          };
+        }
+        const oppHiddenId = this.registerRealPlayer(realOppUid || "remote_human", realOppName || currentOpponentName);
         return {
           role: myRole,
           playerName: playerName,
-          opponentName: agent.name,
-          isBotMatch: true,
-          activeTurn: "player",
-          turnStepDelayMs: agent.stepDelayMs || 1150,
-          aiPersona: agent,
+          opponentName: realOppName || currentOpponentName,
+          isBotMatch: false,
+          activeTurn: myRole === "p1" ? "player" : "opponent",
+          turnStepDelayMs: 1150,
+          aiPersona: null,
+          _aiRegistry: {
+            selfHiddenId: myHiddenId,
+            selfType: "REAL_HUMAN",
+            opponentHiddenId: oppHiddenId,
+            opponentType: "REAL_HUMAN",
+            activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
+            activeAiBots: []
+          },
           language: currentLang
         };
       },
@@ -2280,6 +2380,10 @@
 
                 setTimeout(function() {
                   try {
+                    if (!sdkObj.isBotMatch || detectCurrentTurnOwner() !== "ai") {
+                      aiStepBusy = false;
+                      return;
+                    }
                     if (chosenEntry.el.tagName === "CANVAS") {
                       tapCanvasPlayfield(chosenEntry.el);
                     } else {
@@ -2301,7 +2405,16 @@
             window.__GW_UNIVERSAL_AI__ = {
               step: performSingleCalmAiStep,
               isActive: function() { return Boolean(sdkObj.isBotMatch); },
-              getMemory: function() { return Object.assign({}, aiMemoryByIndex); }
+              getMemory: function() { return Object.assign({}, aiMemoryByIndex); },
+              getEntityRegistry: function() {
+                return sdkObj._aiRegistry ? JSON.parse(JSON.stringify(sdkObj._aiRegistry)) : null;
+              },
+              isOpponentBot: function() {
+                return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0);
+              },
+              isOpponentRealHuman: function() {
+                return Boolean(sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-REAL-") === 0);
+              }
             };
 
             // Calm, one-by-one turn monitor (checks every 900ms, acts only on AI's turn with strict cooldown)
@@ -2661,17 +2774,22 @@
           if (seenUids.has(uid)) return;
           seenUids.add(uid);
 
+          const cleanDispName = String(p.name || "Player").slice(0, 12);
+          GameWiseMasterAI.registerRealPlayer(uid, cleanDispName);
           activeRealUsers.push({
             uid: uid,
-            name: String(p.name || "Player").slice(0, 12),
+            name: cleanDispName,
             lang: p.lang || "en"
           });
         });
       }
 
       if (currentUserUid && !seenUids.has(currentUserUid)) {
+        seenUids.add(currentUserUid);
+        GameWiseMasterAI.registerRealPlayer(currentUserUid, playerName);
         activeRealUsers.unshift({ uid: currentUserUid, name: playerName, lang: currentLang });
       }
+      GameWiseMasterAI.pruneOfflineRealPlayers(seenUids);
 
       latestOnlineList = activeRealUsers;
       const count = Math.max(1, activeRealUsers.length);
@@ -4094,16 +4212,7 @@
         if (cf && cf.contentWindow) {
           cf.contentWindow.postMessage({
             gwType: "GW_SDK_CONTEXT",
-            context: {
-              role: myRole,
-              playerName: playerName,
-              opponentName: botName,
-              isBotMatch: true,
-              activeTurn: "player",
-              turnStepDelayMs: selectedAiAgent.stepDelayMs || 1200,
-              aiPersona: selectedAiAgent,
-              language: currentLang
-            }
+            context: GameWiseMasterAI.buildContextPayload(true)
           }, "*");
         }
       };
@@ -4515,20 +4624,21 @@
         }
 
         if (botFlag) {
+          const pushMasterCtx = () => {
+            try {
+              if (f && f.contentWindow) {
+                f.contentWindow.postMessage({
+                  gwType: "GW_SDK_CONTEXT",
+                  context: GameWiseMasterAI.buildContextPayload()
+                }, "*");
+              }
+            } catch (e) {}
+          };
+          pushMasterCtx();
           if (f) {
-            f.addEventListener("load", function() {
-              try {
-                if (f.contentWindow) {
-                  f.contentWindow.postMessage({
-                    gwType: "GW_SDK_CONTEXT",
-                    context: GameWiseMasterAI.buildContextPayload()
-                  }, "*");
-                }
-              } catch (e) {}
-            }, { once: true });
+            f.addEventListener("load", pushMasterCtx, { once: true });
           }
           if (botPaceTimer) clearInterval(botPaceTimer);
-          let customBotScore = 0;
           botPaceTimer = setInterval(() => {
             const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
             if (modalClosed || !isBotMatch) {
@@ -4547,6 +4657,20 @@
             }
           }, 950);
         } else {
+          const pushHumanCtx = () => {
+            try {
+              if (f && f.contentWindow) {
+                f.contentWindow.postMessage({
+                  gwType: "GW_SDK_CONTEXT",
+                  context: GameWiseMasterAI.buildContextPayload(false, currentOpponentUid, opponentName)
+                }, "*");
+              }
+            } catch (e) {}
+          };
+          pushHumanCtx();
+          if (f) {
+            f.addEventListener("load", pushHumanCtx, { once: true });
+          }
           currentGameStateRef = ref(db, `game_rooms/${roomId}/state`);
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
