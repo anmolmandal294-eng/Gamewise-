@@ -1,36 +1,73 @@
 /**
- * GameWise Official Universal SDK v2.8 + Master AI Orchestrator & Live Turn Sync
- * Manages smooth one-by-one turn pacing, automatic DOM turn detection (Green/Red Turn Pill),
- * hidden entity registry (GW-REAL-* vs GW-BOT-*), and cross-origin iframe sync.
- * Repo: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
+ * GameWise Official Universal SDK v3.0.0 + Master Auto-AI Orchestrator & Live Turn Sync
+ *
+ * Features:
+ * - Zero-config automatic AI takeover for ANY uploaded HTML5 game (Board, Card, Puzzle,
+ *   Dice, Strategy, Arcade, Action, Canvas, DOM, Single-File or Hosted URL).
+ * - Smooth one-by-one turn pacing: Real Player turn -> calm thinking delay -> AI Player turn.
+ * - Automatic human-vs-human multiplayer turn sync when matched with real players.
+ * - Auto-detects custom developer bridges (GameWiseBridge / *Bridge), DOM controls, and Canvas.
+ * - Anti-stuck watchdog & input guard so gameplay never freezes or double-moves.
+ *
+ * Official CDN: https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js
  */
 (function (global) {
   "use strict";
+
+  var SDK_VERSION = "3.0.0";
+
+  // Prevent double initialization if host already injected bootstrap or script included twice
+  if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
+    return;
+  }
 
   var moveListeners = [];
   var scoreListeners = [];
   var initListeners = [];
   var turnListeners = [];
+  var customBridge = null;
+
   var lastReportedTurn = "";
+  var lastReportedResult = "";
+  var lastScoreSent = null;
+  var lastScoreAt = 0;
+  var lastExplicitSdkActionAt = 0;
+  var contextReceived = false;
+
+  // Universal Auto-AI internal state
+  var aiMemoryByIndex = {};
+  var lastPickedIndex = -1;
+  var aiStepBusy = false;
+  var aiBusySince = 0;
+  var lastAiMoveAt = 0;
+  var gameBootTime = Date.now();
+  var aiInputShieldEl = null;
+  var aiShieldSafetyTimer = null;
+  var realTimeAiScore = 0;
+  var realTimeAiTicker = null;
+
   var roomContext = {
     role: "p1",
+    maxPlayers: 2,
+    turnOrder: ["p1", "p2"],
+    currentTurnSlot: "p1",
     playerName: "Player",
     opponentName: "Opponent",
     roomId: "",
     isBotMatch: false,
     gameCategory: "",
-    isTurnBasedGame: false,
+    isTurnBasedGame: true,
     activeTurn: "player",
-    turnStepDelayMs: 1150,
+    turnStepDelayMs: 1050,
     aiPersona: {
       id: "aarav_ai",
       name: "Aarav_AI",
       style: "tactical",
-      thinkingMs: 1150
+      thinkingMs: 1050
     },
     language: "en",
     _aiRegistry: null,
-    sdkVersion: "2.8.0"
+    sdkVersion: SDK_VERSION
   };
 
   function postToHost(payload) {
@@ -53,26 +90,45 @@
     return Boolean(roomContext.isBotMatch);
   }
 
+  function isTurnBasedMode() {
+    if (roomContext.isTurnBasedGame === false) return false;
+    var cat = String(roomContext.gameCategory || "").trim().toLowerCase();
+    if (cat && (cat.indexOf("action") !== -1 || cat.indexOf("reflex") !== -1 || cat.indexOf("race") !== -1 || cat.indexOf("shooter") !== -1 || cat.indexOf("runner") !== -1)) {
+      // Allow override if DOM explicitly shows turn text
+      var domT = detectDomTurnOwner();
+      if (domT === "player" || domT === "ai" || domT === "opponent") return true;
+      return false;
+    }
+    return true;
+  }
+
   function classifyTurnText(txt) {
     if (!txt) return null;
     var clean = String(txt).replace(/\s+/g, " ").trim();
-    if (!clean) return null;
-    if (/\b(game\s*over|you\s*won|you\s*lost|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?)\b/i.test(clean)) return "ended";
+    if (!clean || clean.length > 90) return null;
+
+    if (/\b(game\s*over|you\s*won|you\s*win|you\s*lost|you\s*lose|match\s*draw|it'?s\s*a\s*draw|winner\s*:|victory!?|defeat!?)\b/i.test(clean)) {
+      return "ended";
+    }
+
     var oppRole = isOpponentAI() ? "ai" : "opponent";
     var oppName = String(roomContext.opponentName || "").trim();
     if (oppName && oppName.length >= 2) {
       var oppTurnRe = new RegExp(escapeRe(oppName) + "(?:'s)?\\s*(turn|thinking|playing|move)", "i");
       if (oppTurnRe.test(clean)) return oppRole;
     }
-    if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*2|p2|rival)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
+
+    if (/\b(opponent|opp|gamewise\s*ai|ai|bot|cpu|computer|player\s*[2-4]|p[2-4]|rival|red|yellow|blue|green)(?:'s)?\s*(turn|move|playing|thinking)\b/i.test(clean)) {
+      // Avoid misclassifying "Player 1"
+      if (!/\b(player\s*1|p1|your|you)\b/i.test(clean)) return oppRole;
+    }
+    if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*[2-4]|p[2-4])\b/i.test(clean)) {
       return oppRole;
     }
-    if (/\bturn\s*[:\-]\s*(opponent|opp|ai|bot|cpu|computer|player\s*2|p2)\b/i.test(clean)) {
+    if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*[2-4])|(ai|bot|opponent|cpu)\s+is\s+(thinking|playing|rolling|moving))\b/i.test(clean)) {
       return oppRole;
     }
-    if (/\b(waiting\s+for\s+(opponent|ai|bot|player\s*2)|(ai|bot|opponent)\s+is\s+(thinking|playing))\b/i.test(clean)) {
-      return oppRole;
-    }
+
     var myName = String(roomContext.playerName || "").trim();
     if (myName && myName.length >= 2) {
       var myTurnRe = new RegExp(escapeRe(myName) + "(?:'s)?\\s*(turn|move|playing)", "i");
@@ -85,39 +141,446 @@
 
   function detectDomTurnOwner() {
     try {
-      var candidates = document.querySelectorAll("[id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], [id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], h1, h2, h3, h4, p, span");
+      if (!document || !document.body) return null;
+      var candidates = document.querySelectorAll(
+        "[data-turn], [id*='turn' i], [class*='turn' i], [id*='status' i], [class*='status' i], " +
+        "[id*='banner' i], [class*='badge' i], [id*='msg' i], [class*='msg' i], [id*='info' i], h1, h2, h3, h4, p, span"
+      );
       for (var i = 0; i < candidates.length; i++) {
         var el = candidates[i];
-        if (!el) continue;
+        if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+        var dt = el.getAttribute && el.getAttribute("data-turn");
+        if (dt) {
+          var dtl = String(dt).toLowerCase();
+          if (dtl === "ai" || dtl === "bot" || dtl === "opponent" || dtl === "p2") return isOpponentAI() ? "ai" : "opponent";
+          if (dtl === "player" || dtl === "human" || dtl === "p1" || dtl === roomContext.role) return "player";
+        }
         var st = global.getComputedStyle ? global.getComputedStyle(el) : null;
         if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
         var t = (el.innerText || el.textContent || "").trim();
-        if (!t || t.length > 75) continue;
+        if (!t || t.length > 85) continue;
         var res = classifyTurnText(t);
         if (res) return res;
       }
-      var bodyTxt = (document.body && document.body.innerText) || "";
-      var bodyRes = classifyTurnText(bodyTxt);
-      if (bodyRes) return bodyRes;
     } catch (e) {}
     return null;
   }
 
-  function isBoardOrPuzzleCategory() {
-    if (roomContext.isTurnBasedGame === true) return true;
-    var cat = String(roomContext.gameCategory || "").trim().toLowerCase();
-    return cat.indexOf("board") !== -1 || cat.indexOf("puzzle") !== -1;
+  function detectDomMatchOutcome() {
+    try {
+      if (!document || !document.body) return null;
+      var els = document.querySelectorAll(
+        "[id*='result' i], [class*='result' i], [id*='win' i], [class*='win' i], " +
+        "[id*='over' i], [class*='over' i], [id*='modal' i], [class*='modal' i], h1, h2, h3"
+      );
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (!el || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+        var st = global.getComputedStyle ? global.getComputedStyle(el) : null;
+        if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0")) continue;
+        var txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt || txt.length > 80) continue;
+        if (/\b(you\s*won|you\s*win|victory!?|player\s*1\s*wins?)\b/i.test(txt)) return "win";
+        if (/\b(you\s*lost|you\s*lose|defeat!?|(ai|bot|cpu|opponent|player\s*2)\s*wins?)\b/i.test(txt)) return "lose";
+        if (/\b(match\s*draw|it'?s\s*a\s*draw|tie\s*game)\b/i.test(txt)) return "draw";
+      }
+    } catch (e) {}
+    return null;
   }
 
-  function syncDomTurnToHost() {
-    if (!isBoardOrPuzzleCategory() || !roomContext.isBotMatch) return;
+  function isUtilityOrHudElement(el, txt) {
+    if (!el) return true;
+    var tag = String(el.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    var combined = (String(txt || "") + " " + String(el.className || "") + " " + String(el.id || "")).toLowerCase();
+    return /new round|play again|rematch|sound|mute|audio|music|restart|reset|exit|back|menu|home|pause|settings|help|rules|info|opponent|your turn|turns:|score|player|header|hud|navbar|chat|waiting|__gw_/i.test(combined);
+  }
+
+  function triggerRealElementTap(el) {
+    if (!el) return;
+    try {
+      var r = el.getBoundingClientRect ? el.getBoundingClientRect() : { left: 10, top: 10, width: 40, height: 40 };
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function (evtName) {
+        var EvCtor = (evtName.indexOf("pointer") === 0 && global.PointerEvent) ? global.PointerEvent : MouseEvent;
+        el.dispatchEvent(new EvCtor(evtName, {
+          bubbles: true,
+          cancelable: true,
+          view: global,
+          clientX: cx,
+          clientY: cy
+        }));
+      });
+      if (typeof el.click === "function") el.click();
+    } catch (e) {}
+  }
+
+  function tapCanvasPlayfield(canvasEl) {
+    if (!canvasEl) return;
+    try {
+      var r = canvasEl.getBoundingClientRect();
+      if (!r || r.width < 40 || r.height < 40) return;
+      var tx = r.left + r.width * (0.22 + Math.random() * 0.56);
+      var ty = r.top + r.height * (0.22 + Math.random() * 0.56);
+      ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(function (evtName) {
+        var EvCtor = (evtName.indexOf("pointer") === 0 && global.PointerEvent) ? global.PointerEvent : MouseEvent;
+        canvasEl.dispatchEvent(new EvCtor(evtName, {
+          bubbles: true,
+          cancelable: true,
+          view: global,
+          clientX: tx,
+          clientY: ty
+        }));
+      });
+    } catch (e) {}
+  }
+
+  function setAiInputShield(active) {
+    try {
+      if (!document || !document.body) return;
+      if (aiShieldSafetyTimer) {
+        clearTimeout(aiShieldSafetyTimer);
+        aiShieldSafetyTimer = null;
+      }
+      if (!active) {
+        if (aiInputShieldEl && aiInputShieldEl.parentNode) {
+          aiInputShieldEl.style.display = "none";
+        }
+        return;
+      }
+      if (!aiInputShieldEl) {
+        aiInputShieldEl = document.createElement("div");
+        aiInputShieldEl.id = "__gw_ai_shield";
+        aiInputShieldEl.style.cssText =
+          "position:fixed;inset:0;z-index:99990;background:transparent;cursor:wait;display:none;";
+        document.body.appendChild(aiInputShieldEl);
+      }
+      aiInputShieldEl.style.display = "block";
+      // Hard safety auto-release after 3.2s so human player can NEVER be stuck
+      aiShieldSafetyTimer = setTimeout(function () {
+        if (aiInputShieldEl) aiInputShieldEl.style.display = "none";
+        aiStepBusy = false;
+      }, 3200);
+    } catch (e) {}
+  }
+
+  function getAllBoardElements() {
+    try {
+      var allEls = Array.prototype.slice.call(
+        document.querySelectorAll("button, [role='button'], [data-cell], [data-card], [data-index], td, .cell, .card, .tile, .piece, .token, canvas")
+      );
+      if (allEls.length < 4) {
+        allEls = Array.prototype.slice.call(
+          document.querySelectorAll("button, [role='button'], div, span, td, canvas")
+        );
+      }
+      return allEls.filter(function (el) {
+        if (!el || el.disabled || el.id === "__gw_err_box" || el.id === "__gw_ai_shield") return false;
+        var st = global.getComputedStyle ? global.getComputedStyle(el) : null;
+        if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0" || st.pointerEvents === "none")) return false;
+        var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        if (!rect || rect.width < 20 || rect.height < 20) return false;
+        if (el.tagName === "CANVAS") return rect.width >= 80 && rect.height >= 80;
+        if (rect.width > 260 || rect.height > 290) return false;
+        var txt = (el.innerText || "").trim();
+        if (isUtilityOrHudElement(el, txt)) return false;
+        var hasPointer = st && st.cursor === "pointer";
+        var isInteractiveClass = /card|cell|tile|slot|square|box|target|orb|btn|piece|token|playable|hand/i.test(String(el.className || ""));
+        return (hasPointer || isInteractiveClass || el.tagName === "BUTTON") && txt.length <= 12;
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function observeBoardMemory(boardEls) {
+    for (var i = 0; i < boardEls.length; i++) {
+      var el = boardEls[i];
+      if (!el || el.tagName === "CANVAS") continue;
+      var tx = (el.innerText || "").trim();
+      if (tx && tx !== "✦" && tx !== "?" && tx.length <= 4) {
+        aiMemoryByIndex[i] = tx;
+      }
+    }
+  }
+
+  function findActionOrDiceButton() {
+    try {
+      var btns = Array.prototype.slice.call(document.querySelectorAll("button, [role='button']"));
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        if (!b || b.disabled) continue;
+        var st = global.getComputedStyle ? global.getComputedStyle(b) : null;
+        if (st && (st.display === "none" || st.visibility === "hidden" || st.opacity === "0" || st.pointerEvents === "none")) continue;
+        var tx = (b.innerText || "").replace(/\s+/g, " ").trim();
+        if (/^(roll|roll\s*dice|spin|draw|draw\s*card|pass|deal|hit|stand|fold|call|play\s*card|next\s*turn|end\s*turn|move|go|tap|shoot)$/i.test(tx)) {
+          return b;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function chooseStrategicGridCell(boardEls) {
+    if (boardEls.length !== 9) return null;
+    var vals = boardEls.map(function (el) { return (el.innerText || "").trim(); });
+    var emptyIdx = [];
+    for (var i = 0; i < 9; i++) {
+      if (vals[i] === "" || vals[i] === "✦" || vals[i] === "?") emptyIdx.push(i);
+    }
+    if (!emptyIdx.length) return null;
+    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    var syms = ["⭕", "O", "o", "❌", "X", "x"];
+    for (var s = 0; s < syms.length; s++) {
+      var sym = syms[s];
+      for (var e = 0; e < emptyIdx.length; e++) {
+        var cand = emptyIdx[e];
+        var copy = vals.slice();
+        copy[cand] = sym;
+        for (var l = 0; l < lines.length; l++) {
+          var w = lines[l];
+          if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) {
+            return { el: boardEls[cand], idx: cand };
+          }
+        }
+      }
+    }
+    if (emptyIdx.indexOf(4) !== -1) return { el: boardEls[4], idx: 4 };
+    var corners = [0, 2, 6, 8].filter(function (c) { return emptyIdx.indexOf(c) !== -1; });
+    if (corners.length) {
+      var cPick = corners[Math.floor(Math.random() * corners.length)];
+      return { el: boardEls[cPick], idx: cPick };
+    }
+    var rPick = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
+    return { el: boardEls[rPick], idx: rPick };
+  }
+
+  function findAutoDiscoveredBridge() {
+    if (customBridge) return customBridge;
+    if (global.GameWiseBridge && typeof global.GameWiseBridge === "object") return global.GameWiseBridge;
+    try {
+      var keys = Object.keys(global);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (/Bridge$/i.test(k) && global[k] && typeof global[k] === "object") {
+          var candidate = global[k];
+          if (typeof candidate.playAIMove === "function" || typeof candidate.makeAIMove === "function" || typeof candidate.aiStep === "function" || typeof candidate.performAIMove === "function") {
+            return candidate;
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function performSingleCalmAiStep() {
+    try {
+      if (!isOpponentAI()) return;
+      var nowT = Date.now();
+      if (aiStepBusy && (nowT - aiBusySince > 3500)) {
+        aiStepBusy = false;
+        setAiInputShield(false);
+      }
+      if (aiStepBusy) return;
+      if (nowT - gameBootTime < 900) return;
+
+      var minGap = Number(roomContext.turnStepDelayMs) || 1050;
+      if (nowT - lastAiMoveAt < minGap) return;
+
+      // Verify it's actually AI's turn
+      var domTurn = detectDomTurnOwner();
+      var effectiveTurn = domTurn || roomContext.activeTurn;
+      if (effectiveTurn !== "ai") return;
+
+      aiStepBusy = true;
+      aiBusySince = nowT;
+      lastAiMoveAt = nowT;
+      setAiInputShield(true);
+
+      // 1. Prefer developer's native bridge AI hook if available
+      var bridge = findAutoDiscoveredBridge();
+      if (bridge) {
+        var bridgeFn = bridge.playAIMove || bridge.makeAIMove || bridge.aiStep || bridge.performAIMove;
+        if (typeof bridgeFn === "function") {
+          setTimeout(function () {
+            try {
+              bridgeFn.call(bridge, GameWiseSDK.getContext());
+            } catch (e) {}
+            setTimeout(function () {
+              aiStepBusy = false;
+              setAiInputShield(false);
+            }, 350);
+          }, 420);
+          return;
+        }
+      }
+
+      // 2. Otherwise use Universal DOM / Board / Card / Dice / Canvas Auto-AI Controller
+      var boardEls = getAllBoardElements();
+      observeBoardMemory(boardEls);
+
+      var chosenEntry = null;
+      var actionBtn = findActionOrDiceButton();
+
+      // Priority A: Active dice / roll / draw action button if visible
+      if (actionBtn) {
+        chosenEntry = { el: actionBtn, idx: -2 };
+      }
+
+      // Priority B: 3x3 strategic grid
+      if (!chosenEntry && boardEls.length === 9) {
+        chosenEntry = chooseStrategicGridCell(boardEls);
+      }
+
+      // Priority C: Playable cards / tokens / memory tiles / board squares
+      if (!chosenEntry && boardEls.length > 0) {
+        var canvases = boardEls.filter(function (el) { return el.tagName === "CANVAS"; });
+        var playableTokens = boardEls.filter(function (el) {
+          return el.tagName !== "CANVAS" && /playable|highlight|valid|active|selectable|glow/i.test(String(el.className || ""));
+        });
+        if (playableTokens.length > 0) {
+          var tPick = playableTokens[Math.floor(Math.random() * playableTokens.length)];
+          chosenEntry = { el: tPick, idx: boardEls.indexOf(tPick) };
+        }
+
+        if (!chosenEntry) {
+          var hiddenEntries = [];
+          var openUnmatchedEntries = [];
+          for (var idx = 0; idx < boardEls.length; idx++) {
+            var el = boardEls[idx];
+            if (el.tagName === "CANVAS") continue;
+            var tx = (el.innerText || "").trim();
+            var cls = String(el.className || "").toLowerCase();
+            if (tx === "" || tx === "✦" || tx === "?") {
+              hiddenEntries.push({ el: el, idx: idx });
+            } else if (!/matched|solved|done|disabled/.test(cls)) {
+              openUnmatchedEntries.push({ el: el, idx: idx, sym: tx });
+            }
+          }
+
+          if (hiddenEntries.length > 0) {
+            if (openUnmatchedEntries.length === 1) {
+              var targetSym = openUnmatchedEntries[0].sym;
+              for (var m = 0; m < hiddenEntries.length; m++) {
+                if (aiMemoryByIndex[hiddenEntries[m].idx] === targetSym && hiddenEntries[m].idx !== openUnmatchedEntries[0].idx) {
+                  chosenEntry = hiddenEntries[m];
+                  break;
+                }
+              }
+            }
+            if (!chosenEntry && openUnmatchedEntries.length === 0) {
+              var seenSymMap = {};
+              for (var k = 0; k < hiddenEntries.length; k++) {
+                var h = hiddenEntries[k];
+                var memSym = aiMemoryByIndex[h.idx];
+                if (memSym) {
+                  if (seenSymMap[memSym] !== undefined && seenSymMap[memSym] !== h.idx) {
+                    chosenEntry = h.idx !== lastPickedIndex ? h : hiddenEntries[0];
+                    break;
+                  }
+                  seenSymMap[memSym] = h.idx;
+                }
+              }
+            }
+            if (!chosenEntry) {
+              var unseenFirst = hiddenEntries.filter(function (h) { return !aiMemoryByIndex[h.idx] && h.idx !== lastPickedIndex; });
+              var fallbackPool = hiddenEntries.filter(function (h) { return h.idx !== lastPickedIndex; });
+              var pool = unseenFirst.length ? unseenFirst : (fallbackPool.length ? fallbackPool : hiddenEntries);
+              chosenEntry = pool[Math.floor(Math.random() * pool.length)];
+            }
+          } else if (openUnmatchedEntries.length > 0) {
+            chosenEntry = openUnmatchedEntries[Math.floor(Math.random() * openUnmatchedEntries.length)];
+          } else if (canvases.length > 0) {
+            chosenEntry = { el: canvases[0], idx: 0 };
+          }
+        }
+      }
+
+      if (!chosenEntry) {
+        aiStepBusy = false;
+        setAiInputShield(false);
+        return;
+      }
+
+      lastPickedIndex = chosenEntry.idx;
+      var thinkDelay = Math.max(320, Math.min(750, Math.round(minGap * 0.42)));
+
+      setTimeout(function () {
+        try {
+          var checkTurn = detectDomTurnOwner() || roomContext.activeTurn;
+          if (!isOpponentAI() || checkTurn !== "ai") {
+            aiStepBusy = false;
+            setAiInputShield(false);
+            return;
+          }
+          if (chosenEntry.el.tagName === "CANVAS") {
+            tapCanvasPlayfield(chosenEntry.el);
+          } else {
+            triggerRealElementTap(chosenEntry.el);
+          }
+        } catch (e) {}
+        setTimeout(function () {
+          observeBoardMemory(getAllBoardElements());
+          aiStepBusy = false;
+          setAiInputShield(false);
+        }, 320);
+      }, thinkDelay);
+    } catch (e) {
+      aiStepBusy = false;
+      setAiInputShield(false);
+    }
+  }
+
+  function startRealTimeAiPacingIfNeeded() {
+    if (realTimeAiTicker) {
+      clearInterval(realTimeAiTicker);
+      realTimeAiTicker = null;
+    }
+    if (!isOpponentAI() || isTurnBasedMode()) return;
+    realTimeAiScore = 0;
+    realTimeAiTicker = setInterval(function () {
+      if (!isOpponentAI() || isTurnBasedMode()) {
+        clearInterval(realTimeAiTicker);
+        realTimeAiTicker = null;
+        return;
+      }
+      var playerSc = Number(lastScoreSent) || 0;
+      var targetPace = playerSc > 4 ? Math.max(realTimeAiScore, playerSc - 1) : realTimeAiScore + 1;
+      if (realTimeAiScore < targetPace && Math.random() < 0.65) {
+        realTimeAiScore += 1;
+        postToHost({ gwType: "GW_AI_SCORE_TICK", score: realTimeAiScore, ts: Date.now() });
+        scoreListeners.forEach(function (fn) {
+          try { fn(realTimeAiScore); } catch (e) {}
+        });
+      }
+    }, 1150);
+  }
+
+  function syncDomTurnAndStateToHost() {
+    // Check automatic DOM outcome fallback
+    if (!lastReportedResult) {
+      var domOutcome = detectDomMatchOutcome();
+      if (domOutcome) {
+        lastReportedResult = domOutcome;
+        postToHost({ gwType: "GW_MATCH_RESULT", outcome: domOutcome, ts: Date.now() });
+      }
+    }
+
+    if (!isTurnBasedMode()) return;
+
+    // In real human multiplayer, Host Firebase state is single source of truth
+    if (!isOpponentAI()) return;
+
     var detected = detectDomTurnOwner();
     if (detected && detected !== lastReportedTurn) {
       lastReportedTurn = detected;
       roomContext.activeTurn = detected;
       var activeEntId = null;
       if (roomContext._aiRegistry) {
-        activeEntId = (detected === "player") ? roomContext._aiRegistry.selfHiddenId : roomContext._aiRegistry.opponentHiddenId;
+        activeEntId = (detected === "player")
+          ? roomContext._aiRegistry.selfHiddenId
+          : roomContext._aiRegistry.opponentHiddenId;
       }
       postToHost({
         gwType: "GW_TURN_CHANGE",
@@ -129,19 +592,32 @@
         try { fn(detected, GameWiseSDK.getContext()); } catch (e) {}
       });
     }
+
+    if (isOpponentAI() && (detected === "ai" || roomContext.activeTurn === "ai")) {
+      performSingleCalmAiStep();
+    } else if (detected === "player") {
+      setAiInputShield(false);
+    }
   }
 
   var GameWiseSDK = {
-    version: "2.8.0",
+    version: SDK_VERSION,
     isIntegrated: true,
+    _initialized: true,
 
     init: function (cb) {
       if (typeof cb === "function") {
         initListeners.push(cb);
         try { cb(GameWiseSDK.getContext()); } catch (e) {}
       }
-      postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: SDK_VERSION, ts: Date.now() });
       return GameWiseSDK.getContext();
+    },
+
+    registerBridge: function (bridgeObj) {
+      if (bridgeObj && typeof bridgeObj === "object") {
+        customBridge = bridgeObj;
+      }
     },
 
     getContext: function () {
@@ -150,23 +626,47 @@
       return safeCopy;
     },
 
+    isMyTurn: function () {
+      return roomContext.activeTurn === "player";
+    },
+
+    isBotMatch: function () {
+      return isOpponentAI();
+    },
+
+    getRole: function () {
+      return roomContext.role || "p1";
+    },
+
+    getTurnOrder: function () {
+      return Array.isArray(roomContext.turnOrder) ? roomContext.turnOrder.slice() : ["p1", "p2"];
+    },
+
     _getManagerEntityRegistry: function () {
       return roomContext._aiRegistry ? JSON.parse(JSON.stringify(roomContext._aiRegistry)) : null;
     },
 
     setTurn: function (who) {
-      if (!isBoardOrPuzzleCategory()) return;
+      lastExplicitSdkActionAt = Date.now();
       var cleanTurn = String(who || "player").toLowerCase();
+      if (cleanTurn === "bot" || cleanTurn === "cpu") cleanTurn = "ai";
       lastReportedTurn = cleanTurn;
       roomContext.activeTurn = cleanTurn;
       var activeEntId = null;
       if (roomContext._aiRegistry) {
-        activeEntId = (cleanTurn === "player") ? roomContext._aiRegistry.selfHiddenId : roomContext._aiRegistry.opponentHiddenId;
+        activeEntId = (cleanTurn === "player")
+          ? roomContext._aiRegistry.selfHiddenId
+          : roomContext._aiRegistry.opponentHiddenId;
       }
       postToHost({ gwType: "GW_TURN_CHANGE", turn: cleanTurn, activeEntityId: activeEntId, ts: Date.now() });
       turnListeners.forEach(function (fn) {
         try { fn(cleanTurn, GameWiseSDK.getContext()); } catch (e) {}
       });
+      if (isOpponentAI() && cleanTurn === "ai") {
+        setTimeout(performSingleCalmAiStep, 350);
+      } else if (cleanTurn === "player") {
+        setAiInputShield(false);
+      }
     },
 
     onTurn: function (cb) {
@@ -177,21 +677,28 @@
     },
 
     requestAIMove: function (boardState) {
+      lastExplicitSdkActionAt = Date.now();
+      roomContext.activeTurn = "ai";
+      lastReportedTurn = "ai";
       postToHost({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() });
+      if (isOpponentAI()) {
+        setTimeout(performSingleCalmAiStep, 350);
+      }
     },
 
     setScore: function (score) {
       var val = Number(score) || 0;
       var now = Date.now();
-      if (this._lastScoreSent === val && now - (this._lastScoreAt || 0) < 250) return;
-      this._lastScoreSent = val;
-      this._lastScoreAt = now;
+      if (lastScoreSent === val && now - lastScoreAt < 200) return;
+      lastScoreSent = val;
+      lastScoreAt = now;
       postToHost({ gwType: "GW_SCORE", score: val, ts: now });
     },
 
     sendMove: function (data) {
+      lastExplicitSdkActionAt = Date.now();
       postToHost({ gwType: "GW_MOVE", payload: data, ts: Date.now() });
-      if (!roomContext.isBotMatch && roomContext.activeTurn === "player") {
+      if (!isOpponentAI() && isTurnBasedMode() && roomContext.activeTurn === "player") {
         var slots = Array.isArray(roomContext.turnOrder) && roomContext.turnOrder.length ? roomContext.turnOrder : ["p1", "p2"];
         var curIdx = Math.max(0, slots.indexOf(roomContext.role || "p1"));
         var nextSlot = slots[(curIdx + 1) % slots.length];
@@ -211,53 +718,87 @@
     },
 
     reportWin: function () {
+      lastReportedResult = "win";
+      setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "win", ts: Date.now() });
     },
 
     reportLose: function () {
+      lastReportedResult = "lose";
+      setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "lose", ts: Date.now() });
     },
 
     reportDraw: function () {
+      lastReportedResult = "draw";
+      setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "draw", ts: Date.now() });
+    },
+
+    reportResult: function (outcome) {
+      GameWiseSDK.matchOver(outcome);
     },
 
     matchOver: function (outcome) {
       var clean = String(outcome || "win").toLowerCase();
       if (clean !== "win" && clean !== "lose" && clean !== "draw") clean = "win";
+      lastReportedResult = clean;
+      setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: clean, ts: Date.now() });
     }
   };
 
   global.GameWiseSDK = GameWiseSDK;
-  if (!global.GameWiseSync) {
-    global.GameWiseSync = GameWiseSDK;
-  }
+  global.GameWiseSync = GameWiseSDK;
+  global.__GW_UNIVERSAL_AI__ = {
+    step: performSingleCalmAiStep,
+    isActive: function () { return isOpponentAI(); },
+    getMemory: function () { return Object.assign({}, aiMemoryByIndex); },
+    getEntityRegistry: function () {
+      return roomContext._aiRegistry ? JSON.parse(JSON.stringify(roomContext._aiRegistry)) : null;
+    },
+    isOpponentBot: function () { return isOpponentAI(); },
+    isOpponentRealHuman: function () { return !isOpponentAI(); }
+  };
 
   global.addEventListener("message", function (ev) {
     var d = ev && ev.data;
     if (!d || !d.gwType) return;
 
     if (d.gwType === "GW_SDK_PING") {
-      postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
+      postToHost({ gwType: "GW_SDK_READY", version: SDK_VERSION, ts: Date.now() });
     } else if (d.gwType === "GW_SDK_CONTEXT" && d.context) {
+      contextReceived = true;
       Object.assign(roomContext, d.context);
+      lastReportedResult = "";
       initListeners.forEach(function (fn) {
         try { fn(GameWiseSDK.getContext()); } catch (e) {}
       });
-      setTimeout(syncDomTurnToHost, 120);
+      startRealTimeAiPacingIfNeeded();
+      setTimeout(syncDomTurnAndStateToHost, 120);
     } else if (d.gwType === "GW_TURN_CHANGE" && d.turn) {
       var nextTurnVal = String(d.turn).toLowerCase();
       roomContext.activeTurn = nextTurnVal;
       lastReportedTurn = nextTurnVal;
+      if (d.roleTurn) roomContext.currentTurnSlot = d.roleTurn;
       turnListeners.forEach(function (fn) {
         try { fn(roomContext.activeTurn, GameWiseSDK.getContext()); } catch (e) {}
       });
+      if (isOpponentAI() && nextTurnVal === "ai") {
+        setTimeout(performSingleCalmAiStep, 450);
+      } else if (nextTurnVal === "player") {
+        setAiInputShield(false);
+      }
     } else if (d.gwType === "GW_REMOTE_MOVE") {
+      var payload = d.payload || {};
+      if (payload.type === "AI_TURN" && isOpponentAI() && isTurnBasedMode()) {
+        var cur = detectDomTurnOwner() || roomContext.activeTurn;
+        if (cur === "ai") performSingleCalmAiStep();
+      }
       moveListeners.forEach(function (fn) {
-        try { fn(d.payload); } catch (e) {}
+        try { fn(payload); } catch (e) {}
       });
-      setTimeout(syncDomTurnToHost, 150);
+      setTimeout(syncDomTurnAndStateToHost, 160);
     } else if (d.gwType === "GW_REMOTE_SCORE") {
       scoreListeners.forEach(function (fn) {
         try { fn(Number(d.score) || 0); } catch (e) {}
@@ -265,9 +806,22 @@
     }
   });
 
-  function startSdkTurnWatchers() {
-    postToHost({ gwType: "GW_SDK_READY", version: "2.8.0", ts: Date.now() });
-    syncDomTurnToHost();
+  function startSdkWatchers() {
+    postToHost({ gwType: "GW_SDK_READY", version: SDK_VERSION, ts: Date.now() });
+
+    // Gentle handshake retry if host hasn't sent context yet (for slow hosted URLs)
+    var retryCount = 0;
+    var handshakeTimer = setInterval(function () {
+      if (contextReceived || retryCount >= 6) {
+        clearInterval(handshakeTimer);
+        return;
+      }
+      retryCount++;
+      postToHost({ gwType: "GW_SDK_READY", version: SDK_VERSION, ts: Date.now() });
+    }, 500);
+
+    syncDomTurnAndStateToHost();
+
     if (document.body && typeof MutationObserver !== "undefined") {
       var debounce = null;
       try {
@@ -275,31 +829,53 @@
           if (debounce) return;
           debounce = setTimeout(function () {
             debounce = null;
-            syncDomTurnToHost();
-          }, 70);
+            syncDomTurnAndStateToHost();
+          }, 80);
         });
-        obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
+        obs.observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["class", "style", "data-turn"]
+        });
       } catch (e) {}
     }
-    setInterval(syncDomTurnToHost, 350);
+    setInterval(syncDomTurnAndStateToHost, 380);
   }
 
+  // Smart human multiplayer turn-completion detector (ignores HUD/background/duplicate SDK calls)
   var sdkActionTimer = null;
-  document.addEventListener("pointerup", function () {
-    if (!isBoardOrPuzzleCategory() || roomContext.isBotMatch) return;
+  document.addEventListener("pointerup", function (ev) {
+    if (!isTurnBasedMode() || isOpponentAI()) return;
     if (roomContext.activeTurn !== "player") return;
+    var tgt = ev && ev.target;
+    if (!tgt || tgt === document.body || tgt === document.documentElement) return;
+    if (isUtilityOrHudElement(tgt, (tgt.innerText || "").trim())) return;
+
+    var isInteractive = (
+      tgt.tagName === "BUTTON" ||
+      tgt.tagName === "CANVAS" ||
+      tgt.tagName === "TD" ||
+      (tgt.closest && tgt.closest("button, [role='button'], [data-cell], [data-card], .cell, .card, .tile, .piece, .token"))
+    );
+    if (!isInteractive) return;
+
     if (sdkActionTimer) clearTimeout(sdkActionTimer);
+    var tapTs = Date.now();
     sdkActionTimer = setTimeout(function () {
       sdkActionTimer = null;
-      if (isBoardOrPuzzleCategory() && !roomContext.isBotMatch && roomContext.activeTurn === "player") {
+      // Skip if developer's game already explicitly called sendMove() or setTurn()
+      if (lastExplicitSdkActionAt >= tapTs - 100) return;
+      if (isTurnBasedMode() && !isOpponentAI() && roomContext.activeTurn === "player") {
         postToHost({ gwType: "GW_PLAYER_TURN_COMPLETED", role: roomContext.role, ts: Date.now() });
       }
-    }, 250);
+    }, 320);
   }, true);
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startSdkTurnWatchers);
+    document.addEventListener("DOMContentLoaded", startSdkWatchers);
   } else {
-    startSdkTurnWatchers();
+    startSdkWatchers();
   }
 })(window);
