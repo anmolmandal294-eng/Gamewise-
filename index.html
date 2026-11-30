@@ -447,7 +447,7 @@
       animation: gwTextFadeUp 0.9s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .gw-splash-bar-track {
-      width: 184px;
+      width: 190px;
       height: 5px;
       border-radius: 999px;
       background: rgba(148, 163, 184, 0.16);
@@ -455,11 +455,23 @@
       animation: gwTextFadeUp 0.9s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .gw-splash-bar-fill {
-      width: 0%;
+      width: 10%;
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
-      animation: gwBarSmoothFill 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: gwBarInitialClimb 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .gw-splash-bar-fill.gw-bar-done {
+      animation: none;
+      width: 100% !important;
+    }
+    .gw-splash-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: -10px;
+      animation: gwTextFadeUp 0.9s 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     @keyframes gwLogoEntrance {
       0% { opacity: 0; transform: scale(0.62) translateY(20px); }
@@ -482,11 +494,10 @@
       0% { opacity: 0; transform: translateY(14px); }
       100% { opacity: 1; transform: translateY(0); }
     }
-    @keyframes gwBarSmoothFill {
-      0% { width: 6%; }
-      45% { width: 58%; }
-      85% { width: 92%; }
-      100% { width: 100%; }
+    @keyframes gwBarInitialClimb {
+      0% { width: 8%; }
+      50% { width: 64%; }
+      100% { width: 92%; }
     }
   </style>
 </head>
@@ -514,30 +525,33 @@
     </div>
     <h1 class="gw-splash-title">Game<span>Wise</span></h1>
     <p class="gw-splash-sub">Zero-Lag Multiplayer Arcade</p>
-    <div class="gw-splash-bar-track"><div class="gw-splash-bar-fill"></div></div>
+    <div class="gw-splash-bar-track"><div id="gwSplashBarFill" class="gw-splash-bar-fill"></div></div>
+    <p id="gwSplashStatusText" class="gw-splash-status">Preparing live games...</p>
   </div>
   <script>
     (function () {
       document.body.classList.add('gw-app-booting');
       var bootAt = Date.now();
-      var MIN_SPLASH_MS = 2800; // Slow, smooth brand animation (~2.8s) while games & ads load in background
-      var MAX_SPLASH_MS = 6500; // Safety cap for very slow networks
+      var MIN_SPLASH_MS = 2800; // Slow, smooth ~2.8s animated logo while games & ads load behind it
+      var MAX_SPLASH_MS = 12000; // Wait up to 12s on very first slow network so "Loading live games..." never flashes!
       var gamesReady = false;
       var dismissed = false;
 
       function doSmoothReveal() {
         if (dismissed) return;
         dismissed = true;
+        var bar = document.getElementById('gwSplashBarFill');
+        if (bar) bar.classList.add('gw-bar-done');
         var el = document.getElementById('gw-splash-screen');
         document.body.classList.remove('gw-app-booting');
         document.body.classList.add('gw-app-ready');
         if (el) {
-          requestAnimationFrame(function () {
+          setTimeout(function () {
             el.classList.add('gw-splash-hide');
-          });
+          }, 120);
           setTimeout(function () {
             if (el && el.parentNode) el.parentNode.removeChild(el);
-          }, 760);
+          }, 880);
         }
       }
 
@@ -548,14 +562,14 @@
         setTimeout(doSmoothReveal, remaining);
       }
 
-      // Called right after Firebase approved_games finishes rendering in the background
       window.__gwNotifyGamesReady = function () {
         if (gamesReady) return;
         gamesReady = true;
+        var st = document.getElementById('gwSplashStatusText');
+        if (st) st.textContent = 'Ready to play!';
         requestAnimationFrame(tryDismissIfReady);
       };
 
-      // Safety fallback so app never stays stuck on splash if offline/slow
       setTimeout(doSmoothReveal, MAX_SPLASH_MS);
     })();
   </script>
@@ -4238,6 +4252,38 @@
     let approvedGamesLoaded = false;
     let allLiveGames = [];
 
+    // Instant 0ms lightweight game-card cache (no heavy HTML code stored; live Firebase refreshes silently in background)
+    function loadCachedGameCards() {
+      try {
+        const raw = safeGetStorage("gw_cached_game_cards_v1");
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    function saveCachedGameCards(list) {
+      try {
+        const slim = (list || []).map(g => ({
+          id: g.id,
+          title: g.title || "Game",
+          category: g.category || "Arcade",
+          orientation: g.orientation || "auto",
+          maxPlayers: g.maxPlayers || 2,
+          author: g.author || "Developer",
+          authorEmail: g.authorEmail || "",
+          iconData: g.iconData || "",
+          url: g.url || "",
+          type: g.type || "custom",
+          color: g.color || "from-fuchsia-600 to-purple-700",
+          icon: g.icon || "🕹️",
+          _fromCache: true
+        }));
+        safeSetStorage("gw_cached_game_cards_v1", JSON.stringify(slim));
+      } catch (e) {}
+    }
+
     function rebuildAllLiveGames() {
       const activeBuiltIns = builtInGames.filter(g => !disabledBuiltinMap[g.id]);
       allLiveGames = [...activeBuiltIns, ...communityGamesList];
@@ -4586,6 +4632,7 @@
           });
         }
         communityGamesList = community;
+        saveCachedGameCards(community);
         rebuildAllLiveGames();
         if (typeof window.__gwNotifyGamesReady === 'function') window.__gwNotifyGamesReady();
       }, () => {});
@@ -6156,6 +6203,14 @@
       if (!activeGameObj) {
         showToast("⚠️ No active games available right now.");
         return;
+      }
+      if (activeGameObj.type === "custom" && !activeGameObj.url && !activeGameObj.code) {
+        try {
+          const singleSnap = await get(ref(db, `approved_games/${activeGameObj.id}`));
+          if (singleSnap && singleSnap.exists()) {
+            activeGameObj = { id: activeGameObj.id, ...singleSnap.val(), type: "custom", color: activeGameObj.color || "from-fuchsia-600 to-purple-700", icon: "🕹️" };
+          }
+        } catch (e) {}
       }
 
       const exactCap = getGameCapacity(activeGameObj);
@@ -8049,7 +8104,15 @@
 
     applyThemeMode(currentThemeMode);
     applyTranslations();
+    const _cachedCards = loadCachedGameCards();
+    if (_cachedCards.length) {
+      communityGamesList = _cachedCards;
+      approvedGamesLoaded = true;
+    }
     rebuildAllLiveGames();
+    if (_cachedCards.length && typeof window.__gwNotifyGamesReady === "function") {
+      window.__gwNotifyGamesReady();
+    }
     renderMyFriends();
     renderOnlinePlayers([]);
 
@@ -8330,7 +8393,7 @@
   <script>
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
       });
     }
   </script>
