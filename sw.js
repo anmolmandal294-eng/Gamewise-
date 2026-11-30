@@ -1,11 +1,10 @@
 /**
- * GameWise Instant-Load Service Worker v3 (Smooth Animated Splash + Background Preload)
- * - Serves cached index.html immediately at 0ms so the Smooth Animated Logo opens with zero black screen.
- * - Silently updates index.html in the background so live updates always stay fresh.
+ * GameWise Smart Service Worker v4 (Instant Smooth Splash + Immediate Updates)
+ * - Always prefers fresh live index.html (with 1.4s fast timeout fallback to cache) so new updates appear right away!
  * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
  * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v3';
+const CACHE_NAME = 'gamewise-pwa-v4';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
@@ -59,22 +58,40 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (opening the app): Instant Stale-While-Revalidate
+  // Navigation requests: Network-First with fast 1.4s cache fallback (fresh updates + zero long black wait!)
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match('./index.html').then((cached) => {
-          const networkFetch = fetch(req)
-            .then((res) => {
-              if (res && res.status === 200) {
-                cache.put('./index.html', res.clone()).catch(() => {});
-              }
-              return res;
-            })
-            .catch(() => cached || cache.match(OFFLINE_URL));
-          return cached || networkFetch;
-        })
-      )
+      caches.open(CACHE_NAME).then((cache) => {
+        const netPromise = fetch(req).then((res) => {
+          if (res && res.status === 200) {
+            cache.put('./index.html', res.clone()).catch(() => {});
+          }
+          return res;
+        });
+
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (res) => {
+            if (!settled && res) {
+              settled = true;
+              resolve(res);
+            }
+          };
+
+          netPromise.then(finish).catch(() => {
+            cache.match('./index.html').then((c) => finish(c)).catch(() => {});
+            cache.match(OFFLINE_URL).then((o) => finish(o)).catch(() => {});
+          });
+
+          setTimeout(() => {
+            if (!settled) {
+              cache.match('./index.html').then((c) => {
+                if (c) finish(c);
+              }).catch(() => {});
+            }
+          }, 1400);
+        });
+      })
     );
     return;
   }
