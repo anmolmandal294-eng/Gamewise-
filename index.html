@@ -44,6 +44,16 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
+    .gw-admin-status-card {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 48%, #d97706 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 8px 26px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      color: #0f172a;
+    }
+    html.light-theme .gw-admin-status-card,
+    html.light-theme .gw-admin-status-card p {
+      color: #0f172a !important;
+    }
     .gw-badge-admin {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(56, 189, 248, 0.24));
       border: 1px solid rgba(251, 191, 36, 0.55);
@@ -384,7 +394,7 @@
           <span>👥</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
         </button>
         <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>💬</span> <span data-i18n="menuLounge">Live Lounge</span>
+          <span>🌍</span> <span data-i18n="menuLounge">Global</span>
         </button>
         <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center justify-between">
           <span class="flex items-center gap-2"><span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span></span>
@@ -479,7 +489,7 @@
         <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
       <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
-        💬 <span data-i18n="tabLounge">Lounge</span>
+        🌍 <span data-i18n="tabLounge">Global</span>
       </button>
       <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer">
         <span id="studioTabIcon">🔒</span> <span data-i18n="tabStudio">Studio</span>
@@ -604,13 +614,13 @@
         <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 no-select">
           <div class="flex gap-2">
             <button type="button" onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer">
-              🇮🇳 Hindi Lounge
+              🇮🇳 Hindi Chat
             </button>
             <button type="button" onclick="switchChatRoom('global')" id="chat-btn-global" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer">
               🌍 Global Chat
             </button>
           </div>
-          <span class="text-[11px] text-emerald-400 font-semibold">● Live Sync</span>
+          <span class="text-[11px] text-emerald-400 font-semibold">● Live • 24h Auto-Clear</span>
         </div>
 
         <div id="loungeMessages" class="flex-1 p-4 smooth-scroll space-y-2.5 text-sm">
@@ -620,7 +630,7 @@
         <div id="quickChipsBar" class="px-3 py-1.5 bg-slate-900/40 border-t border-slate-800/80 flex gap-2 overflow-x-auto no-scrollbar text-sm no-select"></div>
 
         <form onsubmit="sendLoungeMessage(event)" class="p-3 bg-slate-950/60 border-t border-slate-800 flex gap-2">
-          <input id="loungeInput" type="text" maxlength="140" placeholder="Type message in GameWise Lounge..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <input id="loungeInput" type="text" maxlength="140" placeholder="Type message in Global Chat..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
           <button type="submit" data-i18n="btnSend" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition no-select">
             Send
           </button>
@@ -1502,7 +1512,7 @@
       en: {
         menuArcade: "GameWise Arcade",
         menuFriends: "Friends & Private Chat",
-        menuLounge: "Live Lounge",
+        menuLounge: "Global",
         menuStudio: "Developer Studio",
         menuAdmin: "Admin Panel",
         lblLanguage: "Language",
@@ -1510,7 +1520,7 @@
         onlineLabel: "Online",
         tabArcade: "Arcade",
         tabFriends: "Friends",
-        tabLounge: "Lounge",
+        tabLounge: "Global",
         tabStudio: "Studio",
         heroBadge: "Zero-Lag Global Sync Engine",
         heroTitle: "Play Live With Anyone",
@@ -1564,7 +1574,7 @@
       hi: {
         menuArcade: "गेमवाइज़ आर्केड",
         menuFriends: "फ्रेंड्स और प्राइवेट चैट",
-        menuLounge: "लाइव लाउंज",
+        menuLounge: "ग्लोबल",
         menuStudio: "डेवलपर स्टूडियो",
         menuAdmin: "एडमिन पैनल",
         lblLanguage: "भाषा",
@@ -1572,7 +1582,7 @@
         onlineLabel: "ऑनलाइन",
         tabArcade: "आर्केड",
         tabFriends: "फ्रेंड्स",
-        tabLounge: "लाउंज",
+        tabLounge: "ग्लोबल",
         tabStudio: "स्टूडियो",
         heroBadge: "ज़ीरो-लैग ग्लोबल सिंक इंजन",
         heroTitle: "किसी के भी साथ लाइव खेलें",
@@ -1626,7 +1636,7 @@
       bn: {
         menuArcade: "গেমওয়াইজ আর্কেড",
         menuFriends: "বন্ধু এবং প্রাইভেট চ্যাট",
-        menuLounge: "লাইভ লাউঞ্জ",
+        menuLounge: "গ্লোবাল",
         menuStudio: "ডেভেলপার স্টুডিও",
         menuAdmin: "অ্যাডমিন প্যানেল",
         lblLanguage: "ভাষা",
@@ -1634,7 +1644,7 @@
         onlineLabel: "অনলাইন",
         tabArcade: "আর্কেড",
         tabFriends: "বন্ধুরা",
-        tabLounge: "লাউঞ্জ",
+        tabLounge: "গ্লোবাল",
         tabStudio: "স্টুডিও",
         heroBadge: "জিরো-ল্যাগ গ্লোবাল সিঙ্ক ইঞ্জিন",
         heroTitle: "যেকোনো কারো সাথে লাইভ খেলুন",
@@ -1688,7 +1698,7 @@
       es: {
         menuArcade: "Arcade GameWise",
         menuFriends: "Amigos y Chat Privado",
-        menuLounge: "Sala en Vivo",
+        menuLounge: "Global",
         menuStudio: "Estudio Dev",
         menuAdmin: "Panel Admin",
         lblLanguage: "Idioma",
@@ -1696,7 +1706,7 @@
         onlineLabel: "En línea",
         tabArcade: "Arcade",
         tabFriends: "Amigos",
-        tabLounge: "Sala",
+        tabLounge: "Global",
         tabStudio: "Estudio",
         heroBadge: "Motor Global Sin Lag",
         heroTitle: "Juega en Vivo con Todos",
@@ -4409,13 +4419,17 @@
         renderAdminDevelopersList();
       }, () => {});
 
-      onValue(query(ref(db, "statuses"), limitToLast(15)), (snap) => {
+      onValue(query(ref(db, "statuses"), limitToLast(20)), (snap) => {
         const items = [];
         const now = Date.now();
         if (snap.exists()) {
           snap.forEach(child => {
             const val = child.val();
-            if (now - val.ts < 86400000) items.unshift(val);
+            if (!val || !val.ts || (now - Number(val.ts) >= 86400000)) {
+              remove(ref(db, `statuses/${child.key}`)).catch(() => {});
+              return;
+            }
+            items.unshift(val);
           });
         }
         latestStatusList = items;
@@ -7473,25 +7487,63 @@
       }
     }
 
-    // ==================== LOUNGE CHAT & 24H STATUS ====================
+    // ==================== GLOBAL & HINDI CHAT (24H AUTO-DELETE) + GOLDEN ADMIN STATUS ====================
+    const CHAT_EXPIRE_MS = 24 * 60 * 60 * 1000; // 24 hours auto-delete window
     let currentChatListenerRef = null;
+    let chatAutoPurgeInterval = null;
+
+    function purgeExpiredChatMessages(roomKey) {
+      if (!roomKey) return;
+      get(ref(db, `lounge_chat/${roomKey}`)).then((snap) => {
+        if (!snap || !snap.exists()) return;
+        const now = Date.now();
+        snap.forEach(child => {
+          const m = child.val();
+          const msgTs = Number(m && m.ts) || 0;
+          if (!m || !msgTs || (now - msgTs >= CHAT_EXPIRE_MS)) {
+            remove(ref(db, `lounge_chat/${roomKey}/${child.key}`)).catch(() => {});
+          }
+        });
+      }).catch(() => {});
+    }
+
+    function scheduleGlobalChatAutoPurge() {
+      if (chatAutoPurgeInterval) return;
+      purgeExpiredChatMessages("hindi");
+      purgeExpiredChatMessages("global");
+      chatAutoPurgeInterval = setInterval(() => {
+        purgeExpiredChatMessages("hindi");
+        purgeExpiredChatMessages("global");
+      }, 10 * 60 * 1000);
+    }
+
     function listenToLoungeChat() {
+      scheduleGlobalChatAutoPurge();
       if (currentChatListenerRef) off(currentChatListenerRef);
-      currentChatListenerRef = query(ref(db, `lounge_chat/${currentChatRoom}`), limitToLast(40));
+      currentChatListenerRef = query(ref(db, `lounge_chat/${currentChatRoom}`), limitToLast(60));
       onValue(currentChatListenerRef, (snap) => {
         const box = document.getElementById("loungeMessages");
         if (!snap.exists()) {
           box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">No messages yet. Say Hi! 👋</p>`;
           return;
         }
+        const now = Date.now();
         const html = [];
         snap.forEach(child => {
           const m = child.val();
+          if (!m) return;
+          const msgTs = Number(m.ts) || 0;
+          // Auto-delete any message older than 24 hours from Global & Hindi chat
+          if (!msgTs || (now - msgTs >= CHAT_EXPIRE_MS)) {
+            remove(ref(db, `lounge_chat/${currentChatRoom}/${child.key}`)).catch(() => {});
+            return;
+          }
           const isMe = m.uid === currentUserUid;
+          const badgeHtml = getPublicRoleBadgeHtml("", m.roleBadge || "", Boolean(m.isVerifiedBadge), true);
           html.push(`
             <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
               <div class="flex items-center gap-1.5 mb-0.5">
-                <span class="text-[10px] text-slate-400">${escapeHTML(m.user)}</span>
+                <span class="text-[10px] ${m.roleBadge === 'admin' ? 'text-amber-300 font-bold' : 'text-slate-400'} flex items-center gap-0.5">${escapeHTML(m.user)} ${badgeHtml}</span>
                 ${!isMe && m.uid && !myFriendsMap[m.uid] ? `<button type="button" onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
               </div>
               <div class="px-3 py-2 rounded-2xl max-w-[80%] text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
@@ -7500,6 +7552,10 @@
             </div>
           `);
         });
+        if (!html.length) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">No active messages in the last 24h. Say Hi! 👋</p>`;
+          return;
+        }
         box.innerHTML = html.join("");
         box.scrollTop = box.scrollHeight;
       });
@@ -7521,9 +7577,13 @@
       const input = document.getElementById("loungeInput");
       const text = input.value.trim();
       if (!text || !currentUserUid) return;
+      const myRoleB = isOwnerVerified ? "admin" : ((devGoogleProfile && devGoogleProfile.email) ? "dev" : "player");
+      const myVerB = isOwnerVerified || Boolean(devGoogleProfile && devGoogleProfile.email && isEmailVerifiedDeveloper(devGoogleProfile.email));
       push(ref(db, `lounge_chat/${currentChatRoom}`), {
         uid: currentUserUid,
         user: playerName,
+        roleBadge: myRoleB,
+        isVerifiedBadge: myVerB,
         text: text,
         ts: Date.now()
       });
@@ -7532,9 +7592,13 @@
 
     window.sendQuickText = function(txt) {
       if (!currentUserUid) return;
+      const myRoleB = isOwnerVerified ? "admin" : ((devGoogleProfile && devGoogleProfile.email) ? "dev" : "player");
+      const myVerB = isOwnerVerified || Boolean(devGoogleProfile && devGoogleProfile.email && isEmailVerifiedDeveloper(devGoogleProfile.email));
       push(ref(db, `lounge_chat/${currentChatRoom}`), {
         uid: currentUserUid,
         user: playerName,
+        roleBadge: myRoleB,
+        isVerifiedBadge: myVerB,
         text: txt,
         ts: Date.now()
       });
@@ -7543,21 +7607,43 @@
     function renderStatuses(items) {
       const container = document.getElementById("statusList");
       const fallback = [
-        { user: "Arvind_Owner", text: "Welcome to GameWise! Challenge lagao 🔥", gameId: "tictactoe" }
+        { user: "Admin Verified", isAdmin: true, authorEmail: OWNER_EMAIL, text: "Welcome to GameWise Global! Enjoy smooth zero-lag matches 🔥" }
       ];
-      const displayList = items.length ? items : fallback;
-      const colors = ["from-pink-600 to-rose-600", "from-indigo-600 to-sky-600", "from-amber-600 to-orange-600"];
-      container.innerHTML = displayList.map((s, idx) => `
-        <div class="shrink-0 w-48 rounded-xl p-3 bg-gradient-to-br ${colors[idx % colors.length]} flex flex-col justify-between shadow">
-          <div>
-            <span class="text-[10px] font-extrabold bg-black/30 px-2 py-0.5 rounded-full">@${escapeHTML(s.user)}</span>
-            <p class="text-xs font-semibold text-white mt-2 leading-snug break-words">${cleanText(s.text)}</p>
+      const rawList = items.length ? items : fallback;
+      // Pin Golden Admin Status cards first so Admin posts always stand out!
+      const isAdminStatus = (s) => Boolean(
+        s && (s.isAdmin === true || String(s.authorEmail || "").toLowerCase() === OWNER_EMAIL || s.user === "Arvind_Owner" || s.user === "Admin Verified")
+      );
+      const displayList = [...rawList].sort((a, b) => Number(isAdminStatus(b)) - Number(isAdminStatus(a)));
+      const colors = ["from-pink-600 to-rose-600", "from-indigo-600 to-sky-600", "from-violet-600 to-fuchsia-600"];
+
+      container.innerHTML = displayList.map((s, idx) => {
+        if (isAdminStatus(s)) {
+          return `
+            <div class="shrink-0 w-56 rounded-2xl p-3.5 gw-admin-status-card flex flex-col justify-between">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="inline-flex items-center gap-1 text-[10px] font-extrabold bg-slate-950/90 text-amber-300 px-2.5 py-0.5 rounded-full shadow-sm">
+                    👑 ${escapeHTML(s.user === "Arvind_Owner" ? "Admin Verified" : (s.user || "Admin Verified"))} <span class="gw-verified-tick gw-verified-tick-gold">✓</span>
+                  </span>
+                  <span class="text-[9px] font-black uppercase tracking-wider text-slate-900/80">ADMIN</span>
+                </div>
+                <p class="text-xs font-extrabold text-slate-950 leading-snug break-words">${cleanText(s.text)}</p>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="shrink-0 w-48 rounded-2xl p-3.5 bg-gradient-to-br ${colors[idx % colors.length]} flex flex-col justify-between shadow border border-white/15">
+            <div>
+              <span class="text-[10px] font-extrabold bg-black/30 text-white gw-force-white px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                @${escapeHTML(s.user)} ${getPublicRoleBadgeHtml(s.authorEmail || "", s.roleBadge || "", Boolean(s.isVerifiedBadge), true)}
+              </span>
+              <p class="text-xs font-semibold text-white gw-force-white mt-2 leading-snug break-words">${cleanText(s.text)}</p>
+            </div>
           </div>
-          <button type="button" onclick="startMatchmaking('${escapeHTML(s.gameId || 'tictactoe')}')" class="mt-3 w-full bg-black/35 hover:bg-black/50 text-white text-[11px] font-bold py-1.5 rounded-lg transition no-select cursor-pointer">
-            ${escapeHTML(t("btnChallengeNow"))}
-          </button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.openStatusModal = () => document.getElementById("statusModal").classList.remove("hidden");
@@ -7566,15 +7652,20 @@
     window.addNewStatus = function() {
       const val = document.getElementById("statusInput").value.trim();
       if (!val || !currentUserUid) return;
+      const myRoleB = isOwnerVerified ? "admin" : ((devGoogleProfile && devGoogleProfile.email) ? "dev" : "player");
+      const myVerB = isOwnerVerified || Boolean(devGoogleProfile && devGoogleProfile.email && isEmailVerifiedDeveloper(devGoogleProfile.email));
       push(ref(db, "statuses"), {
-        user: playerName,
+        user: isOwnerVerified ? (devGoogleProfile?.name || "Admin Verified") : playerName,
+        isAdmin: Boolean(isOwnerVerified),
+        authorEmail: (devGoogleProfile && devGoogleProfile.email) || "",
+        roleBadge: myRoleB,
+        isVerifiedBadge: myVerB,
         text: val,
-        gameId: "tictactoe",
         ts: Date.now()
       });
       document.getElementById("statusInput").value = "";
       closeStatusModal();
-      showToast("✨ Status posted live!");
+      showToast(isOwnerVerified ? "👑 Golden Admin Status posted live!" : "✨ Status posted live!");
     };
 
     // ==================== GMAIL-PROTECTED DEVELOPER STUDIO ====================
