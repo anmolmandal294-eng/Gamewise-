@@ -1255,7 +1255,32 @@
       </button>
     </div>
 
-    <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-6">
+    <!-- Clean Section Navigation Bar inside Admin Panel -->
+    <div class="px-3 sm:px-6 py-2.5 border-b border-slate-800 bg-slate-900/90 no-select shrink-0">
+      <div class="max-w-4xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" onclick="switchAdminSection('pending')" id="admin-tab-pending" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shrink-0 transition cursor-pointer">
+          ⏳ Pending Games
+        </button>
+        <button type="button" onclick="switchAdminSection('games')" id="admin-tab-games" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
+          🎮 Active Games
+        </button>
+        <button type="button" onclick="switchAdminSection('devs')" id="admin-tab-devs" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
+          👨‍💻 Developers &amp; Badges
+        </button>
+        <button type="button" onclick="switchAdminSection('reports')" id="admin-tab-reports" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
+          🚩 Reports &amp; Ban
+        </button>
+        <button type="button" onclick="switchAdminSection('blocker')" id="admin-tab-blocker" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
+          🚫 Popup Block
+        </button>
+        <button type="button" onclick="switchAdminSection('ads')" id="admin-tab-ads" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
+          💰 Ads Control
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 smooth-scroll p-4 sm:p-6 max-w-4xl w-full mx-auto space-y-5">
+      <!-- Live Summary Stats (Always Visible) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Online Now</p>
@@ -1267,7 +1292,7 @@
         </div>
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Live Games</p>
-          <p id="adminStatLive" class="text-xl font-extrabold text-sky-400 mt-0.5">2</p>
+          <p id="adminStatLive" class="text-xl font-extrabold text-sky-400 mt-0.5">0</p>
         </div>
         <div class="glass rounded-2xl p-3.5 text-center">
           <p class="text-[11px] text-slate-400">Logged-In Devs</p>
@@ -1275,96 +1300,134 @@
         </div>
       </div>
 
-      <!-- Pending Developer Game Approvals (Persists even if developer logs out!) -->
-      <div class="glass rounded-2xl p-5 border border-indigo-500/30">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-            <p class="text-[11px] text-slate-400">Developer logout kar de tab bhi yahan uska Gmail Name, Gmail ID aur Game Approval dikhega. Preview, Approve ya Reject karein.</p>
+      <!-- SECTION 1: PENDING GAMES -->
+      <div id="admin-sec-pending" class="space-y-4">
+        <div class="glass rounded-2xl p-5 border border-indigo-500/30">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
+              <p class="text-[11px] text-slate-400">Developer logout kar de tab bhi yahan uska Gmail Name, Gmail ID aur Game Approval dikhega. Preview, Approve ya Reject karein.</p>
+            </div>
+            <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
           </div>
-          <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
-        </div>
-        <div id="approvalQueueList" class="space-y-2.5"></div>
-      </div>
-
-      <!-- COMPLETE ALL GAMES MANAGER -->
-      <div class="glass rounded-2xl p-5 border border-sky-500/30">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">🎮 All Active Games on App (Complete List)</h3>
-            <p class="text-[11px] text-slate-400">Yahan app ke sabhi games (Built-in + Community) ki list hai. Agar koi game kaam na kare toh yahan se Remove/Disable kar sakte hain.</p>
-          </div>
-          <span id="allGamesAdminBadge" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">2 Active</span>
-        </div>
-        <div id="adminAllGamesList" class="space-y-2.5"></div>
-      </div>
-
-      <!-- Developer Popularity & Verified Badge Control (Admin Exclusive) -->
-      <div class="glass rounded-2xl p-5 border border-amber-500/35 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold text-amber-300">🏆 Popularity &amp; Developer Verified Badge Control</h3>
-            <p class="text-[11px] text-slate-400">Jis developer ke games sabse zyada khele jaate hain, uske liye yahan automatic <strong>Verified Badge Suggestion</strong> aayega. Sirf Admin hi Verified Badge de ya hata sakte hain.</p>
-          </div>
-          <span id="adminVerifiedDevsCount" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Verified</span>
-        </div>
-        <div id="adminPopularitySuggestionBox" class="hidden rounded-xl bg-gradient-to-r from-amber-500/15 via-sky-500/15 to-indigo-500/15 border border-amber-400/45 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
-        <div id="adminDeveloperPopularityList" class="space-y-2 max-h-64 smooth-scroll"></div>
-      </div>
-
-      <!-- Active Logged-In Gmail Developers Directory (Auto-removes immediately on Logout!) -->
-      <div class="glass rounded-2xl p-5 border border-emerald-500/30">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="text-sm font-bold text-white">👨‍💻 Active Gmail Logged-In Developers</h3>
-            <p class="text-[11px] text-slate-400">Jo developer Gmail se login karega woh yahan dikhega; logout karte hi yahan se turant hat jayega.</p>
-          </div>
-          <span id="devDirectoryBadge" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Active</span>
-        </div>
-        <div id="adminDevelopersList" class="space-y-2"></div>
-      </div>
-
-      <!-- Player Reports & 7-Day Auto-Ban Manager (Admin Control) -->
-      <div class="glass rounded-2xl p-5 border border-rose-500/35 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold text-rose-400">🚩 Player Reports & 7-Day Auto-Ban Center</h3>
-            <p class="text-[11px] text-slate-400">Kisi bhi player ko <strong>10 se zyada reports (11+)</strong> milte hi woh automatically <strong>7 days</strong> ke liye ban ho jata hai. Sabhi reports aur violations yahan live dikhenge.</p>
-          </div>
-          <span id="adminReportsCountBadge" class="text-xs bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Reports</span>
-        </div>
-        <div id="adminReportsList" class="space-y-2.5 max-h-72 smooth-scroll"></div>
-        <div class="pt-3 border-t border-slate-800 space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-extrabold text-amber-300">🚫 Currently Banned Players (7-Day Auto / Manual)</h4>
-            <span id="adminBannedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Banned</span>
-          </div>
-          <div id="adminBannedPlayersList" class="space-y-2 max-h-48 smooth-scroll"></div>
+          <div id="approvalQueueList" class="space-y-2.5"></div>
         </div>
       </div>
 
-      <!-- Owner Live Ad Revenue & Edge-Ad Controller (100% Active Control for Owner) -->
-      <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Ad Revenue & Edge-Ad Control (Adsterra / AdSense)</h3>
-            <p class="text-[11px] text-slate-400">Owner ke liye koi Coming Soon nahi — yahan se apni ad scripts paste karke jab chahein live ad revenue aur banners chalayein.</p>
+      <!-- SECTION 2: ACTIVE LIVE GAMES -->
+      <div id="admin-sec-games" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-5 border border-sky-500/30">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">🎮 All Active Games on App (Complete List)</h3>
+              <p class="text-[11px] text-slate-400">Yahan app ke sabhi live games ki list hai. Agar koi game kaam na kare toh yahan se Preview ya Remove kar sakte hain.</p>
+            </div>
+            <span id="allGamesAdminBadge" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Active</span>
           </div>
-          <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full shrink-0">● Live Active</span>
+          <div id="adminAllGamesList" class="space-y-2.5"></div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-300 mb-1">Desktop Side Edge Banner (160x600)</label>
-            <textarea id="ownerDesktopAdInput" rows="3" placeholder="Paste 160x600 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
+      </div>
+
+      <!-- SECTION 3: DEVELOPERS & VERIFIED BADGES -->
+      <div id="admin-sec-devs" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-5 border border-amber-500/35 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-amber-300">🏆 Popularity &amp; Developer Verified Badge Control</h3>
+              <p class="text-[11px] text-slate-400">Jis developer ke games sabse zyada khele jaate hain, uske liye yahan automatic <strong>Verified Badge Suggestion</strong> aayega. Sirf Admin hi Verified Badge de ya hata sakte hain.</p>
+            </div>
+            <span id="adminVerifiedDevsCount" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Verified</span>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-300 mb-1">Mobile Bottom Edge Banner (320x50)</label>
-            <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
+          <div id="adminPopularitySuggestionBox" class="hidden rounded-xl bg-gradient-to-r from-amber-500/15 via-sky-500/15 to-indigo-500/15 border border-amber-400/45 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
+          <div id="adminDeveloperPopularityList" class="space-y-2 max-h-64 smooth-scroll"></div>
+        </div>
+
+        <div class="glass rounded-2xl p-5 border border-emerald-500/30">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">👨‍💻 Active Gmail Logged-In Developers</h3>
+              <p class="text-[11px] text-slate-400">Jo developer Gmail se login karega woh yahan dikhega; logout karte hi yahan se turant hat jayega.</p>
+            </div>
+            <span id="devDirectoryBadge" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Active</span>
+          </div>
+          <div id="adminDevelopersList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: REPORTS & 7-DAY AUTO-BAN -->
+      <div id="admin-sec-reports" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-5 border border-rose-500/35 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-rose-400">🚩 Player Reports &amp; 7-Day Auto-Ban Center</h3>
+              <p class="text-[11px] text-slate-400">Kisi bhi player ko <strong>10 se zyada reports (11+)</strong> milte hi woh automatically <strong>7 days</strong> ke liye ban ho jata hai. Sabhi reports aur violations yahan live dikhenge.</p>
+            </div>
+            <span id="adminReportsCountBadge" class="text-xs bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Reports</span>
+          </div>
+          <div id="adminReportsList" class="space-y-2.5 max-h-72 smooth-scroll"></div>
+          <div class="pt-3 border-t border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold text-amber-300">🚫 Currently Banned Players (7-Day Auto / Manual)</h4>
+              <span id="adminBannedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Banned</span>
+            </div>
+            <div id="adminBannedPlayersList" class="space-y-2 max-h-48 smooth-scroll"></div>
           </div>
         </div>
-        <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-          💾 Save & Publish Edge Ads Live
-        </button>
+      </div>
+
+      <!-- SECTION 5: INTERNAL GAME RESULT POPUP BLOCKER (ADMIN CONTROL) -->
+      <div id="admin-sec-blocker" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-5 border border-fuchsia-500/35 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-fuchsia-300">🚫 Game Internal Win / Lose / Draw Popup Blocker</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Sabhi games ke andar ke khud ke Win, Lose, Draw aur Game Over popups ko automatic block karta hai, taaki sirf <strong>GameWise ka official animated result popup</strong> dikhe.</p>
+            </div>
+            <button type="button" id="adminPopupBlockerToggleBtn" onclick="toggleAdminPopupBlocker()" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+              ✅ Blocker Active (ON)
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+              <p class="font-extrabold text-emerald-400">🏆 Win / Victory Popups</p>
+              <p class="text-slate-400 mt-1">Game ka apna win modal hide hoga; sirf GameWise ka official Trophy popup chalega.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+              <p class="font-extrabold text-rose-400">💔 Lose / Game Over Popups</p>
+              <p class="text-slate-400 mt-1">Duplicate lose / defeat overlays automatically suppress ho jayenge.</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+              <p class="font-extrabold text-amber-300">🤝 Draw / Play Again Banners</p>
+              <p class="text-slate-400 mt-1">Internal draw status popups block rahenge aur GameWise ka smooth Rematch chalega.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 6: OWNER ADS & REVENUE CONTROL -->
+      <div id="admin-sec-ads" class="hidden space-y-4">
+        <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Ad Revenue &amp; Edge-Ad Control (Adsterra / AdSense)</h3>
+              <p class="text-[11px] text-slate-400">Owner ke liye koi Coming Soon nahi — yahan se apni ad scripts paste karke jab chahein live ad revenue aur banners chalayein.</p>
+            </div>
+            <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full shrink-0">● Live Active</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Desktop Side Edge Banner (160x600)</label>
+              <textarea id="ownerDesktopAdInput" rows="3" placeholder="Paste 160x600 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Mobile Bottom Edge Banner (320x50)</label>
+              <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
+            </div>
+          </div>
+          <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+            💾 Save &amp; Publish Edge Ads Live
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2955,6 +3018,7 @@
               activeRealPlayers: [{ hiddenId: myHiddenId, name: playerName }],
               activeAiBots: []
             },
+            blockInternalResultPopups: Boolean(blockInternalGameResultPopups),
             language: currentLang
           };
         }
@@ -2988,6 +3052,7 @@
               activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
               activeAiBots: rosterCopy.filter(r => r.isAI).map(b => ({ hiddenId: b.uid, name: b.name, slot: b.slot }))
             },
+            blockInternalResultPopups: Boolean(blockInternalGameResultPopups),
             language: currentLang
           };
         }
@@ -3022,6 +3087,7 @@
             activeRealPlayers: Object.values(this._realEntityMap).map(r => ({ hiddenId: r.hiddenEntityId, name: r.displayName })),
             activeAiBots: rosterCopy.filter(r => r.isAI).map(b => ({ hiddenId: b.uid, name: b.name, slot: b.slot }))
           },
+          blockInternalResultPopups: Boolean(blockInternalGameResultPopups),
           language: currentLang
         };
       },
@@ -3214,14 +3280,16 @@
         },
         onMove: function(cb) { if (typeof cb === "function") moveListeners.push(cb); },
         onOpponentScore: function(cb) { if (typeof cb === "function") scoreListeners.push(cb); },
-        reportWin: function() { lastReportedResult = "win"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*"); },
-        reportLose: function() { lastReportedResult = "lose"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*"); },
-        reportDraw: function() { lastReportedResult = "draw"; setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*"); },
+        blockInternalResultPopups: initCfg.blockInternalResultPopups !== false,
+        reportWin: function() { lastReportedResult = "win"; markMatchEndedAndSuppressPopups(); setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "win" }, "*"); },
+        reportLose: function() { lastReportedResult = "lose"; markMatchEndedAndSuppressPopups(); setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "lose" }, "*"); },
+        reportDraw: function() { lastReportedResult = "draw"; markMatchEndedAndSuppressPopups(); setAiShield(false); window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: "draw" }, "*"); },
         reportResult: function(outcome) { sdkObj.matchOver(outcome); },
         matchOver: function(outcome) {
           var c = String(outcome || "win").toLowerCase();
           if (c !== "win" && c !== "lose" && c !== "draw") c = "win";
           lastReportedResult = c;
+          markMatchEndedAndSuppressPopups();
           setAiShield(false);
           window.parent.postMessage({ gwType: "GW_MATCH_RESULT", outcome: c }, "*");
         }
@@ -3230,6 +3298,59 @@
       window.GameWiseSDK = sdkObj;
       window.GameWiseSync = sdkObj;
       window.parent.postMessage({ gwType: "GW_SDK_READY", version: SDK_VER, ts: Date.now() }, "*");
+
+      var __gwResultTextRe = /\b(you\s*won|you\s*win|you\s*lost|you\s*lose|match\s*draw|draw\s*match|it'?s\s*a\s*draw|tie\s*game|game\s*over|victory!?|defeat!?|winner\s*[:!]|wins!|won\s+the\s+(game|match|round)|match\s*ended|round\s*over|tap\s+new\s+round)\b/i;
+      var __gwResultAttrRe = /(result|gameover|game-over|win|lose|draw|victory|defeat|end-screen|endscreen|finish|modal|popup|overlay|banner|toast|dialog)/i;
+      var __gwMatchEndedFlag = false;
+
+      function suppressInternalResultPopups(forceMode) {
+        try {
+          if (sdkObj.blockInternalResultPopups === false) return;
+          if (!document || !document.body) return;
+          var nodes = document.querySelectorAll(
+            "[role='dialog'], [id*='result' i], [class*='result' i], [id*='over' i], [class*='over' i], " +
+            "[id*='win' i], [class*='win' i], [id*='lose' i], [class*='lose' i], [id*='draw' i], [class*='draw' i], " +
+            "[id*='modal' i], [class*='modal' i], [id*='popup' i], [class*='popup' i], [id*='overlay' i], [class*='overlay' i], " +
+            "[id*='banner' i], [class*='banner' i], [id*='toast' i], [class*='toast' i], [id*='status' i], [class*='status' i]"
+          );
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (!el || el === document.body || el === document.documentElement) continue;
+            if (el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+            if (el.querySelector && el.querySelector("canvas, table")) continue;
+            var txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+            if (!txt || txt.length > 260) continue;
+            if (!__gwResultTextRe.test(txt)) continue;
+            var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            var isFloating = st && (st.position === "fixed" || st.position === "absolute");
+            var meta = String(el.id || "") + " " + String(el.className || "");
+            var looksLikeResultBox = isFloating || __gwResultAttrRe.test(meta) || el.getAttribute("role") === "dialog";
+            if (looksLikeResultBox || forceMode || __gwMatchEndedFlag) {
+              // If it's a bottom status bar (not a floating modal), clear only its result text instead of breaking layout
+              if (!isFloating && /status|msg|info|footer/i.test(meta) && !/modal|popup|overlay|dialog|result/i.test(meta)) {
+                el.style.setProperty("opacity", "0", "important");
+                el.style.setProperty("visibility", "hidden", "important");
+              } else {
+                el.style.setProperty("display", "none", "important");
+                el.style.setProperty("opacity", "0", "important");
+                el.style.setProperty("visibility", "hidden", "important");
+                el.style.setProperty("pointer-events", "none", "important");
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function markMatchEndedAndSuppressPopups() {
+        __gwMatchEndedFlag = true;
+        try {
+          if (document && document.body) document.body.classList.add("__gw_match_ended");
+        } catch (e) {}
+        suppressInternalResultPopups(true);
+        setTimeout(function() { suppressInternalResultPopups(true); }, 40);
+        setTimeout(function() { suppressInternalResultPopups(true); }, 140);
+        setTimeout(function() { suppressInternalResultPopups(true); }, 320);
+      }
 
       function isOppBotHidden() {
         if (sdkObj._aiRegistry && String(sdkObj._aiRegistry.opponentHiddenId || "").indexOf("GW-BOT-") === 0) return true;
@@ -3715,7 +3836,7 @@
         try {
           var obs = new MutationObserver(function() {
             if (moTimer) return;
-            moTimer = setTimeout(function() { moTimer = null; syncTurnStatusAndAct(); }, 80);
+            suppressInternalResultPopups(false); moTimer = setTimeout(function() { moTimer = null; syncTurnStatusAndAct(); suppressInternalResultPopups(false); }, 50);
           });
           obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "data-turn"] });
         } catch (e) {}
@@ -4689,6 +4810,15 @@
         renderStatuses(items);
       }, () => {});
 
+      onValue(ref(db, "admin_settings/blockInternalResultPopups"), (snap) => {
+        if (snap && snap.exists()) {
+          blockInternalGameResultPopups = snap.val() !== false;
+        } else {
+          blockInternalGameResultPopups = true;
+        }
+        updateAdminPopupBlockerUI();
+      }, () => {});
+
       onValue(ref(db, "owner_ads"), (snap) => {
         if (snap.exists()) {
           const ads = snap.val();
@@ -4765,6 +4895,43 @@
 
     window.closeOwnerAuthModal = function() {
       document.getElementById("ownerAuthModal").classList.add("hidden");
+    };
+
+    let blockInternalGameResultPopups = true;
+
+    function updateAdminPopupBlockerUI() {
+      const btn = document.getElementById("adminPopupBlockerToggleBtn");
+      if (!btn) return;
+      if (blockInternalGameResultPopups) {
+        btn.innerText = "✅ Blocker Active (ON)";
+        btn.className = "shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer";
+      } else {
+        btn.innerText = "⏸️ Blocker Paused (OFF)";
+        btn.className = "shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer";
+      }
+    }
+
+    window.toggleAdminPopupBlocker = async function() {
+      if (!isOwnerVerified) return;
+      blockInternalGameResultPopups = !blockInternalGameResultPopups;
+      updateAdminPopupBlockerUI();
+      await set(ref(db, "admin_settings/blockInternalResultPopups"), blockInternalGameResultPopups).catch(() => {});
+      showToast(blockInternalGameResultPopups ? "🚫 Game internal Win/Lose/Draw popups BLOCKED!" : "⏸️ Game internal popup blocker paused.");
+    };
+
+    window.switchAdminSection = function(secKey) {
+      const sections = ["pending", "games", "devs", "reports", "blocker", "ads"];
+      const activeKey = sections.includes(secKey) ? secKey : "pending";
+      sections.forEach(k => {
+        const panel = document.getElementById(`admin-sec-${k}`);
+        const tab = document.getElementById(`admin-tab-${k}`);
+        if (panel) panel.classList.toggle("hidden", k !== activeKey);
+        if (tab) {
+          tab.className = k === activeKey
+            ? "px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shrink-0 transition cursor-pointer"
+            : "px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer";
+        }
+      });
     };
 
     window.closeAdminWindow = function() {
@@ -6798,7 +6965,7 @@
         } else {
           showMatchResultAnimation("lose", winnerName || currentOpponentName);
         }
-      }, 600);
+      }, 380);
     }
 
     window.requestMatchRematch = async function() {
