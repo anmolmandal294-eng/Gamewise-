@@ -1410,16 +1410,16 @@
       <div id="gameStage" class="flex-1 w-full h-full flex flex-col items-center justify-center p-1.5 sm:p-3 bg-slate-950 overflow-hidden gpu-layer"></div>
 
       <!-- Brief Transparent Incoming Message Peek (Non-Blocking pointer-events-none) -->
-      <div id="floatingChatPeekBubble" class="hidden pointer-events-none absolute bottom-16 right-3 z-40 max-w-[220px] px-3 py-1.5 rounded-xl gw-chat-peek text-[11px] font-semibold text-white gw-chat-text-shadow truncate transition-opacity duration-200"></div>
+      <div id="floatingChatPeekBubble" class="hidden pointer-events-none absolute bottom-28 right-3 z-40 max-w-[220px] px-3 py-1.5 rounded-xl gw-chat-peek text-[11px] font-semibold text-white gw-chat-text-shadow truncate transition-opacity duration-200"></div>
 
       <!-- Compact Corner Floating Chat Icon Button -->
-      <button type="button" id="floatingChatToggleBtn" onclick="openFloatingChatBox()" aria-label="Open Chat" class="absolute bottom-3 right-3 z-40 w-11 h-11 rounded-full gw-floating-chat-btn text-white flex items-center justify-center text-lg transition active:scale-95 no-select cursor-pointer">
+      <button type="button" id="floatingChatToggleBtn" onclick="openFloatingChatBox()" aria-label="Open Chat" class="absolute bottom-16 right-2.5 z-40 w-10 h-10 rounded-full gw-floating-chat-btn text-white flex items-center justify-center text-lg transition active:scale-95 no-select cursor-pointer">
         <span>💬</span>
         <span id="floatingChatUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
       </button>
 
       <!-- Transparent Floating Overlay Chat Box (Fits cleanly inside mobile & desktop screens) -->
-      <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-3 left-2.5 right-2.5 sm:left-auto sm:right-3 z-40 sm:w-[305px] max-w-[calc(100vw-20px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
+      <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-16 left-2.5 right-2.5 sm:left-auto sm:right-3 z-40 sm:w-[305px] max-w-[calc(100vw-20px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
         <div class="gw-chat-header px-3 py-1.5 text-[11px] font-extrabold text-white gw-chat-text-shadow flex items-center justify-between no-select">
           <span class="flex items-center gap-1.5">
             <span>💬</span>
@@ -2811,7 +2811,7 @@
         }
         // Quick classic 1v1 (Tic-Tac-Toe, RPS) -> balanced ~1.1s pace (check before generic board)
         if (/\b(tic-?tac-?toe|rock\s*paper)\b/i.test(hay)) {
-          return { turnStepDelayMs: 1100, aiThinkMs: 550, aiSettleMs: 360, label: "Balanced 1v1" };
+          return { turnStepDelayMs: 1350, aiThinkMs: 680, aiSettleMs: 420, label: "Balanced 1v1" };
         }
         // Card, dice, memory, puzzle & 4P party board games -> smooth readable pace (~1.55s)
         if (/\b(uno|ludo|snake.*ladder|card|rummy|poker|memory|clash|puzzle|quiz|word|monopoly|carrom|board)\b/i.test(hay)) {
@@ -6756,7 +6756,7 @@
       }
 
       overlay.classList.remove("hidden");
-      let secsLeft = 4;
+      let secsLeft = 6;
       timerEl.innerText = `Returning to Home Screen in ${secsLeft}s...`;
       matchAutoExitCountdown = setInterval(() => {
         secsLeft--;
@@ -6771,7 +6771,7 @@
       matchAutoExitTimer = setTimeout(() => {
         window.closeGameModal();
         window.switchTab("arcade");
-      }, 4000);
+      }, 6000);
     }
 
     async function handleMatchOutcomeTriggered(winnerUid, winnerName, isDraw = false) {
@@ -6788,13 +6788,17 @@
         }).catch(() => {});
       }
 
-      if (isDraw) {
-        showMatchResultAnimation("draw", "");
-      } else if (winnerUid === currentUserUid) {
-        showMatchResultAnimation("win", playerName);
-      } else {
-        showMatchResultAnimation("lose", winnerName || currentOpponentName);
-      }
+      setTimeout(() => {
+        if (document.getElementById("gameModal").classList.contains("hidden")) return;
+        if (currentResultShownKey !== resultKey) return;
+        if (isDraw) {
+          showMatchResultAnimation("draw", "");
+        } else if (winnerUid === currentUserUid) {
+          showMatchResultAnimation("win", playerName);
+        } else {
+          showMatchResultAnimation("lose", winnerName || currentOpponentName);
+        }
+      }, 600);
     }
 
     window.requestMatchRematch = async function() {
@@ -7331,11 +7335,7 @@
             </div>
             <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} ${GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5 no-select shrink-0"></div>
             <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-[#090d16] overflow-hidden gpu-layer">
-              <div id="customFrameLoadingVeil" class="pointer-events-none absolute inset-0 z-10 bg-[#090d16] flex flex-col items-center justify-center gap-2 transition-opacity duration-300">
-                <div class="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
-                <span class="text-[11px] font-bold text-slate-400">Starting match...</span>
-              </div>
-              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen style="background:#090d16;opacity:0;transition:opacity 0.28s ease;" class="w-full h-full border-0 block gpu-layer"></iframe>
+              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen style="background:#090d16;opacity:0;transition:opacity 0.24s cubic-bezier(0.22,1,0.36,1);" class="w-full h-full border-0 block gpu-layer"></iframe>
               <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
                 <div class="bg-slate-900/95 border border-rose-500/50 text-rose-200 px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold">
                   <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
@@ -7361,17 +7361,12 @@
         requestAnimationFrame(applyArenaOrientationLayout);
         const revealCustomFrame = () => {
           if (f) f.style.opacity = "1";
-          const veil = document.getElementById("customFrameLoadingVeil");
-          if (veil) {
-            veil.style.opacity = "0";
-            setTimeout(() => { if (veil) veil.classList.add("hidden"); }, 300);
-          }
         };
         if (f) {
           f.addEventListener("load", () => {
-            requestAnimationFrame(revealCustomFrame);
+            requestAnimationFrame(() => requestAnimationFrame(revealCustomFrame));
           }, { once: true });
-          setTimeout(revealCustomFrame, 450);
+          setTimeout(revealCustomFrame, 360);
         }
         if (game.url) {
           f.src = game.url;
