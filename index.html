@@ -44,6 +44,36 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
+    .gw-badge-admin {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(56, 189, 248, 0.24));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+    .gw-badge-dev {
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+    .gw-verified-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      vertical-align: middle;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+    }
+    .gw-verified-tick-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #0f172a;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+    }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
       outline: 2px solid rgba(56, 189, 248, 0.65);
       outline-offset: 1px;
@@ -432,8 +462,8 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="onlineCountText">1</span> <span data-i18n="onlineLabel">Online</span>
       </span>
-      <button type="button" onclick="openNameEditModal()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition truncate max-w-[115px] sm:max-w-[160px] cursor-pointer">
-        👤 Player
+      <button type="button" onclick="handleHeaderProfileClick()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[155px] sm:max-w-[210px] cursor-pointer">
+        <span class="truncate">👤 Player</span>
       </button>
     </div>
   </header>
@@ -684,7 +714,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔌</span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.2 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.4 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
                 <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
               </div>
             </div>
@@ -822,8 +852,9 @@
           👨‍💻
         </div>
         <div class="truncate">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <h2 id="profileWinName" class="text-sm sm:text-base font-extrabold text-white truncate">Developer Profile</h2>
+            <span id="profileWinRoleBadge" class="hidden shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full"></span>
             <button type="button" id="ownerRenameDevProfileBtn" onclick="openOwnerDevRenameModal()" class="hidden shrink-0 text-[10px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg transition cursor-pointer" title="Admin Only: Rename Developer Profile">
               ✏️ Rename
             </button>
@@ -1023,6 +1054,19 @@
           <span id="allGamesAdminBadge" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">2 Active</span>
         </div>
         <div id="adminAllGamesList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Developer Popularity & Verified Badge Control (Admin Exclusive) -->
+      <div class="glass rounded-2xl p-5 border border-amber-500/35 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-300">🏆 Popularity &amp; Developer Verified Badge Control</h3>
+            <p class="text-[11px] text-slate-400">Jis developer ke games sabse zyada khele jaate hain, uske liye yahan automatic <strong>Verified Badge Suggestion</strong> aayega. Sirf Admin hi Verified Badge de ya hata sakte hain.</p>
+          </div>
+          <span id="adminVerifiedDevsCount" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Verified</span>
+        </div>
+        <div id="adminPopularitySuggestionBox" class="hidden rounded-xl bg-gradient-to-r from-amber-500/15 via-sky-500/15 to-indigo-500/15 border border-amber-400/45 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
+        <div id="adminDeveloperPopularityList" class="space-y-2 max-h-64 smooth-scroll"></div>
       </div>
 
       <!-- Active Logged-In Gmail Developers Directory (Auto-removes immediately on Logout!) -->
@@ -1761,6 +1805,69 @@
     let devGoogleProfile = null;
     let isOwnerVerified = false;
     let registeredDevelopersList = [];
+    let verifiedDevelopersMap = {};
+    let gamePlaysMap = {};
+
+    function emailToFirebaseKey(emailStr) {
+      return String(emailStr || "").trim().toLowerCase().replace(/[.#$/\[\]]/g, "_");
+    }
+
+    function isEmailVerifiedDeveloper(emailStr) {
+      const clean = String(emailStr || "").trim().toLowerCase();
+      if (!clean) return false;
+      if (clean === OWNER_EMAIL) return true;
+      return Boolean(verifiedDevelopersMap[emailToFirebaseKey(clean)] && verifiedDevelopersMap[emailToFirebaseKey(clean)].verified);
+    }
+
+    function getPublicRoleBadgeHtml(emailStr, roleHint = "", verifiedHint = false, compact = false) {
+      const clean = String(emailStr || "").trim().toLowerCase();
+      const isAdmin = (clean === OWNER_EMAIL || roleHint === "admin");
+      if (isAdmin) {
+        return compact
+          ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-amber-300" title="GameWise Owner & Verified Admin">👑<span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`
+          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-admin" title="Official Verified Admin">👑 Admin <span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`;
+      }
+      const isDev = Boolean((clean && clean.endsWith("@gmail.com")) || roleHint === "dev");
+      const isVerDev = Boolean(verifiedHint || isEmailVerifiedDeveloper(clean));
+      if (isDev) {
+        if (compact) {
+          return isVerDev
+            ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-sky-300" title="Verified Developer">🛠️<span class="gw-verified-tick">✓</span></span>`
+            : `<span class="inline-flex items-center text-[9px] font-bold text-indigo-300" title="GameWise Developer">🛠️</span>`;
+        }
+        return isVerDev
+          ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Admin-Verified Developer">🛠️ Dev <span class="gw-verified-tick">✓</span></span>`
+          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Registered Developer">🛠️ Developer</span>`;
+      }
+      return "";
+    }
+
+    function updateHeaderPlayerTagUI() {
+      const tagBtn = document.getElementById("playerTag");
+      if (!tagBtn) return;
+      if (devGoogleProfile && devGoogleProfile.email) {
+        const display = escapeHTML(devGoogleProfile.name || playerName);
+        if (isOwnerVerified) {
+          tagBtn.className = "text-xs gw-badge-admin px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer shadow";
+          tagBtn.innerHTML = `<span>👑</span><span class="truncate">${display}</span><span class="gw-verified-tick gw-verified-tick-gold shrink-0">✓</span>`;
+        } else {
+          const devVerified = isEmailVerifiedDeveloper(devGoogleProfile.email);
+          tagBtn.className = "text-xs gw-badge-dev px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer";
+          tagBtn.innerHTML = `<span>🛠️</span><span class="truncate">${display}</span>${devVerified ? '<span class="gw-verified-tick shrink-0">✓</span>' : ''}`;
+        }
+      } else {
+        tagBtn.className = "text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[140px] sm:max-w-[180px] cursor-pointer";
+        tagBtn.innerHTML = `<span class="truncate">👤 ${escapeHTML(playerName)}</span>`;
+      }
+    }
+
+    window.handleHeaderProfileClick = function() {
+      if (devGoogleProfile && devGoogleProfile.email) {
+        window.openDeveloperProfileWindow();
+      } else {
+        window.openNameEditModal();
+      }
+    };
 
     // Real-time Match & Room state
     let currentRoomId = null;
@@ -1795,7 +1902,7 @@
     // Dedicated Full-Screen Preview state
     let activePreviewPayload = { type: "code", code: "", url: "", title: "", pendingKey: null };
 
-    document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+    updateHeaderPlayerTagUI();
 
     function escapeHTML(str) {
       return String(str)
@@ -1836,6 +1943,11 @@
       const renameBtn = document.getElementById("ownerRenameDevProfileBtn");
       if (renameBtn) {
         renameBtn.classList.toggle("hidden", !isOwnerVerified);
+      }
+      const roleBadgeEl = document.getElementById("profileWinRoleBadge");
+      if (roleBadgeEl) {
+        roleBadgeEl.innerHTML = getPublicRoleBadgeHtml(devGoogleProfile.email, isOwnerVerified ? "admin" : "dev", isEmailVerifiedDeveloper(devGoogleProfile.email), false);
+        roleBadgeEl.classList.remove("hidden");
       }
       const avatarBox = document.getElementById("profileWinAvatar");
       if (devGoogleProfile.photoURL) {
@@ -1973,7 +2085,12 @@
       if (!newName) return;
 
       devGoogleProfile.name = newName;
+      playerName = newName.slice(0, 20);
       safeSetStorage("gw_owner_dev_name", newName);
+      safeSetStorage("gw_player_name", playerName);
+      if (deviceId) {
+        update(ref(db, `presence/${deviceId}`), { name: playerName, roleBadge: "admin", isVerifiedBadge: true, ts: Date.now() }).catch(() => {});
+      }
       try {
         await set(ref(db, "owner_profile/displayName"), newName);
         if (devGoogleProfile.uid) {
@@ -2020,7 +2137,13 @@
       if (isUnlocked) {
         nameEl.innerText = devGoogleProfile.name || playerName;
         emailEl.innerText = devGoogleProfile.email;
+        pillEl.innerHTML = isOwnerVerified
+          ? `👑 Owner Admin <span class="gw-verified-tick gw-verified-tick-gold ml-0.5">✓</span>`
+          : (isEmailVerifiedDeveloper(devGoogleProfile.email)
+              ? `🛠️ Verified Developer <span class="gw-verified-tick ml-0.5">✓</span>`
+              : `🛠️ Verified Gmail Developer`);
         pillEl.classList.remove("hidden");
+        updateHeaderPlayerTagUI();
         lockedPillEl.classList.add("hidden");
         loginBtn.classList.add("hidden");
         if (openProfBtn) openProfBtn.classList.remove("hidden");
@@ -2058,6 +2181,7 @@
           menuStudioLockBadge.innerText = "🔒 Gmail";
           menuStudioLockBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
         }
+        updateHeaderPlayerTagUI();
         refreshDeveloperProfileWindow();
       }
     }
@@ -2076,7 +2200,7 @@
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
         sdkVerified: true,
-        sdkVersion: "3.2.0",
+        sdkVersion: "3.4.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -2120,10 +2244,21 @@
       };
       updateDeveloperAndOwnerUI();
 
-      if (userObj.displayName && playerName.startsWith("Player_")) {
-        playerName = userObj.displayName.trim().slice(0, 12);
-        safeSetStorage("gw_player_name", playerName);
-        document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+      // Merge Gmail Developer Profile Name seamlessly with App Player Name Section
+      if (!safeGetStorage("gw_guest_name_backup") && playerName) {
+        safeSetStorage("gw_guest_name_backup", playerName);
+      }
+      playerName = (devGoogleProfile.name || userObj.displayName || cleanEmail.split("@")[0]).trim().slice(0, 20);
+      safeSetStorage("gw_player_name", playerName);
+      updateHeaderPlayerTagUI();
+      if (currentUserUid && deviceId) {
+        update(ref(db, `presence/${deviceId}`), {
+          name: playerName,
+          roleBadge: isOwnerVerified ? "admin" : "dev",
+          isVerifiedBadge: isOwnerVerified || isEmailVerifiedDeveloper(cleanEmail),
+          email: cleanEmail,
+          ts: Date.now()
+        }).catch(() => {});
       }
 
       await syncActiveDeveloperSession(userObj);
@@ -2252,6 +2387,9 @@
         await signOut(auth);
         devGoogleProfile = null;
         isOwnerVerified = false;
+        const restoredGuest = safeGetStorage("gw_guest_name_backup");
+        playerName = (restoredGuest && restoredGuest.trim()) ? restoredGuest.trim().slice(0, 12) : ("Player_" + Math.floor(100 + Math.random() * 899));
+        safeSetStorage("gw_player_name", playerName);
         document.getElementById("adminFullScreenWindow").classList.add("hidden");
         document.getElementById("developerProfileWindow").classList.add("hidden");
         updateDeveloperAndOwnerUI();
@@ -2409,6 +2547,27 @@
         // Default safe capacity: 2 players (never over-allocates 4 bots!)
         return 2;
       },
+      // Smart Game-Aware AI Pacing Profiler: tailors AI turn speed to each game's genre so AI NEVER plays too fast!
+      computeIdealTurnPacing: function(gameObj) {
+        const hay = `${(gameObj && gameObj.title) || ""} ${(gameObj && gameObj.category) || ""} ${(gameObj && gameObj.id) || ""}`.toLowerCase();
+        // Deep strategy & tactical board games -> calm, thoughtful human pace (~1.85s)
+        if (/\b(chess|checkers|reversi|othello|connect\s*4|mancala|battleship|strategy|sudoku)\b/i.test(hay)) {
+          return { turnStepDelayMs: 1850, aiThinkMs: 920, aiSettleMs: 550, label: "Strategic Calm" };
+        }
+        // Card, dice, memory, puzzle & 4P party board games -> smooth readable pace (~1.55s)
+        if (/\b(uno|ludo|snake.*ladder|card|rummy|poker|memory|clash|puzzle|quiz|word|monopoly|carrom|board)\b/i.test(hay)) {
+          return { turnStepDelayMs: 1550, aiThinkMs: 760, aiSettleMs: 480, label: "Smooth Readable" };
+        }
+        // Quick classic 1v1 (Tic-Tac-Toe, RPS) -> balanced ~1.1s pace
+        if (/\b(tic-?tac-?toe|rock\s*paper)\b/i.test(hay)) {
+          return { turnStepDelayMs: 1100, aiThinkMs: 550, aiSettleMs: 360, label: "Balanced 1v1" };
+        }
+        // Fast reflex / arcade / action games -> responsive ~950ms pace
+        if (/\b(action|arcade|reflex|race|shooter|target|pong|hockey|tap)\b/i.test(hay)) {
+          return { turnStepDelayMs: 950, aiThinkMs: 420, aiSettleMs: 280, label: "Responsive Arcade" };
+        }
+        return { turnStepDelayMs: 1450, aiThinkMs: 700, aiSettleMs: 450, label: "Natural Balanced" };
+      },
       // Universal Turn-Based Engine: applies to ALL games (built-in & custom) so 1P -> 2P -> (3P) -> (4P) -> 1P alternates smoothly
       isTurnBasedCategory: function(gameObj) {
         if (!gameObj) return true;
@@ -2562,7 +2721,9 @@
             gameCategory: gameCat,
             isTurnBasedGame: turnBasedFlag,
             activeTurn: "player",
-            turnStepDelayMs: agent.stepDelayMs || 1050,
+            turnStepDelayMs: this.computeIdealTurnPacing(activeGameObj).turnStepDelayMs,
+            aiThinkMs: this.computeIdealTurnPacing(activeGameObj).aiThinkMs,
+            aiSettleMs: this.computeIdealTurnPacing(activeGameObj).aiSettleMs,
             aiPersona: agent,
             _aiRegistry: {
               selfHiddenId: myHiddenId,
@@ -2594,7 +2755,9 @@
           gameCategory: gameCat,
           isTurnBasedGame: turnBasedFlag,
           activeTurn: myRole === "p1" ? "player" : "opponent",
-          turnStepDelayMs: 1050,
+          turnStepDelayMs: this.computeIdealTurnPacing(activeGameObj).turnStepDelayMs,
+          aiThinkMs: this.computeIdealTurnPacing(activeGameObj).aiThinkMs,
+          aiSettleMs: this.computeIdealTurnPacing(activeGameObj).aiSettleMs,
           aiPersona: firstAi ? this.personas.find(p => p.id === firstAi.personaId) || this.personas[0] : null,
           _aiRegistry: {
             selfHiddenId: myHiddenId,
@@ -2683,7 +2846,7 @@
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function __gwIframeBootstrap(initCfg) {
-      var SDK_VER = "3.2.0";
+      var SDK_VER = "3.4.0";
       var moveListeners = [];
       var scoreListeners = [];
       var turnListeners = [];
@@ -2719,7 +2882,9 @@
         gameCategory: initCfg.gameCategory || "",
         isTurnBasedGame: initCfg.isTurnBasedGame !== false,
         activeTurn: initCfg.activeTurn || "player",
-        turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1050,
+        turnStepDelayMs: Number(initCfg.turnStepDelayMs) || 1550,
+        aiThinkMs: Number(initCfg.aiThinkMs) || 750,
+        aiSettleMs: Number(initCfg.aiSettleMs) || 480,
         aiPersona: initCfg.aiPersona || null,
         language: initCfg.language || "en",
         _aiRegistry: initCfg._aiRegistry || null,
@@ -3162,7 +3327,8 @@
           }
 
           lastPickedIndex = chosenEntry.idx;
-          var thinkDelay = Math.max(320, Math.min(720, Math.round(minGap * 0.42)));
+          var thinkDelay = Math.max(380, Number(sdkObj.aiThinkMs) || Math.round(minGap * 0.48)) + Math.floor(Math.random() * 180);
+          var postSettle = Math.max(260, Number(sdkObj.aiSettleMs) || 450);
           setTimeout(function() {
             try {
               var checkTurn = detectCurrentTurnOwner() || sdkObj.activeTurn;
@@ -3181,7 +3347,7 @@
               observeBoardMemory(getAllBoardElements());
               aiStepBusy = false;
               setAiShield(false);
-            }, 320);
+            }, postSettle);
           }, thinkDelay);
         } catch (e) {
           aiStepBusy = false;
@@ -3815,6 +3981,7 @@
       document.getElementById("adminStatLive").innerText = allLiveGames.length;
       renderGames();
       renderAdminAllGamesList();
+      renderAdminPopularityAndBadges();
       updateDeveloperAndOwnerUI();
     }
 
@@ -3855,12 +4022,14 @@
           seenUids.add(p.uid);
 
           const isSelfDevice = (key === deviceId || p.uid === currentUserUid);
-          const cleanDispName = String(isSelfDevice ? playerName : (p.name || "Player")).slice(0, 12);
+          const cleanDispName = String(isSelfDevice ? playerName : (p.name || "Player")).slice(0, 20);
           GameWiseMasterAI.registerRealPlayer(p.uid, cleanDispName);
           activeRealUsers.push({
             uid: p.uid,
             deviceId: key,
             name: cleanDispName,
+            roleBadge: p.roleBadge || "player",
+            isVerifiedBadge: Boolean(p.isVerifiedBadge),
             lang: isSelfDevice ? currentLang : (p.lang || "en")
           });
         });
@@ -3941,11 +4110,15 @@
       const devicePresenceRef = ref(db, `presence/${deviceId}`);
       const writeMyPresence = () => {
         if (!currentUserUid || !deviceId) return;
+        const myRoleBadge = isOwnerVerified ? "admin" : ((devGoogleProfile && devGoogleProfile.email) ? "dev" : "player");
+        const myIsVerBadge = isOwnerVerified || Boolean(devGoogleProfile && devGoogleProfile.email && isEmailVerifiedDeveloper(devGoogleProfile.email));
         set(devicePresenceRef, {
           uid: currentUserUid,
           deviceId: deviceId,
           sessionId: tabSessionId,
           name: playerName,
+          roleBadge: myRoleBadge,
+          isVerifiedBadge: myIsVerBadge,
           lang: currentLang,
           online: true,
           ts: Date.now()
@@ -4219,6 +4392,18 @@
         renderAdminReportsAndBans();
       }, () => {});
 
+      onValue(ref(db, "verified_developers"), (snap) => {
+        verifiedDevelopersMap = (snap && snap.exists()) ? snap.val() : {};
+        updateDeveloperAndOwnerUI();
+        renderGames();
+        renderAdminPopularityAndBadges();
+      }, () => {});
+
+      onValue(ref(db, "game_plays"), (snap) => {
+        gamePlaysMap = (snap && snap.exists()) ? snap.val() : {};
+        renderAdminPopularityAndBadges();
+      }, () => {});
+
       listenToLoungeChat();
     }
 
@@ -4284,7 +4469,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.2 Auto-AI Ready</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.4 Auto-AI Ready</span></p>
               </div>
             </div>
           </div>
@@ -4385,6 +4570,106 @@
         `;
       }).join("");
     }
+
+    function renderAdminPopularityAndBadges() {
+      const listEl = document.getElementById("adminDeveloperPopularityList");
+      const sugEl = document.getElementById("adminPopularitySuggestionBox");
+      const cntEl = document.getElementById("adminVerifiedDevsCount");
+      if (!listEl) return;
+
+      // Aggregate plays per developer across all live community games
+      const devMap = {};
+      communityGamesList.forEach(g => {
+        const email = String(g.authorEmail || "").trim().toLowerCase();
+        if (!email || email === OWNER_EMAIL || !email.endsWith("@gmail.com")) return;
+        if (!devMap[email]) {
+          devMap[email] = { email, name: g.author || email.split("@")[0], games: 0, plays: 0, topGame: g.title, topGamePlays: -1 };
+        }
+        const gPlays = Number(gamePlaysMap[g.id]) || 0;
+        devMap[email].games += 1;
+        devMap[email].plays += gPlays;
+        if (gPlays > devMap[email].topGamePlays) {
+          devMap[email].topGamePlays = gPlays;
+          devMap[email].topGame = g.title;
+        }
+      });
+
+      // Also include any currently logged-in non-owner Gmail devs
+      registeredDevelopersList.forEach(d => {
+        const email = String(d.email || "").trim().toLowerCase();
+        if (!email || email === OWNER_EMAIL || !email.endsWith("@gmail.com")) return;
+        if (!devMap[email]) {
+          devMap[email] = { email, name: d.name || email.split("@")[0], games: 0, plays: 0, topGame: "-", topGamePlays: 0 };
+        }
+      });
+
+      const ranked = Object.values(devMap).sort((a, b) => (b.plays - a.plays) || (b.games - a.games));
+      const verifiedCount = ranked.filter(d => isEmailVerifiedDeveloper(d.email)).length;
+      if (cntEl) cntEl.innerText = `${verifiedCount} Verified`;
+
+      // Show automatic Popularity Suggestion for the most-played unverified developer!
+      const topSuggestion = ranked.find(d => !isEmailVerifiedDeveloper(d.email) && (d.plays >= 1 || d.games >= 1));
+      if (sugEl) {
+        if (topSuggestion) {
+          sugEl.classList.remove("hidden");
+          sugEl.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-amber-300">⭐ Popularity Suggestion: Verify ${escapeHTML(topSuggestion.name)}</p>
+              <p class="text-[11px] text-slate-200 truncate">Most Played: <strong>${escapeHTML(topSuggestion.topGame)}</strong> • ${topSuggestion.plays} total plays (${topSuggestion.games} live games)</p>
+            </div>
+            <button type="button" onclick="adminToggleDeveloperVerifiedBadge('${escapeHTML(topSuggestion.email)}', '${escapeHTML(topSuggestion.name)}', true)" class="shrink-0 bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
+              ✓ Grant Verified Badge
+            </button>
+          `;
+        } else {
+          sugEl.classList.add("hidden");
+        }
+      }
+
+      if (!ranked.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500">No external developers with live games yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = ranked.map((d, idx) => {
+        const isVer = isEmailVerifiedDeveloper(d.email);
+        return `
+          <div class="bg-slate-900/85 border ${isVer ? 'border-sky-500/40' : 'border-slate-800'} rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-extrabold text-amber-300">#${idx + 1}</span>
+                <h4 class="text-xs font-extrabold text-white truncate">${escapeHTML(d.name)}</h4>
+                ${getPublicRoleBadgeHtml(d.email, "dev", isVer, false)}
+              </div>
+              <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHTML(d.email)} • <strong class="text-emerald-400">${d.plays} plays</strong> • ${d.games} games</p>
+            </div>
+            <div class="shrink-0 no-select">
+              ${isVer
+                ? `<button type="button" onclick="adminToggleDeveloperVerifiedBadge('${escapeHTML(d.email)}', '${escapeHTML(d.name)}', false)" class="bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✕ Revoke Badge</button>`
+                : `<button type="button" onclick="adminToggleDeveloperVerifiedBadge('${escapeHTML(d.email)}', '${escapeHTML(d.name)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✓ Grant Verified</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.adminToggleDeveloperVerifiedBadge = async function(emailStr, devName, shouldVerify) {
+      if (!isOwnerVerified || !emailStr) return;
+      const key = emailToFirebaseKey(emailStr);
+      if (shouldVerify) {
+        await set(ref(db, `verified_developers/${key}`), {
+          email: String(emailStr).trim().toLowerCase(),
+          name: devName || "Developer",
+          verified: true,
+          grantedAt: Date.now()
+        }).catch(() => {});
+        showToast(`✅ Verified Badge granted to ${devName || emailStr}!`);
+      } else {
+        await remove(ref(db, `verified_developers/${key}`)).catch(() => {});
+        showToast(`✕ Verified Badge revoked from ${devName || emailStr}.`);
+      }
+    };
 
     window.toggleBuiltinGameState = async function(gameId, shouldDisable) {
       if (!isOwnerVerified) return;
@@ -4488,7 +4773,8 @@
       if (name) {
         playerName = name.slice(0, 12);
         safeSetStorage("gw_player_name", playerName);
-        document.getElementById("playerTag").innerText = `👤 ${playerName}`;
+        safeSetStorage("gw_guest_name_backup", playerName);
+        updateHeaderPlayerTagUI();
         if (currentUserUid && deviceId) {
           update(ref(db, `presence/${deviceId}`), { name: playerName, ts: Date.now() }).catch(() => {});
         }
@@ -5142,9 +5428,10 @@
         const langBadge = (p.lang || "en").toUpperCase();
         return `
           <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
-            <div class="truncate">
-              <span class="text-xs font-semibold text-slate-200">🟢 ${escapeHTML(p.name)}</span>
-              <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded ml-1">${escapeHTML(langBadge)}</span>
+            <div class="truncate flex items-center gap-1">
+              <span class="text-xs font-semibold text-slate-200 truncate">🟢 ${escapeHTML(p.name)}</span>
+              ${getPublicRoleBadgeHtml("", p.roleBadge, p.isVerifiedBadge, true)}
+              <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded shrink-0">${escapeHTML(langBadge)}</span>
             </div>
             ${isFriend
               ? `<span class="text-[10px] text-emerald-400 font-bold shrink-0">✓</span>`
@@ -5290,7 +5577,7 @@
               <div class="px-0.5 space-y-1 w-full">
                 <h4 class="font-extrabold text-[11px] sm:text-xs text-white leading-tight truncate">${escapeHTML(g.title)}</h4>
                 <div class="flex items-center justify-between gap-1">
-                  <span class="text-[9px] text-slate-400 truncate">${escapeHTML(g.author)}</span>
+                  <span class="text-[9px] text-slate-400 truncate flex items-center gap-0.5">${escapeHTML(g.author)} ${getPublicRoleBadgeHtml(g.authorEmail, g.authorEmail === OWNER_EMAIL ? "admin" : (g.type === "custom" ? "dev" : ""), isEmailVerifiedDeveloper(g.authorEmail), true)}</span>
                   <span class="text-[9px] font-extrabold bg-indigo-600/90 text-white gw-force-white px-1.5 py-0.5 rounded-md shrink-0">▶ Play</span>
                 </div>
               </div>
@@ -5543,6 +5830,10 @@
       }
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
       if (!activeGameObj) return;
+      // Track play count for Admin Popularity & Verified Badge Suggestions
+      if (activeGameObj.id) {
+        runTransaction(ref(db, `game_plays/${activeGameObj.id}`), (curr) => (Number(curr) || 0) + 1).catch(() => {});
+      }
 
       const exactCap = getGameCapacity(activeGameObj);
       // 1-Player Solo Game: launch IMMEDIATELY with 0 bots & 0 matchmaking wait for maximum smoothness!
@@ -6623,6 +6914,7 @@
           }
           if (botPaceTimer) clearInterval(botPaceTimer);
           if (isSoloMode) return;
+          const idealPacing = GameWiseMasterAI.computeIdealTurnPacing(game);
           botPaceTimer = setInterval(() => {
             const modalClosed = document.getElementById("gameModal").classList.contains("hidden");
             if (modalClosed || !isBotMatch) {
@@ -6635,11 +6927,12 @@
                 payload: {
                   type: "AI_TURN",
                   aiName: opponentName,
+                  turnStepDelayMs: idealPacing.turnStepDelayMs,
                   ts: Date.now()
                 }
               }, "*");
             }
-          }, 950);
+          }, Math.max(950, idealPacing.turnStepDelayMs));
         } else {
           const pushHumanCtx = () => {
             try {
@@ -6799,6 +7092,7 @@
                 if (isAiSlotTurn && myRole === "p1" && !window.__gwHybridAiTurnBusy) {
                   window.__gwHybridAiTurnBusy = true;
                   const capturedSeq = currentSyncedTurnSeq;
+                  const hybridPace = GameWiseMasterAI.computeIdealTurnPacing(activeGameObj);
                   setTimeout(() => {
                     if (f && f.contentWindow && currentSyncedTurnSeq === capturedSeq) {
                       f.contentWindow.postMessage({
@@ -6825,8 +7119,8 @@
                           }).catch(() => {});
                         }
                       }
-                    }, 1250);
-                  }, 550);
+                    }, Math.max(1200, hybridPace.turnStepDelayMs));
+                  }, Math.max(550, hybridPace.aiThinkMs));
                 }
               }
               if (f && f.contentWindow) {
@@ -6948,7 +7242,7 @@
                   }
                   renderSyncedTTT();
                 }
-              }, 380);
+              }, 850);
             }
           };
           document.getElementById("tttRestartBtn").onclick = () => {
@@ -7204,12 +7498,12 @@
       const type = document.getElementById("devSubmitType").value;
       if (type === "code") {
         const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
-        badge.innerText = ok ? "✅ SDK v3.2 Integrated" : "⚡ Auto-SDK will inject on Upload";
+        badge.innerText = ok ? "✅ SDK v3.4 Integrated" : "⚡ Auto-SDK will inject on Upload";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       } else {
         const urlVal = document.getElementById("devGameUrl").value.trim();
         const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
-        badge.innerText = ok ? "✅ Hosted SDK v3.2 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
+        badge.innerText = ok ? "✅ Hosted SDK v3.4 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       }
     }
@@ -7288,7 +7582,7 @@
           showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
-        // Automatically integrate GameWise SDK v3.2 if developer didn't include it yet
+        // Automatically integrate GameWise SDK v3.4 if developer didn't include it yet
         if (!hasGameWiseSdkInCode(code)) {
           if (/<head[^>]*>/i.test(code)) {
             code = code.replace(/<head[^>]*>/i, function(m) { return m + "\n  " + GAMEWISE_SDK_TAG; });
