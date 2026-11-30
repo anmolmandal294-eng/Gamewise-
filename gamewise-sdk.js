@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Arvind Kumar — GameWise Official Universal SDK. All Rights Reserved. */
 /**
  * GameWise Official Universal SDK v3.0.0 + Master Auto-AI Orchestrator & Live Turn Sync
  *
@@ -573,8 +574,9 @@
       if (aiStepBusy) return;
       if (nowT - gameBootTime < 900) return;
 
-      var minGap = Number(roomContext.turnStepDelayMs) || 1550;
+      var minGap = Math.max(1250, Number(roomContext.turnStepDelayMs) || 2050);
       if (nowT - lastAiMoveAt < minGap) return;
+      if (global.__gwLastHumanTapAt && (nowT - global.__gwLastHumanTapAt < 650)) return;
 
       // Verify it's actually AI's turn
       var domTurn = detectDomTurnOwner();
@@ -586,10 +588,10 @@
       lastAiMoveAt = nowT;
       setAiInputShield(true);
 
-      // 1. Prefer developer's native bridge AI hook if available
-      var thinkMs = Math.max(380, Number(roomContext.aiThinkMs) || Math.round(minGap * 0.48));
-      var settleMs = Math.max(260, Number(roomContext.aiSettleMs) || 450);
-      var jitterMs = Math.floor(Math.random() * 180);
+      // 1. Prefer developer's native bridge AI hook if available (with natural human pacing)
+      var thinkMs = Math.max(680, Number(roomContext.aiThinkMs) || Math.round(minGap * 0.54));
+      var settleMs = Math.max(380, Number(roomContext.aiSettleMs) || 540);
+      var jitterMs = Math.floor(Math.random() * (Number(roomContext.aiJitterMs) || 480));
 
       var bridge = findAutoDiscoveredBridge();
       if (bridge) {
@@ -695,8 +697,8 @@
       }
 
       lastPickedIndex = chosenEntry.idx;
-      var thinkDelay = Math.max(380, Number(roomContext.aiThinkMs) || Math.round(minGap * 0.48)) + Math.floor(Math.random() * 180);
-      var postSettle = Math.max(260, Number(roomContext.aiSettleMs) || 450);
+      var thinkDelay = thinkMs + jitterMs;
+      var postSettle = settleMs;
 
       setTimeout(function () {
         try {
@@ -871,7 +873,7 @@
         try { fn(cleanTurn, GameWiseSDK.getContext()); } catch (e) {}
       });
       if (isOpponentAI() && cleanTurn === "ai") {
-        setTimeout(performSingleCalmAiStep, 350);
+        setTimeout(performSingleCalmAiStep, 750);
       } else if (cleanTurn === "player") {
         setAiInputShield(false);
       }
@@ -890,7 +892,7 @@
       lastReportedTurn = "ai";
       postToHost({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() });
       if (isOpponentAI()) {
-        setTimeout(performSingleCalmAiStep, 350);
+        setTimeout(performSingleCalmAiStep, 750);
       }
     },
 
@@ -997,7 +999,7 @@
         try { fn(roomContext.activeTurn, GameWiseSDK.getContext()); } catch (e) {}
       });
       if (isOpponentAI() && nextTurnVal === "ai") {
-        setTimeout(performSingleCalmAiStep, 450);
+        setTimeout(performSingleCalmAiStep, 850);
       } else if (nextTurnVal === "player") {
         setAiInputShield(false);
       }
@@ -1061,6 +1063,7 @@
   // Smart human multiplayer turn-completion detector (ignores HUD/background/duplicate SDK calls)
   var sdkActionTimer = null;
   document.addEventListener("pointerup", function (ev) {
+    if (ev && ev.isTrusted) global.__gwLastHumanTapAt = Date.now();
     if (!isTurnBasedMode() || isOpponentAI()) return;
     if (roomContext.activeTurn !== "player") return;
     var tgt = ev && ev.target;
