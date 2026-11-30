@@ -144,28 +144,41 @@
     .animate-float-slow {
       animation: floatSlow 3.4s ease-in-out infinite;
     }
+    @keyframes gwResultOverlayFade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
     @keyframes winPopBounce {
-      0% { opacity: 0; transform: scale(0.65) translateY(24px); }
-      60% { opacity: 1; transform: scale(1.06) translateY(-6px); }
-      80% { transform: scale(0.97) translateY(2px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.92); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes loseWobbleDrop {
-      0% { opacity: 0; transform: translateY(-18px) scale(0.9); }
-      35% { opacity: 1; transform: translateX(-8px) rotate(-2deg); }
-      55% { transform: translateX(8px) rotate(2deg); }
-      75% { transform: translateX(-4px) rotate(-1deg); }
-      100% { opacity: 1; transform: translateX(0) rotate(0deg); }
+      0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.94); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     @keyframes confettiFall {
-      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(220px) rotate(540deg); opacity: 0; }
+      0% { transform: translate3d(0, -16px, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(0, 220px, 0) rotate(360deg); opacity: 0; }
+    }
+    .gw-result-overlay-surface {
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.90) 0%, rgba(6, 10, 20, 0.94) 100%);
+      animation: gwResultOverlayFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: opacity 0.22s ease;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    .gw-result-card-surface {
+      background: linear-gradient(160deg, #131d36 0%, #0b1120 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
     }
     .animate-win-popup {
-      animation: winPopBounce 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: winPopBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .animate-lose-popup {
-      animation: loseWobbleDrop 0.6s ease-out both;
+      animation: loseWobbleDrop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .confetti-piece {
       position: absolute;
@@ -1425,9 +1438,9 @@
       </div>
     </div>
 
-    <!-- Animated Win / Lose / Draw Match Result Overlay -->
-    <div id="matchResultOverlay" class="hidden absolute inset-0 z-30 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 no-select">
-      <div id="matchResultCard" class="relative overflow-hidden glass rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center border border-indigo-500/40 shadow-2xl space-y-4">
+    <!-- Animated Win / Lose / Draw Match Result Overlay (Zero-Glitch Compositor Safe) -->
+    <div id="matchResultOverlay" class="hidden absolute inset-0 z-30 gw-result-overlay-surface flex items-center justify-center p-4 no-select">
+      <div id="matchResultCard" class="relative overflow-hidden gw-result-card-surface rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center border border-indigo-500/40 space-y-4">
         <div id="matchConfettiLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
         <div id="matchResultIcon" class="text-6xl mx-auto drop-shadow-lg">🏆</div>
         <div class="space-y-1 relative z-10">
@@ -5340,6 +5353,7 @@
       if (cdEl) {
         cdEl.innerText = formatRemainingBan(Number(banRecord.banUntil) - Date.now());
       }
+      overlay.style.opacity = "";
       overlay.classList.remove("hidden");
       window.closeGameModal();
     }
@@ -5961,6 +5975,7 @@
     }
 
     let lastRandomGameId = null;
+    let randomShuffleBag = [];
 
     function pickSecureRandomIndex(maxExclusive) {
       if (maxExclusive <= 1) return 0;
@@ -5977,6 +5992,24 @@
       return Math.floor(Math.random() * maxExclusive);
     }
 
+    function refillBalancedShuffleBag(activePool) {
+      const ids = activePool.map(g => g.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = pickSecureRandomIndex(i + 1);
+        const tmp = ids[i];
+        ids[i] = ids[j];
+        ids[j] = tmp;
+      }
+      // Avoid immediate back-to-back repeat across bag boundary
+      if (ids.length > 1 && lastRandomGameId && ids[0] === lastRandomGameId) {
+        const swapIdx = 1 + pickSecureRandomIndex(ids.length - 1);
+        const tmp = ids[0];
+        ids[0] = ids[swapIdx];
+        ids[swapIdx] = tmp;
+      }
+      randomShuffleBag = ids;
+    }
+
     window.quickRandomGame = function() {
       const activePool = Array.isArray(allLiveGames) ? allLiveGames.filter(g => g && g.id) : [];
       if (!activePool.length) {
@@ -5984,16 +6017,15 @@
         return;
       }
 
-      // Dynamically analyze the full live pool (scales seamlessly from 2 to 1000+ games)
-      let candidates = activePool;
-      if (activePool.length > 1 && lastRandomGameId) {
-        const filtered = activePool.filter(g => g.id !== lastRandomGameId);
-        if (filtered.length > 0) candidates = filtered;
+      const activeIdSet = new Set(activePool.map(g => g.id));
+      randomShuffleBag = randomShuffleBag.filter(id => activeIdSet.has(id));
+      if (!randomShuffleBag.length) {
+        refillBalancedShuffleBag(activePool);
       }
 
-      const chosen = candidates[pickSecureRandomIndex(candidates.length)];
-      lastRandomGameId = chosen.id;
-      startMatchmaking(chosen.id);
+      const chosenId = randomShuffleBag.shift() || activePool[0].id;
+      lastRandomGameId = chosenId;
+      startMatchmaking(chosenId);
     };
 
     window.openRoomCodeModal = function() {
@@ -6192,37 +6224,64 @@
       return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
     }
 
-    let matchmakingBusy = false;
+    let matchmakingEpoch = 0;
     window.startMatchmaking = async function(gameId) {
-      if (matchmakingBusy) return;
       if (!currentUserUid) {
         showToast("⏳ Connecting to server... Try again in 2 seconds.");
         return;
       }
-      activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
-      if (!activeGameObj) {
+      let targetGame = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
+      if (!targetGame) {
         showToast("⚠️ No active games available right now.");
         return;
       }
+
+      // Non-blocking cancellation epoch: supersedes any prior in-flight tap so 10,000 rapid taps NEVER freeze!
+      const myEpoch = ++matchmakingEpoch;
+      clearTimeout(matchTimeout);
+      clearInterval(countdownInterval);
+      if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
+      if (activeLobbyPlayersWatchRef) { off(activeLobbyPlayersWatchRef); activeLobbyPlayersWatchRef = null; }
+      if (activeShardRef) {
+        remove(activeShardRef).catch(() => {});
+        activeShardRef = null;
+      }
+
+      activeGameObj = targetGame;
+      const exactCap = getGameCapacity(activeGameObj);
+
+      // 0ms INSTANT VISUAL RESPONSE: Open modal immediately on EVERY tap before any network await!
+      const modalEl = document.getElementById("gameModal");
+      modalEl.classList.remove("hidden");
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+      document.getElementById("matchResultOverlay").classList.add("hidden");
+
+      // Track play count asynchronously in background
+      if (activeGameObj.id) {
+        runTransaction(ref(db, `game_plays/${activeGameObj.id}`), (curr) => (Number(curr) || 0) + 1).catch(() => {});
+      }
+
+      // Show instant matchmaking overlay at 0ms while code/shard connects
+      document.getElementById("matchmakingOverlay").classList.remove("hidden");
+      document.getElementById("arenaContainer").classList.add("hidden");
+      document.getElementById("matchStatusText").innerText = "Connecting Zero-Lag Match...";
+      document.getElementById("opponentBadge").innerText = exactCap === 1 ? "Launching Solo..." : `Connecting (1/${exactCap})...`;
+      document.getElementById("waitCountdownText").innerText = exactCap === 1 ? "Starting game..." : "Finding players...";
+      document.getElementById("waitRoomCodeDisplay").innerText = "Preparing room...";
+      renderLobbyWaitingRoster([{ uid: currentUserUid, deviceId, name: playerName, role: "p1", isAI: false }], exactCap);
+
+      // On-demand single-game code fetch if tapped from 0ms localStorage cache before full sync finished
       if (activeGameObj.type === "custom" && !activeGameObj.url && !activeGameObj.code) {
         try {
           const singleSnap = await get(ref(db, `approved_games/${activeGameObj.id}`));
+          if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
           if (singleSnap && singleSnap.exists()) {
             activeGameObj = { id: activeGameObj.id, ...singleSnap.val(), type: "custom", color: activeGameObj.color || "from-fuchsia-600 to-purple-700", icon: "🕹️" };
           }
         } catch (e) {}
       }
 
-      const exactCap = getGameCapacity(activeGameObj);
-
-      // 0ms INSTANT VISUAL RESPONSE: Open game modal immediately on tap BEFORE any network await!
-      document.getElementById("gameModal").classList.remove("hidden");
-      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
-
-      // Track play count asynchronously in background (never blocks touch response!)
-      if (activeGameObj.id) {
-        runTransaction(ref(db, `game_plays/${activeGameObj.id}`), (curr) => (Number(curr) || 0) + 1).catch(() => {});
-      }
+      if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
 
       // 1-Player Solo Game: launch IMMEDIATELY with 0 bots & 0 matchmaking wait!
       if (exactCap === 1) {
@@ -6236,28 +6295,22 @@
         return;
       }
 
-      // Instant Matchmaking Overlay feedback at 0ms while Firebase shard connects in background
-      document.getElementById("matchmakingOverlay").classList.remove("hidden");
-      document.getElementById("arenaContainer").classList.add("hidden");
-      document.getElementById("matchStatusText").innerText = "Connecting Zero-Lag Match...";
-      document.getElementById("opponentBadge").innerText = `Connecting (1/${exactCap})...`;
-      document.getElementById("waitCountdownText").innerText = "Finding players...";
-      document.getElementById("waitRoomCodeDisplay").innerText = "Preparing room...";
-      renderLobbyWaitingRoster([{ uid: currentUserUid, deviceId, name: playerName, role: "p1", isAI: false }], exactCap);
-
-      matchmakingBusy = true;
-      try {
-        const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
-        // If user already closed the modal while connecting, abort cleanly
-        if (document.getElementById("gameModal").classList.contains("hidden")) return;
-        if (shardResult.joinedExisting && shardResult.roomId) {
-          const joined = await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
-          if (joined) return;
+      const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
+      if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) {
+        // User cancelled or tapped a newer game while connecting: clean up stale shard slot immediately
+        if (activeShardRef) {
+          remove(activeShardRef).catch(() => {});
+          activeShardRef = null;
         }
-        await setupRoomHost(shardResult.roomId || getOrCreateHiddenRoomId(), false);
-      } finally {
-        matchmakingBusy = false;
+        return;
       }
+      if (shardResult.joinedExisting && shardResult.roomId) {
+        const joined = await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
+        if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
+        if (joined) return;
+      }
+      if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
+      await setupRoomHost(shardResult.roomId || getOrCreateHiddenRoomId(), false);
     };
 
     let activeLobbyPlayersWatchRef = null;
@@ -6747,7 +6800,15 @@
     window.requestMatchRematch = async function() {
       clearMatchResultTimers();
       currentResultShownKey = "";
-      document.getElementById("matchResultOverlay").classList.add("hidden");
+      window.__gwMatchEnteredAt = Date.now();
+      const overlay = document.getElementById("matchResultOverlay");
+      if (overlay) {
+        overlay.style.opacity = "0";
+        setTimeout(() => {
+          overlay.classList.add("hidden");
+          overlay.style.opacity = "";
+        }, 210);
+      }
       if (!isBotMatch && currentRoomId) {
         await remove(ref(db, `game_rooms/${currentRoomId}/matchResult`)).catch(() => {});
         if (activeGameObj && activeGameObj.id === "tictactoe") {
@@ -6763,10 +6824,23 @@
             p1Score: 0,
             p2Score: 0
           }).catch(() => {});
+        } else {
+          await update(ref(db, `game_rooms/${currentRoomId}/state`), {
+            turn: "p1",
+            turnRole: "p1",
+            p1Score: 0,
+            p2Score: 0,
+            p3Score: 0,
+            p4Score: 0
+          }).catch(() => {});
         }
       }
       if (activeGameObj) {
-        loadSyncedPlayableGame(activeGameObj, currentRoomId, currentOpponentName, isBotMatch);
+        setTimeout(() => {
+          if (activeGameObj && !document.getElementById("gameModal").classList.contains("hidden")) {
+            loadSyncedPlayableGame(activeGameObj, currentRoomId, currentOpponentName, isBotMatch);
+          }
+        }, 120);
       }
     };
 
@@ -7126,6 +7200,7 @@
     };
 
     window.closeGameModal = function() {
+      matchmakingEpoch++;
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       clearMatchResultTimers();
@@ -7255,8 +7330,12 @@
               <span id="customOppScoreWrap" class="${getGameCapacity(game) === 1 ? 'hidden ' : ''}text-rose-400 truncate transition-all duration-200">${escapeHTML(opponentName)}: <b id="customOppScore">0</b></span>
             </div>
             <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} ${GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5 no-select shrink-0"></div>
-            <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-black overflow-hidden gpu-layer">
-              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen class="w-full h-full border-0 block bg-black gpu-layer"></iframe>
+            <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-[#090d16] overflow-hidden gpu-layer">
+              <div id="customFrameLoadingVeil" class="pointer-events-none absolute inset-0 z-10 bg-[#090d16] flex flex-col items-center justify-center gap-2 transition-opacity duration-300">
+                <div class="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin"></div>
+                <span class="text-[11px] font-bold text-slate-400">Starting match...</span>
+              </div>
+              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen style="background:#090d16;opacity:0;transition:opacity 0.28s ease;" class="w-full h-full border-0 block gpu-layer"></iframe>
               <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
                 <div class="bg-slate-900/95 border border-rose-500/50 text-rose-200 px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold">
                   <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
@@ -7280,6 +7359,20 @@
         }
         renderArenaRosterPills("p1", {});
         requestAnimationFrame(applyArenaOrientationLayout);
+        const revealCustomFrame = () => {
+          if (f) f.style.opacity = "1";
+          const veil = document.getElementById("customFrameLoadingVeil");
+          if (veil) {
+            veil.style.opacity = "0";
+            setTimeout(() => { if (veil) veil.classList.add("hidden"); }, 300);
+          }
+        };
+        if (f) {
+          f.addEventListener("load", () => {
+            requestAnimationFrame(revealCustomFrame);
+          }, { once: true });
+          setTimeout(revealCustomFrame, 450);
+        }
         if (game.url) {
           f.src = game.url;
         } else {
