@@ -14,7 +14,7 @@
 (function (global) {
   "use strict";
 
-  var SDK_VERSION = "3.2.0";
+  var SDK_VERSION = "3.4.0";
 
   // Prevent double initialization if host already injected bootstrap or script included twice
   if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
@@ -64,7 +64,9 @@
     gameCategory: "",
     isTurnBasedGame: true,
     activeTurn: "player",
-    turnStepDelayMs: 1050,
+    turnStepDelayMs: 1550,
+    aiThinkMs: 750,
+    aiSettleMs: 480,
     aiPersona: {
       id: "aarav_ai",
       name: "Aarav_AI",
@@ -431,7 +433,7 @@
       if (aiStepBusy) return;
       if (nowT - gameBootTime < 900) return;
 
-      var minGap = Number(roomContext.turnStepDelayMs) || 1050;
+      var minGap = Number(roomContext.turnStepDelayMs) || 1550;
       if (nowT - lastAiMoveAt < minGap) return;
 
       // Verify it's actually AI's turn
@@ -445,6 +447,10 @@
       setAiInputShield(true);
 
       // 1. Prefer developer's native bridge AI hook if available
+      var thinkMs = Math.max(380, Number(roomContext.aiThinkMs) || Math.round(minGap * 0.48));
+      var settleMs = Math.max(260, Number(roomContext.aiSettleMs) || 450);
+      var jitterMs = Math.floor(Math.random() * 180);
+
       var bridge = findAutoDiscoveredBridge();
       if (bridge) {
         var bridgeFn = bridge.playAIMove || bridge.makeAIMove || bridge.aiStep || bridge.performAIMove;
@@ -456,8 +462,8 @@
             setTimeout(function () {
               aiStepBusy = false;
               setAiInputShield(false);
-            }, 350);
-          }, 420);
+            }, settleMs);
+          }, thinkMs + jitterMs);
           return;
         }
       }
@@ -550,7 +556,8 @@
       }
 
       lastPickedIndex = chosenEntry.idx;
-      var thinkDelay = Math.max(320, Math.min(750, Math.round(minGap * 0.42)));
+      var thinkDelay = Math.max(380, Number(roomContext.aiThinkMs) || Math.round(minGap * 0.48)) + Math.floor(Math.random() * 180);
+      var postSettle = Math.max(260, Number(roomContext.aiSettleMs) || 450);
 
       setTimeout(function () {
         try {
@@ -570,7 +577,7 @@
           observeBoardMemory(getAllBoardElements());
           aiStepBusy = false;
           setAiInputShield(false);
-        }, 320);
+        }, postSettle);
       }, thinkDelay);
     } catch (e) {
       aiStepBusy = false;
