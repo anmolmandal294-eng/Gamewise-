@@ -1,12 +1,15 @@
 /**
- * GameWise Safe Network-First Service Worker (PWABuilder & Google Play TWA Ready)
- * - Always fetches fresh live app content from network first (never breaks live updates).
- * - Never intercepts Firebase Realtime Database, Google Auth, or third-party API calls.
- * - Shows a clean offline screen only when the user has zero internet connection.
+ * GameWise Instant-Load Service Worker v2 (Zero Black-Screen Launch)
+ * - Serves cached index.html immediately at 0ms so the Animated Logo Splash appears right away.
+ * - Silently fetches fresh index.html in the background so live updates always apply cleanly.
+ * - Strictly bypasses Firebase Realtime Database, Google Auth, and external API calls.
+ * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v1';
+const CACHE_NAME = 'gamewise-pwa-v2';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
+  './',
+  './index.html',
   './offline.html',
   './manifest.json',
   './icons/icon-192.png',
@@ -56,26 +59,42 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (opening the app): Network-First, fallback to offline.html
+  // Navigation requests (opening the app): Instant Stale-While-Revalidate
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match(OFFLINE_URL))
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match('./index.html').then((cached) => {
+          const networkFetch = fetch(req)
+            .then((res) => {
+              if (res && res.status === 200) {
+                cache.put('./index.html', res.clone()).catch(() => {});
+              }
+              return res;
+            })
+            .catch(() => cached || cache.match(OFFLINE_URL));
+          return cached || networkFetch;
+        })
+      )
     );
     return;
   }
 
-  // Same-origin static assets (icons, manifest): Network-First with cache fallback
+  // Same-origin static assets: Stale-While-Revalidate
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req)
+            .then((res) => {
+              if (res && res.status === 200 && res.type === 'basic') {
+                cache.put(req, res.clone()).catch(() => {});
+              }
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
         })
-        .catch(() => caches.match(req))
+      )
     );
   }
 });
