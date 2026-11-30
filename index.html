@@ -254,17 +254,30 @@
       transition: transform 0.22s ease, width 0.22s ease, height 0.22s ease;
     }
 
-    /* Compact Square-Box Game Cards (Crisp Uncropped 1:1 Icons) */
-    .gw-game-tile {
-      transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    /* Compact Square-Box Game Cards — Ultra-Smooth 60fps Scroll (Zero heavy backdrop-blur per tile!) */
+    .gw-tile-surface {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 150px 185px;
     }
-    .gw-game-tile:hover {
-      transform: translateY(-2px);
-      border-color: rgba(129, 140, 248, 0.55);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    html.light-theme .gw-tile-surface {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    .gw-game-tile {
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    @media (hover: hover) {
+      .gw-game-tile:hover {
+        transform: translateY(-2px);
+        border-color: rgba(129, 140, 248, 0.55);
+      }
     }
     .gw-game-tile:active {
-      transform: scale(0.96);
+      transform: scale(0.97);
     }
     .gw-icon-stage {
       aspect-ratio: 1 / 1;
@@ -809,7 +822,12 @@
           👨‍💻
         </div>
         <div class="truncate">
-          <h2 id="profileWinName" class="text-sm sm:text-base font-extrabold text-white truncate">Developer Profile</h2>
+          <div class="flex items-center gap-1.5">
+            <h2 id="profileWinName" class="text-sm sm:text-base font-extrabold text-white truncate">Developer Profile</h2>
+            <button type="button" id="ownerRenameDevProfileBtn" onclick="openOwnerDevRenameModal()" class="hidden shrink-0 text-[10px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg transition cursor-pointer" title="Admin Only: Rename Developer Profile">
+              ✏️ Rename
+            </button>
+          </div>
           <p id="profileWinEmail" class="text-[11px] text-sky-300 truncate">verified@gmail.com</p>
         </div>
       </div>
@@ -1113,22 +1131,22 @@
         <span id="floatingChatUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
       </button>
 
-      <!-- Transparent Floating Overlay Chat Box (Auto-Collapses after 3s inactivity) -->
-      <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-3 right-3 z-40 w-[265px] sm:w-[305px] max-w-[calc(100vw-24px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
+      <!-- Transparent Floating Overlay Chat Box (Fits cleanly inside mobile & desktop screens) -->
+      <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-3 left-2.5 right-2.5 sm:left-auto sm:right-3 z-40 sm:w-[305px] max-w-[calc(100vw-20px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
         <div class="gw-chat-header px-3 py-1.5 text-[11px] font-extrabold text-white gw-chat-text-shadow flex items-center justify-between no-select">
           <span class="flex items-center gap-1.5">
             <span>💬</span>
             <span data-i18n="liveMatchChat">Live Chat</span>
-            <span class="text-[9px] text-emerald-300 font-bold">● 3s Auto</span>
+            <span class="text-[9px] text-emerald-300 font-bold">● Auto</span>
           </span>
           <button type="button" onclick="collapseFloatingChat(); event.stopPropagation();" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold flex items-center justify-center cursor-pointer" title="Minimize to Corner Icon">
             −
           </button>
         </div>
         <div id="roomChatMessages" onscroll="resetFloatingChatAutoHide()" class="flex-1 p-2.5 smooth-scroll space-y-1.5 text-xs gw-chat-text-shadow"></div>
-        <form onsubmit="sendRoomChat(event)" class="gw-chat-form p-1.5 flex gap-1.5">
-          <input id="roomChatInput" type="text" maxlength="100" oninput="resetFloatingChatAutoHide()" onfocus="resetFloatingChatAutoHide()" onkeydown="resetFloatingChatAutoHide()" placeholder="Say hi..." class="gw-chat-input flex-1 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none" />
-          <button type="submit" data-i18n="btnSend" class="bg-indigo-600/85 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl no-select cursor-pointer">Send</button>
+        <form onsubmit="sendRoomChat(event)" class="gw-chat-form p-1.5 flex items-center gap-1.5 w-full min-w-0">
+          <input id="roomChatInput" type="text" maxlength="100" oninput="resetFloatingChatAutoHide()" onfocus="resetFloatingChatAutoHide()" onkeydown="resetFloatingChatAutoHide()" placeholder="Say hi..." class="gw-chat-input flex-1 min-w-0 w-0 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none" />
+          <button type="submit" data-i18n="btnSend" class="shrink-0 bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl no-select cursor-pointer">Send</button>
         </form>
       </div>
     </div>
@@ -1227,6 +1245,22 @@
       <div class="flex justify-end gap-2 pt-1 no-select">
         <button type="button" onclick="closeNameEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
         <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl">Save Name</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Admin-Only Developer Profile Rename Modal -->
+  <div id="ownerDevRenameModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="submitOwnerDevRenameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/35">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-amber-300">🛡️ Rename Admin Dev Profile</h3>
+        <button type="button" onclick="closeOwnerDevRenameModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+      </div>
+      <p class="text-[11px] text-slate-400">Sirf Admin hi apna Developer Profile name badal sakte hain.</p>
+      <input id="ownerDevRenameInput" type="text" required maxlength="24" placeholder="Enter Developer Profile Name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+      <div class="flex justify-end gap-2 pt-1 no-select">
+        <button type="button" onclick="closeOwnerDevRenameModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
+        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Save Name</button>
       </div>
     </form>
   </div>
@@ -1799,6 +1833,10 @@
 
       document.getElementById("profileWinName").innerText = devGoogleProfile.name || playerName;
       document.getElementById("profileWinEmail").innerText = devGoogleProfile.email;
+      const renameBtn = document.getElementById("ownerRenameDevProfileBtn");
+      if (renameBtn) {
+        renameBtn.classList.toggle("hidden", !isOwnerVerified);
+      }
       const avatarBox = document.getElementById("profileWinAvatar");
       if (devGoogleProfile.photoURL) {
         avatarBox.innerHTML = `<img src="${escapeHTML(devGoogleProfile.photoURL)}" alt="Profile" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
@@ -1908,6 +1946,48 @@
       document.getElementById("developerProfileWindow").classList.add("hidden");
     };
 
+    window.openOwnerDevRenameModal = function() {
+      if (!isOwnerVerified || !devGoogleProfile) {
+        showToast("⛔ Only Admin can rename the Developer Profile.");
+        return;
+      }
+      const inp = document.getElementById("ownerDevRenameInput");
+      if (inp) inp.value = devGoogleProfile.name || "";
+      document.getElementById("ownerDevRenameModal").classList.remove("hidden");
+      setTimeout(() => { if (inp) inp.focus(); }, 50);
+    };
+
+    window.closeOwnerDevRenameModal = function() {
+      document.getElementById("ownerDevRenameModal").classList.add("hidden");
+    };
+
+    window.submitOwnerDevRenameForm = async function(e) {
+      e.preventDefault();
+      if (!isOwnerVerified || !devGoogleProfile) {
+        showToast("⛔ Only Admin can rename the Developer Profile.");
+        closeOwnerDevRenameModal();
+        return;
+      }
+      const inp = document.getElementById("ownerDevRenameInput");
+      const newName = (inp && inp.value.trim() || "").slice(0, 24);
+      if (!newName) return;
+
+      devGoogleProfile.name = newName;
+      safeSetStorage("gw_owner_dev_name", newName);
+      try {
+        await set(ref(db, "owner_profile/displayName"), newName);
+        if (devGoogleProfile.uid) {
+          await update(ref(db, `developers/${devGoogleProfile.uid}`), { name: newName, ts: Date.now() }).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("owner_profile save:", err && err.code);
+      }
+      updateDeveloperAndOwnerUI();
+      refreshDeveloperProfileWindow();
+      closeOwnerDevRenameModal();
+      showToast(`✅ Admin Developer Profile renamed to "${newName}"!`);
+    };
+
     // ==================== DEVELOPER & OWNER GMAIL VERIFICATION SYNC ====================
     function updateDeveloperAndOwnerUI() {
       const nameEl = document.getElementById("devAccountName");
@@ -1986,9 +2066,12 @@
       if (!userObj || !isVerifiedGmailAccount(userObj)) return;
       const cleanEmail = String(userObj.email).trim().toLowerCase();
       const devRecordRef = ref(db, `developers/${userObj.uid}`);
+      const activeDevName = (devGoogleProfile && devGoogleProfile.uid === userObj.uid && devGoogleProfile.name)
+        ? devGoogleProfile.name
+        : (userObj.displayName || cleanEmail.split("@")[0]).trim();
       await set(devRecordRef, {
         uid: userObj.uid,
-        name: (userObj.displayName || cleanEmail.split("@")[0]).trim(),
+        name: activeDevName,
         email: cleanEmail,
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
@@ -2014,13 +2097,27 @@
       }
 
       const cleanEmail = String(userObj.email).trim().toLowerCase();
+      isOwnerVerified = isAuthorizedOwnerUser(userObj);
+      let resolvedDevName = (userObj.displayName || cleanEmail.split("@")[0]).trim();
+      if (isOwnerVerified) {
+        const localOwnerName = safeGetStorage("gw_owner_dev_name");
+        if (localOwnerName && localOwnerName.trim()) {
+          resolvedDevName = localOwnerName.trim().slice(0, 24);
+        }
+        try {
+          const ownerProfSnap = await get(ref(db, "owner_profile/displayName"));
+          if (ownerProfSnap && ownerProfSnap.exists() && String(ownerProfSnap.val() || "").trim()) {
+            resolvedDevName = String(ownerProfSnap.val()).trim().slice(0, 24);
+            safeSetStorage("gw_owner_dev_name", resolvedDevName);
+          }
+        } catch (e) {}
+      }
       devGoogleProfile = {
         uid: userObj.uid,
-        name: (userObj.displayName || cleanEmail.split("@")[0]).trim(),
+        name: resolvedDevName,
         email: cleanEmail,
         photoURL: userObj.photoURL || ""
       };
-      isOwnerVerified = isAuthorizedOwnerUser(userObj);
       updateDeveloperAndOwnerUI();
 
       if (userObj.displayName && playerName.startsWith("Player_")) {
@@ -5179,13 +5276,13 @@
           const capNum = GameWiseMasterAI.classifyPlayerCapacity(g);
           const capPill = capNum === 1 ? "1P" : `${capNum}P`;
           return `
-            <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="gw-game-tile glass rounded-2xl overflow-hidden flex flex-col text-left cursor-pointer no-select gpu-layer p-1.5 sm:p-2 gap-1.5 border border-slate-700/60">
-              <div class="gw-icon-stage rounded-xl ${g.iconData ? 'bg-slate-950/90 border border-white/10' : `bg-gradient-to-br ${g.color}`} p-1">
+            <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="gw-game-tile gw-tile-surface rounded-2xl overflow-hidden flex flex-col text-left cursor-pointer no-select p-1.5 sm:p-2 gap-1.5">
+              <div class="gw-icon-stage rounded-xl ${g.iconData ? 'bg-slate-950/95 border border-white/10' : `bg-gradient-to-br ${g.color}`} p-1">
                 ${g.iconData
-                  ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" loading="lazy" class="gw-icon-img rounded-lg" />`
-                  : `<span class="text-3xl sm:text-4xl drop-shadow">${g.icon}</span>`
+                  ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" loading="lazy" decoding="async" class="gw-icon-img rounded-lg" />`
+                  : `<span class="text-3xl sm:text-4xl">${g.icon}</span>`
                 }
-                <span class="absolute top-1 left-1 text-[8px] sm:text-[9px] font-extrabold bg-black/65 backdrop-blur-sm px-1.5 py-0.5 rounded-md text-white gw-force-white leading-none">
+                <span class="absolute top-1 left-1 text-[8px] sm:text-[9px] font-extrabold bg-black/75 px-1.5 py-0.5 rounded-md text-white gw-force-white leading-none">
                   ${escapeHTML(shortCat)} • ${capPill}
                 </span>
                 ${isLand ? `<span class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-indigo-600/85 px-1 py-0.5 rounded-md text-white gw-force-white leading-none" title="Landscape">📺</span>` : ""}
