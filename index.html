@@ -356,8 +356,167 @@
       color: #ffffff !important;
     }
   </style>
+  <!-- GameWise Instant Animated Splash Screen (0ms Pure CSS) -->
+  <style id="gw-splash-styles">
+    #gw-splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: radial-gradient(circle at 50% 42%, #141e3a 0%, #090d16 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    #gw-splash-screen.gw-splash-hide {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .gw-splash-logo-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: gwLogoEntrance 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .gw-splash-glow {
+      position: absolute;
+      inset: -14px;
+      border-radius: 36px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.45), rgba(236, 72, 153, 0.45));
+      filter: blur(22px);
+      animation: gwGlowPulse 1.8s ease-in-out infinite;
+    }
+    .gw-splash-svg {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      border-radius: 26px;
+      box-shadow: 0 14px 36px rgba(99, 102, 241, 0.42);
+      animation: gwLogoFloat 2.4s ease-in-out infinite;
+    }
+    .gw-splash-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      margin: 0;
+      animation: gwTextFadeUp 0.55s 0.15s ease-out both;
+    }
+    .gw-splash-title span {
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gw-splash-sub {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin: -10px 0 4px;
+      animation: gwTextFadeUp 0.55s 0.25s ease-out both;
+    }
+    .gw-splash-bar-track {
+      width: 168px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      animation: gwTextFadeUp 0.55s 0.3s ease-out both;
+    }
+    .gw-splash-bar-fill {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      animation: gwBarSweep 1.15s ease-in-out infinite;
+    }
+    @keyframes gwLogoEntrance {
+      0% { opacity: 0; transform: scale(0.68) translateY(14px); }
+      70% { opacity: 1; transform: scale(1.06) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes gwLogoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes gwGlowPulse {
+      0%, 100% { opacity: 0.55; transform: scale(0.95); }
+      50% { opacity: 0.95; transform: scale(1.08); }
+    }
+    @keyframes gwTextFadeUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gwBarSweep {
+      0% { transform: translateX(-100%); }
+      50% { transform: translateX(130%); }
+      100% { transform: translateX(240%); }
+    }
+  </style>
 </head>
 <body class="flex flex-col pb-20 xl:pb-6">
+  <!-- GameWise Animated Splash Screen -->
+  <div id="gw-splash-screen" role="status" aria-label="Loading GameWise">
+    <div class="gw-splash-logo-wrap">
+      <div class="gw-splash-glow"></div>
+      <svg class="gw-splash-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gwSplashGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="50%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#ec4899"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="url(#gwSplashGrad)"/>
+        <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#FBBF24"/>
+        <rect x="14" y="28" width="36" height="22" rx="11" fill="#0F172A"/>
+        <path d="M23 35V43M19 39H27" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="41" cy="37" r="2.3" fill="#F472B6"/>
+        <circle cx="45" cy="41" r="2.3" fill="#34D399"/>
+      </svg>
+    </div>
+    <h1 class="gw-splash-title">Game<span>Wise</span></h1>
+    <p class="gw-splash-sub">Zero-Lag Multiplayer Arcade</p>
+    <div class="gw-splash-bar-track"><div class="gw-splash-bar-fill"></div></div>
+  </div>
+  <script>
+    (function () {
+      var bootAt = Date.now();
+      var dismissed = false;
+      function dismissSplash() {
+        if (dismissed) return;
+        dismissed = true;
+        var el = document.getElementById('gw-splash-screen');
+        if (!el) return;
+        el.classList.add('gw-splash-hide');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 480);
+      }
+      window.__gwDismissSplash = function () {
+        var elapsed = Date.now() - bootAt;
+        var wait = Math.max(0, 1050 - elapsed);
+        setTimeout(dismissSplash, wait);
+      };
+      window.addEventListener('load', function () {
+        var elapsed = Date.now() - bootAt;
+        var wait = Math.max(0, 1300 - elapsed);
+        setTimeout(dismissSplash, wait);
+      });
+      // Safety auto-dismiss so splash can never get stuck
+      setTimeout(dismissSplash, 2600);
+    })();
+  </script>
+
 
   <!-- Left Edge Non-Intrusive Ad (Wide Desktop/Laptop Only >=1280px) -->
   <aside id="leftEdgeAd" class="hidden xl:flex fixed left-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
@@ -4377,6 +4536,7 @@
 
       onValue(ref(db, "approved_games"), (snap) => {
         approvedGamesLoaded = true;
+        if (typeof window.__gwDismissSplash === 'function') window.__gwDismissSplash();
         const community = [];
         if (snap.exists()) {
           snap.forEach(child => {
