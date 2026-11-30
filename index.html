@@ -660,9 +660,7 @@
               </svg>
               <span>Verify with Gmail</span>
             </button>
-            <button id="devOpenProfileBtn" type="button" onclick="openDeveloperProfileWindow()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-3.5 py-2 rounded-xl shadow transition cursor-pointer">
-              👤 My Dev Profile
-            </button>
+
             <button id="devGoogleLogoutBtn" type="button" onclick="signOutDeveloperGoogle()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
               Logout
             </button>
@@ -704,9 +702,7 @@
             <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
             <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.</p>
           </div>
-          <button type="button" onclick="openDeveloperProfileWindow()" class="text-[11px] bg-indigo-500/20 hover:bg-indigo-500/30 text-sky-300 border border-indigo-500/30 px-3 py-1.5 rounded-full font-bold w-fit cursor-pointer">
-            👤 Open User Profile Window
-          </button>
+
         </div>
 
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/30 p-3 mt-4 space-y-2">
@@ -714,7 +710,7 @@
             <div class="flex items-center gap-2">
               <span class="text-base">🔌</span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.4 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.5 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
                 <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
               </div>
             </div>
@@ -1812,6 +1808,18 @@
       return String(emailStr || "").trim().toLowerCase().replace(/[.#$/\[\]]/g, "_");
     }
 
+    function isAdminGameRecord(g) {
+      if (!g) return false;
+      const em = String(g.authorEmail || "").trim().toLowerCase();
+      const au = String(g.author || "").trim().toLowerCase();
+      return em === OWNER_EMAIL || au === "am6150881" || au === OWNER_EMAIL || au === "admin verified";
+    }
+
+    function getGameDisplayAuthor(g) {
+      if (isAdminGameRecord(g)) return "Admin Verified";
+      return String((g && g.author) || "Developer");
+    }
+
     function isEmailVerifiedDeveloper(emailStr) {
       const clean = String(emailStr || "").trim().toLowerCase();
       if (!clean) return false;
@@ -2200,7 +2208,7 @@
         photoURL: userObj.photoURL || "",
         verifiedGmail: true,
         sdkVerified: true,
-        sdkVersion: "3.4.0",
+        sdkVersion: "3.5.0",
         activeSession: true,
         ts: Date.now()
       }).catch(() => {});
@@ -2554,13 +2562,13 @@
         if (/\b(chess|checkers|reversi|othello|connect\s*4|mancala|battleship|strategy|sudoku)\b/i.test(hay)) {
           return { turnStepDelayMs: 1850, aiThinkMs: 920, aiSettleMs: 550, label: "Strategic Calm" };
         }
+        // Quick classic 1v1 (Tic-Tac-Toe, RPS) -> balanced ~1.1s pace (check before generic board)
+        if (/\b(tic-?tac-?toe|rock\s*paper)\b/i.test(hay)) {
+          return { turnStepDelayMs: 1100, aiThinkMs: 550, aiSettleMs: 360, label: "Balanced 1v1" };
+        }
         // Card, dice, memory, puzzle & 4P party board games -> smooth readable pace (~1.55s)
         if (/\b(uno|ludo|snake.*ladder|card|rummy|poker|memory|clash|puzzle|quiz|word|monopoly|carrom|board)\b/i.test(hay)) {
           return { turnStepDelayMs: 1550, aiThinkMs: 760, aiSettleMs: 480, label: "Smooth Readable" };
-        }
-        // Quick classic 1v1 (Tic-Tac-Toe, RPS) -> balanced ~1.1s pace
-        if (/\b(tic-?tac-?toe|rock\s*paper)\b/i.test(hay)) {
-          return { turnStepDelayMs: 1100, aiThinkMs: 550, aiSettleMs: 360, label: "Balanced 1v1" };
         }
         // Fast reflex / arcade / action games -> responsive ~950ms pace
         if (/\b(action|arcade|reflex|race|shooter|target|pong|hockey|tap)\b/i.test(hay)) {
@@ -2846,7 +2854,7 @@
 
     // ==================== CROSS-DEVICE ZERO-LAG GAME AUTO-OPTIMIZER ====================
     function __gwIframeBootstrap(initCfg) {
-      var SDK_VER = "3.4.0";
+      var SDK_VER = "3.5.0";
       var moveListeners = [];
       var scoreListeners = [];
       var turnListeners = [];
@@ -3192,32 +3200,87 @@
         if (boardEls.length !== 9) return null;
         var vals = boardEls.map(function(el) { return (el.innerText || "").trim(); });
         var emptyIdx = [];
+        var symCounts = {};
         for (var i = 0; i < 9; i++) {
-          if (vals[i] === "" || vals[i] === "✦" || vals[i] === "?") emptyIdx.push(i);
+          var v = vals[i];
+          if (v === "" || v === "✦" || v === "?") emptyIdx.push(i);
+          else symCounts[v] = (symCounts[v] || 0) + 1;
         }
         if (!emptyIdx.length) return null;
         var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-        var syms = ["⭕", "O", "o", "❌", "X", "x"];
-        for (var s = 0; s < syms.length; s++) {
-          var sym = syms[s];
-          for (var e = 0; e < emptyIdx.length; e++) {
-            var cand = emptyIdx[e];
-            var copy = vals.slice();
-            copy[cand] = sym;
-            for (var l = 0; l < lines.length; l++) {
-              var w = lines[l];
-              if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) return { el: boardEls[cand], idx: cand };
+        function chk(b, sym) {
+          for (var l = 0; l < lines.length; l++) {
+            var w = lines[l];
+            if (b[w[0]] === sym && b[w[1]] === sym && b[w[2]] === sym) return true;
+          }
+          return false;
+        }
+        var seen = Object.keys(symCounts);
+        var hSym = seen[0] || "X";
+        var aSym = seen[1] || (hSym === "❌" ? "⭕" : (hSym === "X" ? "O" : "⭕"));
+        if (seen.length === 2 && symCounts[seen[0]] < symCounts[seen[1]]) { aSym = seen[0]; hSym = seen[1]; }
+        function mm(b, d, isMax) {
+          if (chk(b, aSym)) return 10 - d;
+          if (chk(b, hSym)) return d - 10;
+          var anyE = false;
+          for (var k = 0; k < 9; k++) if (b[k] === "" || b[k] === "✦" || b[k] === "?") { anyE = true; break; }
+          if (!anyE) return 0;
+          var best = isMax ? -100 : 100;
+          for (var m = 0; m < 9; m++) {
+            if (b[m] === "" || b[m] === "✦" || b[m] === "?") {
+              var pr = b[m]; b[m] = isMax ? aSym : hSym;
+              var sc = mm(b, d + 1, !isMax);
+              b[m] = pr;
+              best = isMax ? Math.max(best, sc) : Math.min(best, sc);
             }
           }
+          return best;
         }
-        if (emptyIdx.indexOf(4) !== -1) return { el: boardEls[4], idx: 4 };
-        var corners = [0, 2, 6, 8].filter(function(c) { return emptyIdx.indexOf(c) !== -1; });
-        if (corners.length) {
-          var cPick = corners[Math.floor(Math.random() * corners.length)];
-          return { el: boardEls[cPick], idx: cPick };
+        var bestS = -100, bestM = [];
+        for (var e = 0; e < emptyIdx.length; e++) {
+          var idx = emptyIdx[e];
+          var cp = vals.slice(); cp[idx] = aSym;
+          var sc = mm(cp, 0, false);
+          if (sc > bestS) { bestS = sc; bestM = [idx]; }
+          else if (sc === bestS) bestM.push(idx);
         }
-        var rPick = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
-        return { el: boardEls[rPick], idx: rPick };
+        var pick = bestM[Math.floor(Math.random() * bestM.length)];
+        return { el: boardEls[pick], idx: pick };
+      }
+
+      function chooseSmartTacticalElement(candidates, allBoardEls) {
+        if (!candidates || !candidates.length) return null;
+        var total = allBoardEls ? allBoardEls.length : candidates.length;
+        var side = Math.round(Math.sqrt(total));
+        var isSq = (side >= 4 && side <= 10 && side * side === total);
+        var bestS = -9999, topP = [];
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          var cls = String(el.className || "").toLowerCase();
+          var txt = (el.innerText || "").toLowerCase();
+          var s = 0;
+          if (/capture|jump|kill|attack|take|king|crown|win/i.test(cls + " " + txt)) s += 120;
+          if (/\+4|wild|\+2|skip|reverse|draw\s*2|draw\s*4/i.test(txt)) s += 65;
+          if (/valid|legal|possible|hint|playable|highlight|can-move|target/i.test(cls)) s += 45;
+          if (isSq) {
+            var bIdx = allBoardEls.indexOf(el);
+            if (bIdx >= 0) {
+              var r = Math.floor(bIdx / side), c = bIdx % side;
+              var isCorner = (r === 0 || r === side - 1) && (c === 0 || c === side - 1);
+              var isEdge = (r === 0 || r === side - 1 || c === 0 || c === side - 1);
+              var isNearCorner = (r <= 1 || r >= side - 2) && (c <= 1 || c >= side - 2) && !isCorner;
+              var distC = Math.abs(r - (side - 1) / 2) + Math.abs(c - (side - 1) / 2);
+              if (isCorner) s += 90;
+              else if (isNearCorner) s -= 22;
+              else if (isEdge) s += 18;
+              else s += Math.round((side - distC) * 4);
+            }
+          }
+          if (s > bestS) { bestS = s; topP = [el]; }
+          else if (s === bestS) topP.push(el);
+        }
+        var ch = topP[Math.floor(Math.random() * topP.length)];
+        return { el: ch, idx: allBoardEls ? allBoardEls.indexOf(ch) : 0 };
       }
 
       function performSingleCalmAiStep() {
@@ -3264,11 +3327,10 @@
           if (!chosenEntry && boardEls.length > 0) {
             var canvases = boardEls.filter(function(el) { return el.tagName === "CANVAS"; });
             var playableTokens = boardEls.filter(function(el) {
-              return el.tagName !== "CANVAS" && /playable|highlight|valid|active|selectable|glow/i.test(String(el.className || ""));
+              return el.tagName !== "CANVAS" && /capture|jump|playable|highlight|valid|legal|possible|hint|active|selectable|glow/i.test(String(el.className || ""));
             });
             if (playableTokens.length > 0) {
-              var tPick = playableTokens[Math.floor(Math.random() * playableTokens.length)];
-              chosenEntry = { el: tPick, idx: boardEls.indexOf(tPick) };
+              chosenEntry = chooseSmartTacticalElement(playableTokens, boardEls);
             }
             if (!chosenEntry) {
               var hiddenEntries = [];
@@ -3362,8 +3424,8 @@
         rtAiTicker = setInterval(function() {
           if (!isOppBotHidden() || sdkObj.isTurnBasedGame) { clearInterval(rtAiTicker); rtAiTicker = null; return; }
           var pSc = Number(lastScoreSent) || 0;
-          var target = pSc > 4 ? Math.max(rtAiScore, pSc - 1) : rtAiScore + 1;
-          if (rtAiScore < target && Math.random() < 0.65) {
+          var target = Math.max(rtAiScore + 1, pSc + (Math.random() < 0.35 ? 1 : 0));
+          if (rtAiScore < target && Math.random() < 0.78) {
             rtAiScore += 1;
             window.parent.postMessage({ gwType: "GW_AI_SCORE_TICK", score: rtAiScore, ts: Date.now() }, "*");
             scoreListeners.forEach(function(fn) { try { fn(rtAiScore); } catch(e){} });
@@ -4469,7 +4531,7 @@
               <div class="space-y-0.5 min-w-0">
                 <h4 class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(g.title)} <span class="text-slate-400 font-semibold">(${escapeHTML(g.category)})</span></h4>
                 <p class="text-[11px] text-slate-300 truncate">Gmail Name: <strong class="text-amber-300">${escapeHTML(g.author)}</strong></p>
-                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.4 Auto-AI Ready</span></p>
+                <p class="text-[11px] text-sky-300 truncate">Gmail ID: <span>${escapeHTML(g.authorEmail || "Verified Gmail")}</span> • <span class="text-emerald-400 font-bold">🔌 SDK v3.5 Auto-AI Ready</span></p>
               </div>
             </div>
           </div>
@@ -4530,7 +4592,7 @@
               <h4 class="text-xs font-bold text-white truncate">${escapeHTML(g.title)}</h4>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Live Community</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHTML(g.category)} • By @${escapeHTML(g.author)} (${escapeHTML(g.authorEmail || "Verified")})</p>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHTML(g.category)} • By ${isAdminGameRecord(g) ? '<strong class="text-amber-300">Admin Verified 👑✓</strong>' : `@${escapeHTML(g.author)}`} (${escapeHTML(g.authorEmail || "Verified")})</p>
             </div>
           </div>
           <div class="flex gap-1.5 no-select">
@@ -4682,54 +4744,97 @@
       }
     };
 
+    const processedPendingKeys = new Set();
+
+    function removePendingItemInstantlyUI(key) {
+      processedPendingKeys.add(key);
+      pendingGamesList = pendingGamesList.filter(item => item.key !== key);
+      const pendingStatEl = document.getElementById("adminStatPending");
+      if (pendingStatEl) pendingStatEl.innerText = pendingGamesList.length;
+      renderApprovalQueue(pendingGamesList);
+      refreshDeveloperProfileWindow();
+      updateDeveloperAndOwnerUI();
+    }
+
     window.approvePendingGame = async function(key) {
-      if (!isOwnerVerified) return;
-      const snap = await get(ref(db, `pending_games/${key}`));
-      if (snap.exists()) {
-        const val = snap.val();
+      if (!isOwnerVerified || !key) return;
+      const cached = pendingGamesList.find(item => item.key === key);
+      // 1. Remove from Pending UI INSTANTLY (0ms) so it never stays stuck!
+      removePendingItemInstantlyUI(key);
+
+      try {
+        let val = cached ? { ...cached } : null;
+        if (val) delete val.key;
+        if (!val) {
+          const snap = await get(ref(db, `pending_games/${key}`));
+          if (snap.exists()) val = snap.val();
+        }
+        if (!val) return;
         if (!val.authorEmail || !String(val.authorEmail).toLowerCase().endsWith("@gmail.com")) {
           showToast("⚠️ Unverified submission blocked from publishing.");
           return;
         }
-        await push(ref(db, "approved_games"), { ...val, autoOptimized: true });
-        await remove(ref(db, `pending_games/${key}`));
-        showToast("✅ Game Approved & Published!");
+        const finalAuthor = String(val.authorEmail).trim().toLowerCase() === OWNER_EMAIL ? "Admin Verified" : val.author;
+        await Promise.all([
+          push(ref(db, "approved_games"), { ...val, author: finalAuthor, autoOptimized: true }),
+          remove(ref(db, `pending_games/${key}`))
+        ]);
+        showToast("✅ Game Approved & Published Live!");
+      } catch (err) {
+        console.error("approvePendingGame error:", err);
+        processedPendingKeys.delete(key);
+        showToast(`⚠️ Approve sync error: ${err.message || "Check Firebase Rules"}`);
       }
     };
 
     window.rejectPendingPart = async function(key, rejectType = "both") {
-      if (!isOwnerVerified) return;
-      const snap = await get(ref(db, `pending_games/${key}`));
-      if (!snap.exists()) return;
-      const val = snap.val();
+      if (!isOwnerVerified || !key) return;
+      const cached = pendingGamesList.find(item => item.key === key);
+      // 1. Remove from Pending UI INSTANTLY (0ms) so it never stays stuck!
+      removePendingItemInstantlyUI(key);
 
-      const iconRejected = rejectType === "icon" || rejectType === "both";
-      const gameRejected = rejectType === "game" || rejectType === "both";
+      try {
+        let val = cached ? { ...cached } : null;
+        if (val) delete val.key;
+        if (!val) {
+          const snap = await get(ref(db, `pending_games/${key}`));
+          if (snap.exists()) val = snap.val();
+        }
+        if (!val) return;
 
-      let feedbackMsg = "Icon aur Game dono mein problem hai. Dono sudhar kar dobara submit karein.";
-      if (rejectType === "icon") {
-        feedbackMsg = "Sirf Icon pasand nahi aaya / icon mein problem hai. Profile mein jaakar sirf Icon badlein.";
-      } else if (rejectType === "game") {
-        feedbackMsg = "Game mein problem hai (code/URL/gameplay check karein). Game sudhar kar dobara submit karein.";
-      }
+        const iconRejected = rejectType === "icon" || rejectType === "both";
+        const gameRejected = rejectType === "game" || rejectType === "both";
 
-      await set(ref(db, `rejected_games/${key}`), {
-        ...val,
-        rejectType,
-        iconRejected,
-        gameRejected,
-        adminFeedback: feedbackMsg,
-        rejectedAt: Date.now()
-      }).catch(() => {});
+        let feedbackMsg = "Icon aur Game dono mein problem hai. Dono sudhar kar dobara submit karein.";
+        if (rejectType === "icon") {
+          feedbackMsg = "Sirf Icon pasand nahi aaya / icon mein problem hai. Profile mein jaakar sirf Icon badlein.";
+        } else if (rejectType === "game") {
+          feedbackMsg = "Game mein problem hai (code/URL/gameplay check karein). Game sudhar kar dobara submit karein.";
+        }
 
-      await remove(ref(db, `pending_games/${key}`));
+        await Promise.all([
+          set(ref(db, `rejected_games/${key}`), {
+            ...val,
+            rejectType,
+            iconRejected,
+            gameRejected,
+            adminFeedback: feedbackMsg,
+            rejectedAt: Date.now()
+          }),
+          remove(ref(db, `pending_games/${key}`))
+        ]);
 
-      if (rejectType === "icon") {
-        showToast("🖼️ Icon Rejected! Developer ko pata chalega ki sirf Icon sudharna hai.");
-      } else if (rejectType === "game") {
-        showToast("🕹️ Game Rejected! Developer ko pata chalega ki Game mein problem hai.");
-      } else {
-        showToast("⛔ Icon & Game Both Rejected!");
+        if (rejectType === "icon") {
+          showToast("🖼️ Icon Rejected! Pending se turant hata diya gaya.");
+        } else if (rejectType === "game") {
+          showToast("🕹️ Game Rejected! Pending se turant hata diya gaya.");
+        } else {
+          showToast("⛔ Icon & Game Rejected! Pending se turant hata diya gaya.");
+        }
+      } catch (err) {
+        console.error("rejectPendingPart error:", err);
+        processedPendingKeys.delete(key);
+        showToast(`⚠️ Reject sync error: ${err.message || "Check Firebase Rules"}`);
       }
     };
 
@@ -5577,7 +5682,7 @@
               <div class="px-0.5 space-y-1 w-full">
                 <h4 class="font-extrabold text-[11px] sm:text-xs text-white leading-tight truncate">${escapeHTML(g.title)}</h4>
                 <div class="flex items-center justify-between gap-1">
-                  <span class="text-[9px] text-slate-400 truncate flex items-center gap-0.5">${escapeHTML(g.author)} ${getPublicRoleBadgeHtml(g.authorEmail, g.authorEmail === OWNER_EMAIL ? "admin" : (g.type === "custom" ? "dev" : ""), isEmailVerifiedDeveloper(g.authorEmail), true)}</span>
+                  <span class="text-[9px] ${isAdminGameRecord(g) ? 'text-amber-300 font-bold' : 'text-slate-400'} truncate flex items-center gap-0.5">${escapeHTML(getGameDisplayAuthor(g))} ${getPublicRoleBadgeHtml(g.authorEmail, isAdminGameRecord(g) ? "admin" : (g.type === "custom" ? "dev" : ""), isEmailVerifiedDeveloper(g.authorEmail), true)}</span>
                   <span class="text-[9px] font-extrabold bg-indigo-600/90 text-white gw-force-white px-1.5 py-0.5 rounded-md shrink-0">▶ Play</span>
                 </div>
               </div>
@@ -6796,42 +6901,37 @@
       const emptyIndices = board.map((v, idx) => (v === "" ? idx : null)).filter(v => v !== null);
       if (!emptyIndices.length) return -1;
 
-      // 1. Immediate winning move
-      for (const idx of emptyIndices) {
-        const test = [...board];
-        test[idx] = botSym;
-        if (lines.some(w => w.every(k => test[k] === botSym))) return idx;
-      }
-
-      // 2. Block opponent's immediate winning move
-      for (const idx of emptyIndices) {
-        const test = [...board];
-        test[idx] = humanSym;
-        if (lines.some(w => w.every(k => test[k] === humanSym))) return idx;
-      }
-
-      // 3. Take center if open
-      if (board[4] === "") return 4;
-
-      // 4. Create fork threat if available
-      for (const idx of emptyIndices) {
-        const test = [...board];
-        test[idx] = botSym;
-        let winThreats = 0;
-        for (const w of lines) {
-          const vals = w.map(k => test[k]);
-          if (vals.filter(x => x === botSym).length === 2 && vals.filter(x => x === "").length === 1) {
-            winThreats++;
+      const hasWon = (b, sym) => lines.some(w => w.every(k => b[k] === sym));
+      function minimax(b, depth, isMax) {
+        if (hasWon(b, botSym)) return 10 - depth;
+        if (hasWon(b, humanSym)) return depth - 10;
+        if (!b.includes("")) return 0;
+        let best = isMax ? -100 : 100;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === "") {
+            b[i] = isMax ? botSym : humanSym;
+            const sc = minimax(b, depth + 1, !isMax);
+            b[i] = "";
+            best = isMax ? Math.max(best, sc) : Math.min(best, sc);
           }
         }
-        if (winThreats >= 2) return idx;
+        return best;
       }
 
-      // 5. Prefer corners, then edges
-      const corners = [0, 2, 6, 8].filter(idx => board[idx] === "");
-      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
-
-      return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+      let bestScore = -100;
+      let bestMoves = [];
+      for (const idx of emptyIndices) {
+        const test = [...board];
+        test[idx] = botSym;
+        const sc = minimax(test, 0, false);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestMoves = [idx];
+        } else if (sc === bestScore) {
+          bestMoves.push(idx);
+        }
+      }
+      return bestMoves[Math.floor(Math.random() * bestMoves.length)];
     }
 
     function loadSyncedPlayableGame(game, roomId, opponentName, botFlag) {
@@ -7335,8 +7435,8 @@
               clearInterval(botPaceTimer);
               return;
             }
-            const targetLead = myScore > 6 ? myScore - 1 : Math.max(botScore, Math.floor(myScore * 0.85));
-            if (botScore < targetLead + (Math.random() < 0.65 ? 1 : 0)) {
+            const competitiveTarget = Math.max(botScore + 1, myScore + (Math.random() < 0.4 ? 1 : 0));
+            if (botScore < competitiveTarget && Math.random() < 0.82) {
               botScore++;
               const oppEl = document.getElementById("oppScore");
               if (oppEl) oppEl.innerText = botScore;
@@ -7498,12 +7598,12 @@
       const type = document.getElementById("devSubmitType").value;
       if (type === "code") {
         const ok = hasGameWiseSdkInCode(document.getElementById("devGameCode").value);
-        badge.innerText = ok ? "✅ SDK v3.4 Integrated" : "⚡ Auto-SDK will inject on Upload";
+        badge.innerText = ok ? "✅ SDK v3.5 Integrated" : "⚡ Auto-SDK will inject on Upload";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       } else {
         const urlVal = document.getElementById("devGameUrl").value.trim();
         const ok = Boolean(urlVal && lastVerifiedHostedSdkUrl === urlVal);
-        badge.innerText = ok ? "✅ Hosted SDK v3.4 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
+        badge.innerText = ok ? "✅ Hosted SDK v3.5 Verified" : "🤖 Auto-AI Ready (Preview Optional)";
         badge.className = ok ? "text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2" : "text-[10px] font-extrabold text-sky-300 shrink-0 ml-2";
       }
     }
@@ -7582,7 +7682,7 @@
           showToast("⚠️ Valid HTML code required (max 600 KB).");
           return;
         }
-        // Automatically integrate GameWise SDK v3.4 if developer didn't include it yet
+        // Automatically integrate GameWise SDK v3.5 if developer didn't include it yet
         if (!hasGameWiseSdkInCode(code)) {
           if (/<head[^>]*>/i.test(code)) {
             code = code.replace(/<head[^>]*>/i, function(m) { return m + "\n  " + GAMEWISE_SDK_TAG; });
@@ -7602,7 +7702,7 @@
         category,
         orientation,
         maxPlayers: getGameCapacity({ title, category, orientation, code, maxPlayers: document.getElementById("devGameMaxPlayers")?.value }),
-        author: devGoogleProfile.name || playerName,
+        author: isOwnerVerified ? "Admin Verified" : (devGoogleProfile.name || playerName),
         authorEmail: devGoogleProfile.email,
         authorUid: devGoogleProfile.uid || currentUserUid || "",
         verifiedGmail: true,
@@ -7648,7 +7748,7 @@
         if (snap && snap.exists()) {
           snap.forEach(child => {
             const val = child.val();
-            if (val && typeof val === "object") {
+            if (val && typeof val === "object" && !processedPendingKeys.has(child.key)) {
               list.push({
                 key: child.key,
                 title: String(val.title || "Untitled Game"),
