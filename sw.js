@@ -1,11 +1,11 @@
 /**
- * GameWise Instant-Load Service Worker v2 (Zero Black-Screen Launch)
- * - Serves cached index.html immediately at 0ms so the Animated Logo Splash appears right away.
- * - Silently fetches fresh index.html in the background so live updates always apply cleanly.
- * - Strictly bypasses Firebase Realtime Database, Google Auth, and external API calls.
+ * GameWise Instant-Load Service Worker v3 (Smooth Animated Splash + Background Preload)
+ * - Serves cached index.html immediately at 0ms so the Smooth Animated Logo opens with zero black screen.
+ * - Silently updates index.html in the background so live updates always stay fresh.
+ * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
  * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v2';
+const CACHE_NAME = 'gamewise-pwa-v3';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
