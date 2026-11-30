@@ -14,7 +14,7 @@
 (function (global) {
   "use strict";
 
-  var SDK_VERSION = "3.4.0";
+  var SDK_VERSION = "3.5.0";
 
   // Prevent double initialization if host already injected bootstrap or script included twice
   if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
@@ -374,34 +374,121 @@
     if (boardEls.length !== 9) return null;
     var vals = boardEls.map(function (el) { return (el.innerText || "").trim(); });
     var emptyIdx = [];
+    var symCounts = {};
     for (var i = 0; i < 9; i++) {
-      if (vals[i] === "" || vals[i] === "✦" || vals[i] === "?") emptyIdx.push(i);
-    }
-    if (!emptyIdx.length) return null;
-    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    var syms = ["⭕", "O", "o", "❌", "X", "x"];
-    for (var s = 0; s < syms.length; s++) {
-      var sym = syms[s];
-      for (var e = 0; e < emptyIdx.length; e++) {
-        var cand = emptyIdx[e];
-        var copy = vals.slice();
-        copy[cand] = sym;
-        for (var l = 0; l < lines.length; l++) {
-          var w = lines[l];
-          if (copy[w[0]] === sym && copy[w[1]] === sym && copy[w[2]] === sym) {
-            return { el: boardEls[cand], idx: cand };
-          }
-        }
+      var v = vals[i];
+      if (v === "" || v === "✦" || v === "?") {
+        emptyIdx.push(i);
+      } else {
+        symCounts[v] = (symCounts[v] || 0) + 1;
       }
     }
-    if (emptyIdx.indexOf(4) !== -1) return { el: boardEls[4], idx: 4 };
-    var corners = [0, 2, 6, 8].filter(function (c) { return emptyIdx.indexOf(c) !== -1; });
-    if (corners.length) {
-      var cPick = corners[Math.floor(Math.random() * corners.length)];
-      return { el: boardEls[cPick], idx: cPick };
+    if (!emptyIdx.length) return null;
+
+    var lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    function checkWin(b, sym) {
+      for (var l = 0; l < lines.length; l++) {
+        var w = lines[l];
+        if (b[w[0]] === sym && b[w[1]] === sym && b[w[2]] === sym) return true;
+      }
+      return false;
     }
-    var rPick = emptyIdx[Math.floor(Math.random() * emptyIdx.length)];
-    return { el: boardEls[rPick], idx: rPick };
+
+    // Detect AI symbol vs Human symbol dynamically
+    var seenSyms = Object.keys(symCounts);
+    var humanSym = seenSyms[0] || "X";
+    var aiSym = seenSyms[1] || (humanSym === "❌" ? "⭕" : (humanSym === "X" ? "O" : "⭕"));
+    if (seenSyms.length === 2 && symCounts[seenSyms[0]] < symCounts[seenSyms[1]]) {
+      aiSym = seenSyms[0];
+      humanSym = seenSyms[1];
+    }
+
+    // Full Minimax with depth preference for tough, intelligent 3x3 play
+    function minimax(b, depth, isMax) {
+      if (checkWin(b, aiSym)) return 10 - depth;
+      if (checkWin(b, humanSym)) return depth - 10;
+      var hasEmpty = false;
+      for (var k = 0; k < 9; k++) {
+        if (b[k] === "" || b[k] === "✦" || b[k] === "?") { hasEmpty = true; break; }
+      }
+      if (!hasEmpty) return 0;
+      var best = isMax ? -100 : 100;
+      for (var m = 0; m < 9; m++) {
+        if (b[m] === "" || b[m] === "✦" || b[m] === "?") {
+          var prev = b[m];
+          b[m] = isMax ? aiSym : humanSym;
+          var sc = minimax(b, depth + 1, !isMax);
+          b[m] = prev;
+          best = isMax ? Math.max(best, sc) : Math.min(best, sc);
+        }
+      }
+      return best;
+    }
+
+    var bestScore = -100;
+    var bestMoves = [];
+    for (var e = 0; e < emptyIdx.length; e++) {
+      var idx = emptyIdx[e];
+      var copy = vals.slice();
+      copy[idx] = aiSym;
+      var score = minimax(copy, 0, false);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoves = [idx];
+      } else if (score === bestScore) {
+        bestMoves.push(idx);
+      }
+    }
+    var pick = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+    return { el: boardEls[pick], idx: pick };
+  }
+
+  // Intelligent positional & tactical move scorer for Checkers, Reversi, Chess, Connect-4, UNO, Ludo
+  function chooseSmartTacticalElement(candidates, allBoardEls) {
+    if (!candidates || !candidates.length) return null;
+    var total = allBoardEls ? allBoardEls.length : candidates.length;
+    var side = Math.round(Math.sqrt(total));
+    var isSquareBoard = (side >= 4 && side <= 10 && side * side === total);
+
+    var bestScore = -9999;
+    var topPicks = [];
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      var cls = String(el.className || "").toLowerCase();
+      var txt = (el.innerText || "").toLowerCase();
+      var score = 0;
+
+      // Strongly prioritize captures, jumps, king promotions, high-value action cards (+4, +2, skip, reverse, wild)
+      if (/capture|jump|kill|attack|take|king|crown|win/i.test(cls + " " + txt)) score += 120;
+      if (/\+4|wild|\+2|skip|reverse|draw\s*2|draw\s*4/i.test(txt)) score += 65;
+      if (/valid|legal|possible|hint|playable|highlight|can-move|target/i.test(cls)) score += 45;
+
+      // Positional strategy for square boards (Reversi/Othello, Checkers, Chess)
+      if (isSquareBoard) {
+        var bIdx = allBoardEls.indexOf(el);
+        if (bIdx >= 0) {
+          var r = Math.floor(bIdx / side);
+          var c = bIdx % side;
+          var isCorner = (r === 0 || r === side - 1) && (c === 0 || c === side - 1);
+          var isEdge = (r === 0 || r === side - 1 || c === 0 || c === side - 1);
+          var isNearCorner = (r <= 1 || r >= side - 2) && (c <= 1 || c >= side - 2) && !isCorner;
+          var distCenter = Math.abs(r - (side - 1) / 2) + Math.abs(c - (side - 1) / 2);
+          if (isCorner) score += 90;
+          else if (isNearCorner) score -= 22;
+          else if (isEdge) score += 18;
+          else score += Math.round((side - distCenter) * 4);
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        topPicks = [el];
+      } else if (score === bestScore) {
+        topPicks.push(el);
+      }
+    }
+    var chosen = topPicks[Math.floor(Math.random() * topPicks.length)];
+    return { el: chosen, idx: allBoardEls ? allBoardEls.indexOf(chosen) : 0 };
   }
 
   function findAutoDiscoveredBridge() {
@@ -489,11 +576,10 @@
       if (!chosenEntry && boardEls.length > 0) {
         var canvases = boardEls.filter(function (el) { return el.tagName === "CANVAS"; });
         var playableTokens = boardEls.filter(function (el) {
-          return el.tagName !== "CANVAS" && /playable|highlight|valid|active|selectable|glow/i.test(String(el.className || ""));
+          return el.tagName !== "CANVAS" && /capture|jump|playable|highlight|valid|legal|possible|hint|active|selectable|glow/i.test(String(el.className || ""));
         });
         if (playableTokens.length > 0) {
-          var tPick = playableTokens[Math.floor(Math.random() * playableTokens.length)];
-          chosenEntry = { el: tPick, idx: boardEls.indexOf(tPick) };
+          chosenEntry = chooseSmartTacticalElement(playableTokens, boardEls);
         }
 
         if (!chosenEntry) {
@@ -599,8 +685,8 @@
         return;
       }
       var playerSc = Number(lastScoreSent) || 0;
-      var targetPace = playerSc > 4 ? Math.max(realTimeAiScore, playerSc - 1) : realTimeAiScore + 1;
-      if (realTimeAiScore < targetPace && Math.random() < 0.65) {
+      var targetPace = Math.max(realTimeAiScore + 1, playerSc + (Math.random() < 0.35 ? 1 : 0));
+      if (realTimeAiScore < targetPace && Math.random() < 0.78) {
         realTimeAiScore += 1;
         postToHost({ gwType: "GW_AI_SCORE_TICK", score: realTimeAiScore, ts: Date.now() });
         scoreListeners.forEach(function (fn) {
