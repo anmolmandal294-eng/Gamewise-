@@ -311,8 +311,12 @@
       border: 1px solid rgba(15, 23, 42, 0.12);
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
+    button, a, [role="button"], .gw-game-tile {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
     .gw-game-tile {
-      transition: transform 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.12s ease, border-color 0.12s ease;
     }
     @media (hover: hover) {
       .gw-game-tile:hover {
@@ -528,7 +532,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <h3 data-i18n="gamesSectionTitle" class="text-sm font-extrabold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
-            <span id="gameCountLabel" class="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">2 Live</span>
+            <span id="gameCountLabel" class="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">Syncing...</span>
           </div>
           <div id="arcadeCategoryFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
             <button type="button" onclick="setArcadeCategoryFilter('all')" id="cat-filter-all" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0">All</button>
@@ -4027,29 +4031,10 @@
       });
     }
 
-    const builtInGames = [
-      {
-        id: "tictactoe",
-        title: "Tic-Tac-Toe Live",
-        category: "Board 1v1",
-        author: "GameWise Official",
-        authorEmail: "official@gamewise.app",
-        color: "from-sky-500 to-indigo-600",
-        icon: "❌⭕",
-        type: "builtin"
-      },
-      {
-        id: "target",
-        title: "Target Reflex Race",
-        category: "Arcade 1v1",
-        author: "GameWise Official",
-        authorEmail: "official@gamewise.app",
-        color: "from-emerald-500 to-teal-600",
-        icon: "🎯",
-        type: "builtin"
-      }
-    ];
-    let allLiveGames = [...builtInGames];
+    // Official built-in games removed per Owner request; only uploaded/approved games are shown
+    const builtInGames = [];
+    let approvedGamesLoaded = false;
+    let allLiveGames = [];
 
     function rebuildAllLiveGames() {
       const activeBuiltIns = builtInGames.filter(g => !disabledBuiltinMap[g.id]);
@@ -4391,6 +4376,7 @@
       }, () => {});
 
       onValue(ref(db, "approved_games"), (snap) => {
+        approvedGamesLoaded = true;
         const community = [];
         if (snap.exists()) {
           snap.forEach(child => {
@@ -4620,7 +4606,7 @@
         </div>
       `).join("");
 
-      box.innerHTML = builtInRows + communityRows;
+      box.innerHTML = (builtInRows + communityRows) || `<p class="text-xs text-slate-500">No active games live yet.</p>`;
     }
 
     function renderAdminDevelopersList() {
@@ -5323,7 +5309,11 @@
       }
       currentUserUid = myUid;
       const target = { ...pendingChallengeFriend };
-      const gameObj = allLiveGames.find(g => g.id === gameId) || builtInGames[0];
+      const gameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
+      if (!gameObj) {
+        showToast("⚠️ No active games available to challenge right now.");
+        return;
+      }
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const roomId = `GW_${roomCode}`;
       const now = Date.now();
@@ -5656,9 +5646,7 @@
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
       if (!grid) return;
-      if (!Array.isArray(allLiveGames) || !allLiveGames.length) {
-        allLiveGames = [...builtInGames];
-      }
+      if (!Array.isArray(allLiveGames)) allLiveGames = [];
 
       const filteredGames = activeArcadeCategory === "all"
         ? allLiveGames
@@ -5666,17 +5654,24 @@
 
       const countEl = document.getElementById("gameCountLabel");
       if (countEl) {
-        countEl.innerText = activeArcadeCategory === "all"
-          ? `${allLiveGames.length} Live`
-          : `${filteredGames.length} / ${allLiveGames.length}`;
+        countEl.innerText = !approvedGamesLoaded && !allLiveGames.length
+          ? "Syncing..."
+          : (activeArcadeCategory === "all" ? `${allLiveGames.length} Live` : `${filteredGames.length} / ${allLiveGames.length}`);
       }
 
       if (!filteredGames.length) {
-        grid.innerHTML = `
+        grid.innerHTML = !approvedGamesLoaded
+          ? `
+          <div class="col-span-full glass rounded-2xl p-6 text-center space-y-2">
+            <p class="text-2xl animate-pulse">🎮</p>
+            <p class="text-xs font-bold text-slate-300">Loading live games...</p>
+          </div>
+        `
+          : `
           <div class="col-span-full glass rounded-2xl p-6 text-center space-y-2">
             <p class="text-2xl">🎮</p>
-            <p class="text-xs font-bold text-slate-300">No games in this category yet.</p>
-            <button type="button" onclick="setArcadeCategoryFilter('all')" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>
+            <p class="text-xs font-bold text-slate-300">${activeArcadeCategory === "all" ? "No games live yet. Upload a game from Studio!" : "No games in this category yet."}</p>
+            ${activeArcadeCategory !== "all" ? `<button type="button" onclick="setArcadeCategoryFilter('all')" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>` : ""}
           </div>
         `;
       } else {
@@ -5784,7 +5779,7 @@
           icon: "🕹️"
         };
       }
-      return allLiveGames[0] || builtInGames[0];
+      return allLiveGames[0] || null;
     }
 
     window.joinPrivateRoom = async function() {
@@ -5833,7 +5828,10 @@
       const shardsRootRef = query(ref(db, `game_shards/${game.id}`), limitToLast(12));
       let snap = null;
       try {
-        snap = await get(shardsRootRef);
+        snap = await Promise.race([
+          get(shardsRootRef),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2200))
+        ]);
       } catch (e) {
         snap = null;
       }
@@ -5952,14 +5950,23 @@
         return;
       }
       activeGameObj = allLiveGames.find(g => g.id === gameId) || allLiveGames[0];
-      if (!activeGameObj) return;
-      // Track play count for Admin Popularity & Verified Badge Suggestions
+      if (!activeGameObj) {
+        showToast("⚠️ No active games available right now.");
+        return;
+      }
+
+      const exactCap = getGameCapacity(activeGameObj);
+
+      // 0ms INSTANT VISUAL RESPONSE: Open game modal immediately on tap BEFORE any network await!
+      document.getElementById("gameModal").classList.remove("hidden");
+      document.getElementById("activeGameTitle").innerText = activeGameObj.title;
+
+      // Track play count asynchronously in background (never blocks touch response!)
       if (activeGameObj.id) {
         runTransaction(ref(db, `game_plays/${activeGameObj.id}`), (curr) => (Number(curr) || 0) + 1).catch(() => {});
       }
 
-      const exactCap = getGameCapacity(activeGameObj);
-      // 1-Player Solo Game: launch IMMEDIATELY with 0 bots & 0 matchmaking wait for maximum smoothness!
+      // 1-Player Solo Game: launch IMMEDIATELY with 0 bots & 0 matchmaking wait!
       if (exactCap === 1) {
         myRole = "p1";
         isBotMatch = false;
@@ -5967,14 +5974,24 @@
           [{ uid: currentUserUid || deviceId, deviceId, name: playerName, role: "p1", isAI: false }],
           1
         );
-        document.getElementById("gameModal").classList.remove("hidden");
         enterGameRoom("SOLO_" + Math.random().toString(36).slice(2, 10), "", "Solo Mode", true);
         return;
       }
 
+      // Instant Matchmaking Overlay feedback at 0ms while Firebase shard connects in background
+      document.getElementById("matchmakingOverlay").classList.remove("hidden");
+      document.getElementById("arenaContainer").classList.add("hidden");
+      document.getElementById("matchStatusText").innerText = "Connecting Zero-Lag Match...";
+      document.getElementById("opponentBadge").innerText = `Connecting (1/${exactCap})...`;
+      document.getElementById("waitCountdownText").innerText = "Finding players...";
+      document.getElementById("waitRoomCodeDisplay").innerText = "Preparing room...";
+      renderLobbyWaitingRoster([{ uid: currentUserUid, deviceId, name: playerName, role: "p1", isAI: false }], exactCap);
+
       matchmakingBusy = true;
       try {
         const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
+        // If user already closed the modal while connecting, abort cleanly
+        if (document.getElementById("gameModal").classList.contains("hidden")) return;
         if (shardResult.joinedExisting && shardResult.roomId) {
           const joined = await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
           if (joined) return;
