@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Arvind Kumar — GameWise Official Platform. All Rights Reserved. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1085,6 +1086,15 @@
         </form>
       </div>
     </section>
+    <!-- Official Copyright Footer (Non-Intrusive, Zero Layout Impact) -->
+    <footer class="mt-8 pt-4 pb-3 border-t border-slate-800/70 text-center space-y-1 no-select">
+      <p class="text-[11px] font-bold text-slate-400">
+        &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved.
+      </p>
+      <p class="text-[10px] text-slate-500">
+        Official GameWise Platform &bull; Unauthorized copying or commercial redistribution is prohibited.
+      </p>
+    </footer>
   </main>
 
   <!-- ==================== DEDICATED ANIMATED DEVELOPER USER PROFILE WINDOW ==================== -->
@@ -2865,26 +2875,27 @@
         // Default safe capacity: 2 players (never over-allocates 4 bots!)
         return 2;
       },
-      // Smart Game-Aware AI Pacing Profiler: tailors AI turn speed to each game's genre so AI NEVER plays too fast!
+      // Natural Human-Like AI Turn Pacing Manager (applies to ALL current & future games!)
       computeIdealTurnPacing: function(gameObj) {
         const hay = `${(gameObj && gameObj.title) || ""} ${(gameObj && gameObj.category) || ""} ${(gameObj && gameObj.id) || ""}`.toLowerCase();
-        // Deep strategy & tactical board games -> calm, thoughtful human pace (~1.85s)
-        if (/\b(chess|checkers|reversi|othello|connect\s*4|mancala|battleship|strategy|sudoku)\b/i.test(hay)) {
-          return { turnStepDelayMs: 1850, aiThinkMs: 920, aiSettleMs: 550, label: "Strategic Calm" };
+        // Deep strategy & tactical board games -> thoughtful human pace (~2.3s - 2.9s)
+        if (/\b(chess|checkers|reversi|othello|connect\s*4|connect4|mancala|battleship|strategy|sudoku|go)\b/i.test(hay)) {
+          return { turnStepDelayMs: 2450, aiThinkMs: 1350, aiSettleMs: 650, jitterMs: 650, label: "Human Strategic" };
         }
-        // Quick classic 1v1 (Tic-Tac-Toe, RPS) -> balanced ~1.1s pace (check before generic board)
-        if (/\b(tic-?tac-?toe|rock\s*paper)\b/i.test(hay)) {
-          return { turnStepDelayMs: 1350, aiThinkMs: 680, aiSettleMs: 420, label: "Balanced 1v1" };
+        // Classic 1v1 & grid games (Tic-Tac-Toe, Dots & Boxes, RPS) -> calm natural pace (~1.7s - 2.2s)
+        if (/\b(tic-?tac-?toe|dots.*boxes|rock\s*paper)\b/i.test(hay)) {
+          return { turnStepDelayMs: 1950, aiThinkMs: 1050, aiSettleMs: 520, jitterMs: 500, label: "Human Classic 1v1" };
         }
-        // Card, dice, memory, puzzle & 4P party board games -> smooth readable pace (~1.55s)
+        // Card, dice, memory, puzzle & party board games -> smooth readable human pace (~2.0s - 2.6s)
         if (/\b(uno|ludo|snake.*ladder|card|rummy|poker|memory|clash|puzzle|quiz|word|monopoly|carrom|board)\b/i.test(hay)) {
-          return { turnStepDelayMs: 1550, aiThinkMs: 760, aiSettleMs: 480, label: "Smooth Readable" };
+          return { turnStepDelayMs: 2150, aiThinkMs: 1180, aiSettleMs: 560, jitterMs: 550, label: "Human Tabletop" };
         }
-        // Fast reflex / arcade / action games -> responsive ~950ms pace
+        // Reflex / arcade / paddle / action games -> fair responsive human pace (~1.25s - 1.6s)
         if (/\b(action|arcade|reflex|race|shooter|target|pong|hockey|tap)\b/i.test(hay)) {
-          return { turnStepDelayMs: 950, aiThinkMs: 420, aiSettleMs: 280, label: "Responsive Arcade" };
+          return { turnStepDelayMs: 1350, aiThinkMs: 680, aiSettleMs: 380, jitterMs: 350, label: "Human Arcade" };
         }
-        return { turnStepDelayMs: 1450, aiThinkMs: 700, aiSettleMs: 450, label: "Natural Balanced" };
+        // Default for any future uploaded game -> calm natural human pace (~2.0s)
+        return { turnStepDelayMs: 2050, aiThinkMs: 1100, aiSettleMs: 550, jitterMs: 500, label: "Human Natural" };
       },
       // Universal Turn-Based Engine: applies to ALL games (built-in & custom) so 1P -> 2P -> (3P) -> (4P) -> 1P alternates smoothly
       isTurnBasedCategory: function(gameObj) {
@@ -3043,6 +3054,7 @@
             turnStepDelayMs: this.computeIdealTurnPacing(activeGameObj).turnStepDelayMs,
             aiThinkMs: this.computeIdealTurnPacing(activeGameObj).aiThinkMs,
             aiSettleMs: this.computeIdealTurnPacing(activeGameObj).aiSettleMs,
+            aiJitterMs: this.computeIdealTurnPacing(activeGameObj).jitterMs,
             aiPersona: agent,
             _aiRegistry: {
               selfHiddenId: myHiddenId,
@@ -3078,6 +3090,7 @@
           turnStepDelayMs: this.computeIdealTurnPacing(activeGameObj).turnStepDelayMs,
           aiThinkMs: this.computeIdealTurnPacing(activeGameObj).aiThinkMs,
           aiSettleMs: this.computeIdealTurnPacing(activeGameObj).aiSettleMs,
+            aiJitterMs: this.computeIdealTurnPacing(activeGameObj).jitterMs,
           aiPersona: firstAi ? this.personas.find(p => p.id === firstAi.personaId) || this.personas[0] : null,
           _aiRegistry: {
             selfHiddenId: myHiddenId,
@@ -3243,7 +3256,7 @@
           window.parent.postMessage({ gwType: "GW_TURN_CHANGE", turn: cleanT, activeEntityId: activeEntId, ts: Date.now() }, "*");
           turnListeners.forEach(function(fn) { try { fn(cleanT, sdkObj.getContext()); } catch(e){} });
           if (isOppBotHidden() && cleanT === "ai") {
-            setTimeout(performSingleCalmAiStep, 350);
+            setTimeout(performSingleCalmAiStep, 750);
           } else if (cleanT === "player") {
             setAiShield(false);
           }
@@ -3259,7 +3272,7 @@
           sdkObj.activeTurn = "ai";
           lastReportedTurn = "ai";
           window.parent.postMessage({ gwType: "GW_REQUEST_AI_MOVE", state: boardState || null, ts: Date.now() }, "*");
-          if (isOppBotHidden()) setTimeout(performSingleCalmAiStep, 350);
+          if (isOppBotHidden()) setTimeout(performSingleCalmAiStep, 750);
         },
         setScore: function(val) {
           var num = Number(val) || 0;
@@ -3661,8 +3674,9 @@
           }
           if (aiStepBusy) return;
           if (nowT - gameBootTime < 900) return;
-          var minGap = Number(sdkObj.turnStepDelayMs) || 1050;
+          var minGap = Math.max(1250, Number(sdkObj.turnStepDelayMs) || 2050);
           if (nowT - lastAiMoveAt < minGap) return;
+          if (window.__gwLastHumanTapAt && (nowT - window.__gwLastHumanTapAt < 650)) return;
 
           var curOwner = detectCurrentTurnOwner() || sdkObj.activeTurn;
           if (curOwner !== "ai") return;
@@ -3672,14 +3686,18 @@
           lastAiMoveAt = nowT;
           setAiShield(true);
 
+          var naturalThink = Math.max(680, Number(sdkObj.aiThinkMs) || Math.round(minGap * 0.54));
+          var naturalSettle = Math.max(380, Number(sdkObj.aiSettleMs) || 540);
+          var naturalJitter = Math.floor(Math.random() * (Number(sdkObj.aiJitterMs) || 480));
+
           var bridge = findAutoBridge();
           if (bridge) {
             var bFn = bridge.playAIMove || bridge.makeAIMove || bridge.aiStep || bridge.performAIMove;
             if (typeof bFn === "function") {
               setTimeout(function() {
                 try { bFn.call(bridge, sdkObj.getContext()); } catch(e){}
-                setTimeout(function() { aiStepBusy = false; setAiShield(false); }, 350);
-              }, 420);
+                setTimeout(function() { aiStepBusy = false; setAiShield(false); }, naturalSettle);
+              }, naturalThink + naturalJitter);
               return;
             }
           }
@@ -3757,8 +3775,8 @@
           }
 
           lastPickedIndex = chosenEntry.idx;
-          var thinkDelay = Math.max(380, Number(sdkObj.aiThinkMs) || Math.round(minGap * 0.48)) + Math.floor(Math.random() * 180);
-          var postSettle = Math.max(260, Number(sdkObj.aiSettleMs) || 450);
+          var thinkDelay = naturalThink + naturalJitter;
+          var postSettle = naturalSettle;
           setTimeout(function() {
             try {
               var checkTurn = detectCurrentTurnOwner() || sdkObj.activeTurn;
@@ -3851,6 +3869,7 @@
 
       var actionNotifyTimer = null;
       document.addEventListener("pointerup", function(ev) {
+        if (ev && ev.isTrusted) window.__gwLastHumanTapAt = Date.now();
         if (!sdkObj.isTurnBasedGame || isOppBotHidden()) return;
         if (sdkObj.activeTurn !== "player") return;
         var tgt = ev && ev.target;
@@ -3884,7 +3903,7 @@
           if (sdkObj.isTurnBasedGame) {
             setTimeout(syncTurnStatusAndAct, 120);
             if (isOppBotHidden() && (detectCurrentTurnOwner() === "ai" || sdkObj.activeTurn === "ai")) {
-              setTimeout(performSingleCalmAiStep, 600);
+              setTimeout(performSingleCalmAiStep, 950);
             }
           }
         } else if (ev.data.gwType === "GW_TURN_CHANGE" && ev.data.turn) {
@@ -3894,7 +3913,7 @@
           if (ev.data.roleTurn) sdkObj.currentTurnSlot = ev.data.roleTurn;
           turnListeners.forEach(function(fn) { try { fn(nextT, sdkObj.getContext()); } catch(e){} });
           if (isOppBotHidden() && nextT === "ai") {
-            setTimeout(performSingleCalmAiStep, 450);
+            setTimeout(performSingleCalmAiStep, 850);
           } else if (nextT === "player") {
             setAiShield(false);
           }
