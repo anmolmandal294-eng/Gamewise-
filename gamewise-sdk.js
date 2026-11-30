@@ -78,6 +78,59 @@
     sdkVersion: SDK_VERSION
   };
 
+
+  var gwResultTextRe = /\b(you\s*won|you\s*win|you\s*lost|you\s*lose|match\s*draw|draw\s*match|it'?s\s*a\s*draw|tie\s*game|game\s*over|victory!?|defeat!?|winner\s*[:!]|wins!|won\s+the\s+(game|match|round)|match\s*ended|round\s*over|tap\s+new\s+round)\b/i;
+  var gwResultAttrRe = /(result|gameover|game-over|win|lose|draw|victory|defeat|end-screen|endscreen|finish|modal|popup|overlay|banner|toast|dialog)/i;
+  var gwMatchEndedFlag = false;
+
+  function suppressInternalResultPopups(forceMode) {
+    try {
+      if (roomContext.blockInternalResultPopups === false) return;
+      if (!document || !document.body) return;
+      var nodes = document.querySelectorAll(
+        "[role='dialog'], [id*='result' i], [class*='result' i], [id*='over' i], [class*='over' i], " +
+        "[id*='win' i], [class*='win' i], [id*='lose' i], [class*='lose' i], [id*='draw' i], [class*='draw' i], " +
+        "[id*='modal' i], [class*='modal' i], [id*='popup' i], [class*='popup' i], [id*='overlay' i], [class*='overlay' i], " +
+        "[id*='banner' i], [class*='banner' i], [id*='toast' i], [class*='toast' i], [id*='status' i], [class*='status' i]"
+      );
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el || el === document.body || el === document.documentElement) continue;
+        if (el.id === "__gw_err_box" || el.id === "__gw_ai_shield") continue;
+        if (el.querySelector && el.querySelector("canvas, table")) continue;
+        var txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt || txt.length > 260) continue;
+        if (!gwResultTextRe.test(txt)) continue;
+        var st = global.getComputedStyle ? global.getComputedStyle(el) : null;
+        var isFloating = st && (st.position === "fixed" || st.position === "absolute");
+        var meta = String(el.id || "") + " " + String(el.className || "");
+        var looksLikeResultBox = isFloating || gwResultAttrRe.test(meta) || el.getAttribute("role") === "dialog";
+        if (looksLikeResultBox || forceMode || gwMatchEndedFlag) {
+          if (!isFloating && /status|msg|info|footer/i.test(meta) && !/modal|popup|overlay|dialog|result/i.test(meta)) {
+            el.style.setProperty("opacity", "0", "important");
+            el.style.setProperty("visibility", "hidden", "important");
+          } else {
+            el.style.setProperty("display", "none", "important");
+            el.style.setProperty("opacity", "0", "important");
+            el.style.setProperty("visibility", "hidden", "important");
+            el.style.setProperty("pointer-events", "none", "important");
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function markMatchEndedAndSuppressPopups() {
+    gwMatchEndedFlag = true;
+    try {
+      if (document && document.body) document.body.classList.add("__gw_match_ended");
+    } catch (e) {}
+    suppressInternalResultPopups(true);
+    setTimeout(function () { suppressInternalResultPopups(true); }, 40);
+    setTimeout(function () { suppressInternalResultPopups(true); }, 140);
+    setTimeout(function () { suppressInternalResultPopups(true); }, 320);
+  }
+
   function postToHost(payload) {
     try {
       if (global.parent && global.parent !== global) {
@@ -874,18 +927,21 @@
 
     reportWin: function () {
       lastReportedResult = "win";
+      markMatchEndedAndSuppressPopups();
       setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "win", ts: Date.now() });
     },
 
     reportLose: function () {
       lastReportedResult = "lose";
+      markMatchEndedAndSuppressPopups();
       setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "lose", ts: Date.now() });
     },
 
     reportDraw: function () {
       lastReportedResult = "draw";
+      markMatchEndedAndSuppressPopups();
       setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: "draw", ts: Date.now() });
     },
@@ -898,6 +954,7 @@
       var clean = String(outcome || "win").toLowerCase();
       if (clean !== "win" && clean !== "lose" && clean !== "draw") clean = "win";
       lastReportedResult = clean;
+      markMatchEndedAndSuppressPopups();
       setAiInputShield(false);
       postToHost({ gwType: "GW_MATCH_RESULT", outcome: clean, ts: Date.now() });
     }
@@ -982,10 +1039,12 @@
       try {
         var obs = new MutationObserver(function () {
           if (debounce) return;
+          suppressInternalResultPopups(false);
           debounce = setTimeout(function () {
             debounce = null;
             syncDomTurnAndStateToHost();
-          }, 80);
+            suppressInternalResultPopups(false);
+          }, 50);
         });
         obs.observe(document.body, {
           subtree: true,
