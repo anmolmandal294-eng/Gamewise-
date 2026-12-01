@@ -646,7 +646,7 @@
   </aside>
 
   <!-- Slim Bottom Edge Ad (Phone, iOS & Tablet Non-Intrusive Bar with Safe Area) -->
-  <div id="mobileBottomAdBar" class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 pt-1 safe-bottom-pad flex items-center justify-center">
+  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 pt-1 safe-bottom-pad flex items-center justify-center">
     <div id="mobileAdSlot" class="w-[320px] max-w-[calc(100vw-44px)] overflow-hidden h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
       GameWise Partner Banner (320x50)
     </div>
@@ -750,10 +750,11 @@
         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span id="onlineCountText">1</span> <span class="hidden sm:inline" data-i18n="onlineLabel">Online</span>
       </span>
-      <button type="button" onclick="openCoinWalletModal()" id="headerCoinBoxBtn" title="GameWise Coins & Rewarded Ads" class="text-[10px] sm:text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full font-extrabold flex items-center gap-1 transition cursor-pointer shadow-sm shrink-0 whitespace-nowrap">
+      <button type="button" onclick="openCoinWalletModal()" id="headerCoinBoxBtn" title="GameWise Coins, Daily Tasks & Rewarded Ads" class="relative text-[10px] sm:text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full font-extrabold flex items-center gap-1 transition cursor-pointer shadow-sm shrink-0 whitespace-nowrap">
         <span>🪙</span>
-        <span id="headerCoinBalance">300</span>
+        <span id="headerCoinBalance">100</span>
         <span class="text-[9px] sm:text-[10px] bg-amber-400 text-slate-950 font-black px-1 rounded-full leading-tight">+</span>
+        <span id="headerMissionDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-ping"></span>
       </button>
       <button type="button" onclick="handleHeaderProfileClick()" id="playerTag" class="text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[88px] sm:max-w-[195px] min-w-0 shrink cursor-pointer">
         <span class="truncate">👤 Player</span>
@@ -1489,9 +1490,15 @@
               <input id="ownerDailyAdLimitInput" type="number" min="1" max="50" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
             </div>
           </div>
-          <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            💾 Save &amp; Publish Edge &amp; Rewarded Ads Live
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              💾 Save &amp; Publish Ads Live
+            </button>
+            <button type="button" onclick="revokeAllOwnerAds()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              🗑️ Revoke / Remove All Ads
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400">🛡️ Sabhi banner ads strict sandboxed frame mein chalte hain taaki koi bhi full-screen zabardasti popup na khule. <strong>Revoke</strong> dabate hi saare ads turant hat jayenge.</p>
         </div>
       </div>
     </div>
@@ -4445,16 +4452,40 @@
       }
     });
 
+    function clearAdSlot(containerId, fallbackLabel = "") {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = fallbackLabel;
+    }
+
+    // Strict Sandboxed Iframe Ad Renderer: locks every banner strictly inside its 320x50 / 160x600 frame
+    // so NO third-party ad script can EVER create a forced full-screen popup, overlay, or page redirect!
     function injectAdHTML(containerId, htmlStr) {
       const el = document.getElementById(containerId);
-      if (!el || !htmlStr) return;
-      el.innerHTML = htmlStr;
-      el.querySelectorAll("script").forEach(oldScript => {
-        const newScript = document.createElement("script");
-        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-        newScript.appendChild(document.createTextNode(oldScript.innerHTML));
-        oldScript.parentNode.replaceChild(newScript, oldScript);
-      });
+      if (!el) return;
+      const cleanStr = (htmlStr || "").trim();
+      if (!cleanStr) {
+        el.innerHTML = "";
+        return;
+      }
+      const isMobileSlot = containerId === "mobileAdSlot";
+      const w = isMobileSlot ? 320 : 160;
+      const h = isMobileSlot ? 50 : 600;
+      el.innerHTML = "";
+      const frame = document.createElement("iframe");
+      frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+      frame.setAttribute("scrolling", "no");
+      frame.setAttribute("frameborder", "0");
+      frame.setAttribute("title", "Sponsored Banner");
+      frame.style.width = w + "px";
+      frame.style.maxWidth = "100%";
+      frame.style.height = h + "px";
+      frame.style.border = "0";
+      frame.style.overflow = "hidden";
+      frame.style.display = "block";
+      frame.style.background = "transparent";
+      frame.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:${w}px;height:${h}px;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;}</style></head><body>${cleanStr}</body></html>`;
+      el.appendChild(frame);
     }
 
     // Official built-in games removed per Owner request; only uploaded/approved games are shown
@@ -4896,30 +4927,54 @@
         updateAdminPopupBlockerUI();
       }, () => {});
 
-      onValue(ref(db, "owner_ads"), (snap) => {
-        if (snap.exists()) {
-          const ads = snap.val();
-          if (ads.desktopAd) {
-            injectAdHTML("leftAdSlot", ads.desktopAd);
-            injectAdHTML("rightAdSlot", ads.desktopAd);
-            document.getElementById("ownerDesktopAdInput").value = ads.desktopAd;
-          }
-          if (ads.mobileAd) {
-            injectAdHTML("mobileAdSlot", ads.mobileAd);
-            document.getElementById("ownerMobileAdInput").value = ads.mobileAd;
-          }
-          if (typeof ads.rewardedAdUrl === "string") {
-            gwOwnerRewardedAdUrl = ads.rewardedAdUrl.trim();
-            const rUrlEl = document.getElementById("ownerRewardedAdUrlInput");
-            if (rUrlEl) rUrlEl.value = gwOwnerRewardedAdUrl;
-          }
-          if (ads.dailyAdLimit && Number(ads.dailyAdLimit) >= 1) {
-            gwDailyAdLimit = Math.min(50, Math.max(1, Number(ads.dailyAdLimit)));
-            const dLimEl = document.getElementById("ownerDailyAdLimitInput");
-            if (dLimEl) dLimEl.value = String(gwDailyAdLimit);
-            updateCoinWalletUI();
-          }
+      function applyOwnerAdsState(ads) {
+        const safeAds = (ads && typeof ads === "object") ? ads : {};
+        const dAd = (safeAds.desktopAd || "").trim();
+        const mAd = (safeAds.mobileAd || "").trim();
+        const rUrl = (safeAds.rewardedAdUrl || "").trim();
+
+        const dIn = document.getElementById("ownerDesktopAdInput");
+        const mIn = document.getElementById("ownerMobileAdInput");
+        const rIn = document.getElementById("ownerRewardedAdUrlInput");
+        if (dIn) dIn.value = dAd;
+        if (mIn) mIn.value = mAd;
+        if (rIn) rIn.value = rUrl;
+
+        const leftAside = document.getElementById("leftEdgeAd");
+        const rightAside = document.getElementById("rightEdgeAd");
+        if (dAd) {
+          injectAdHTML("leftAdSlot", dAd);
+          injectAdHTML("rightAdSlot", dAd);
+          if (leftAside) { leftAside.classList.remove("hidden"); leftAside.classList.add("hidden", "xl:flex"); }
+          if (rightAside) { rightAside.classList.remove("hidden"); rightAside.classList.add("hidden", "xl:flex"); }
+        } else {
+          clearAdSlot("leftAdSlot", "");
+          clearAdSlot("rightAdSlot", "");
+          if (leftAside) { leftAside.classList.remove("xl:flex"); leftAside.classList.add("hidden"); }
+          if (rightAside) { rightAside.classList.remove("xl:flex"); rightAside.classList.add("hidden"); }
         }
+
+        const mobBar = document.getElementById("mobileBottomAdBar");
+        if (mAd) {
+          injectAdHTML("mobileAdSlot", mAd);
+          if (mobBar) mobBar.classList.remove("hidden");
+        } else {
+          clearAdSlot("mobileAdSlot", "");
+          if (mobBar) mobBar.classList.add("hidden");
+        }
+
+        gwOwnerRewardedAdUrl = rUrl;
+        if (safeAds.dailyAdLimit && Number(safeAds.dailyAdLimit) >= 1) {
+          gwDailyAdLimit = Math.min(50, Math.max(1, Number(safeAds.dailyAdLimit)));
+          const dLimEl = document.getElementById("ownerDailyAdLimitInput");
+          if (dLimEl) dLimEl.value = String(gwDailyAdLimit);
+        }
+        if (typeof updateCoinWalletUI === "function") updateCoinWalletUI();
+        if (typeof updateRewardedAdAvailabilityUI === "function") updateRewardedAdAvailabilityUI();
+      }
+
+      onValue(ref(db, "owner_ads"), (snap) => {
+        applyOwnerAdsState(snap.exists() ? snap.val() : {});
       }, () => {});
 
       onValue(query(ref(db, "reports"), limitToLast(100)), (snap) => {
@@ -5034,11 +5089,27 @@
       const dLimEl = document.getElementById("ownerDailyAdLimitInput");
       const rewardedAdUrl = rUrlEl ? rUrlEl.value.trim() : "";
       const dailyAdLimit = dLimEl ? Math.min(50, Math.max(1, parseInt(dLimEl.value, 10) || 10)) : 10;
-      gwOwnerRewardedAdUrl = rewardedAdUrl;
-      gwDailyAdLimit = dailyAdLimit;
-      set(ref(db, "owner_ads"), { desktopAd, mobileAd, rewardedAdUrl, dailyAdLimit, updatedAt: Date.now() }).catch(() => {});
-      updateCoinWalletUI();
-      showToast("✅ Edge & Rewarded Ads saved & published live!");
+      const payload = { desktopAd, mobileAd, rewardedAdUrl, dailyAdLimit, updatedAt: Date.now() };
+      set(ref(db, "owner_ads"), payload).catch(() => {});
+      applyOwnerAdsState(payload);
+      showToast("✅ Ads saved & published safely!");
+    };
+
+    window.revokeAllOwnerAds = async function() {
+      if (!isOwnerVerified) return;
+      const payload = {
+        desktopAd: "",
+        mobileAd: "",
+        rewardedAdUrl: "",
+        dailyAdLimit: gwDailyAdLimit || 10,
+        revokedAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      try {
+        await set(ref(db, "owner_ads"), payload);
+      } catch (e) {}
+      applyOwnerAdsState(payload);
+      showToast("🗑️ Saare ads turant revoke & remove kar diye gaye hain!");
     };
 
     function renderApprovalQueue(list) {
@@ -5789,7 +5860,7 @@
 
 
     // ==================== GAMEWISE COIN WALLET, REWARDED ADS & CHALLENGE BID SYSTEM ====================
-    const GW_WELCOME_COINS = 300;
+    const GW_WELCOME_COINS = 100;
     const GW_WALLET_STORAGE_KEY = "gw_coin_wallet_v1";
     let gwPlayerCoins = GW_WELCOME_COINS;
     let gwDailyAdLimit = 10;
@@ -5832,9 +5903,9 @@
 
     function getNextRewardTier(adsUsedToday) {
       const nextNum = adsUsedToday + 1;
-      if (nextNum <= 4) return { coins: 100, seconds: 15, label: "Quick Ad (15s)" };
-      if (nextNum <= 8) return { coins: 150, seconds: 20, label: "Standard Ad (20s)" };
-      return { coins: 300, seconds: 30, label: "Super Bonus Ad (30s)" };
+      if (nextNum <= 4) return { coins: 25, seconds: 15, label: "Quick Ad (15s)" };
+      if (nextNum <= 8) return { coins: 40, seconds: 20, label: "Standard Ad (20s)" };
+      return { coins: 70, seconds: 30, label: "Super Bonus Ad (30s)" };
     }
 
     function updateCoinWalletUI() {
@@ -5923,6 +5994,7 @@
     window.openCoinWalletModal = function() {
       updateCoinWalletUI();
       if (typeof updateRewardedAdAvailabilityUI === "function") updateRewardedAdAvailabilityUI();
+      if (typeof renderDailyMissionsUI === "function") renderDailyMissionsUI();
       const m = document.getElementById("coinWalletModal");
       if (m) m.classList.remove("hidden");
     };
@@ -6250,9 +6322,185 @@
       }
     }
 
+
+    // ==================== DAILY LOGIN, PLAYTIME & CHALLENGE MISSIONS (24H AUTO-RESET) ====================
+    const GW_DAILY_MISSIONS_KEY = "gw_daily_missions_v1";
+    const GW_TIME_MISSIONS = [
+      { id: "login_daily", title: "🌅 Daily Login Bonus", sub: "App open karne ka daily gift", reqSec: 0, coins: 5 },
+      { id: "time_20m", title: "⏱️ 20 Min Active Play", sub: "Aaj app mein 20 minute bitayein", reqSec: 20 * 60, coins: 10 },
+      { id: "time_40m", title: "⏱️ 40 Min Active Play", sub: "Aaj app mein 40 minute bitayein", reqSec: 40 * 60, coins: 20 },
+      { id: "time_90m", title: "🏆 1.5 Hour Pro Play", sub: "Aaj app mein 90 minute bitayein", reqSec: 90 * 60, coins: 50 }
+    ];
+    const GW_CHALLENGE_MISSIONS = [
+      { id: "ch_1", title: "⚔️ First Challenge", sub: "Aaj 1 challenge match khelein", reqCount: 1, coins: 5 },
+      { id: "ch_3", title: "⚔️ 3 Challenges Streak", sub: "Aaj 3 challenge matches khelein", reqCount: 3, coins: 15 },
+      { id: "ch_5", title: "🔥 5 Challenges Warrior", sub: "Aaj 5 challenge matches khelein", reqCount: 5, coins: 25 },
+      { id: "ch_10", title: "👑 10 Challenges Champion", sub: "Aaj 10 challenge matches khelein", reqCount: 10, coins: 50 }
+    ];
+
+    function loadDailyMissionsState() {
+      const today = getTodayDateKey();
+      try {
+        const raw = localStorage.getItem(GW_DAILY_MISSIONS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === today) {
+            return {
+              date: today,
+              activeSec: Math.max(0, Math.floor(Number(parsed.activeSec) || 0)),
+              challenges: Math.max(0, Math.floor(Number(parsed.challenges) || 0)),
+              claimed: (parsed.claimed && typeof parsed.claimed === "object") ? parsed.claimed : {}
+            };
+          }
+        }
+      } catch (e) {}
+      return { date: today, activeSec: 0, challenges: 0, claimed: {} };
+    }
+
+    function saveDailyMissionsState(st) {
+      try {
+        localStorage.setItem(GW_DAILY_MISSIONS_KEY, JSON.stringify({
+          date: st.date || getTodayDateKey(),
+          activeSec: Math.max(0, Math.floor(Number(st.activeSec) || 0)),
+          challenges: Math.max(0, Math.floor(Number(st.challenges) || 0)),
+          claimed: st.claimed || {}
+        }));
+      } catch (e) {}
+    }
+
+    function getHoursUntilMidnightText() {
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      const diffMs = Math.max(0, midnight.getTime() - now.getTime());
+      const hrs = Math.floor(diffMs / 3600000);
+      const mins = Math.floor((diffMs % 3600000) / 60000);
+      return `Resets in ${hrs}h ${mins}m`;
+    }
+
+    function recordDailyChallengeProgress() {
+      const st = loadDailyMissionsState();
+      st.challenges += 1;
+      saveDailyMissionsState(st);
+      renderDailyMissionsUI();
+    }
+
+    function renderDailyMissionsUI() {
+      const st = loadDailyMissionsState();
+      const resetEl = document.getElementById("dailyMissionResetLabel");
+      if (resetEl) resetEl.innerText = getHoursUntilMidnightText();
+      const chPill = document.getElementById("dailyChallengeCountPill");
+      if (chPill) chPill.innerText = `${st.challenges} Challenge${st.challenges === 1 ? "" : "s"} Today`;
+
+      let hasClaimable = false;
+
+      const timeBox = document.getElementById("dailyLoginTimeTasksList");
+      if (timeBox) {
+        timeBox.innerHTML = GW_TIME_MISSIONS.map(m => {
+          const isClaimed = Boolean(st.claimed[m.id]);
+          const unlocked = st.activeSec >= m.reqSec;
+          if (unlocked && !isClaimed) hasClaimable = true;
+          const pct = m.reqSec === 0 ? 100 : Math.min(100, Math.round((st.activeSec / m.reqSec) * 100));
+          const minsDone = Math.floor(st.activeSec / 60);
+          const minsReq = Math.floor(m.reqSec / 60);
+          const progLabel = m.reqSec === 0 ? "Ready Today" : `${Math.min(minsDone, minsReq)}m / ${minsReq}m`;
+
+          const btnHtml = isClaimed
+            ? `<span class="text-[10px] font-extrabold text-slate-400 bg-slate-800 px-2.5 py-1.5 rounded-lg shrink-0">✅ Claimed</span>`
+            : (unlocked
+                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins} 🪙</button>`
+                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins} 🪙</span>`);
+
+          return `
+            <div class="bg-slate-900/90 border ${unlocked && !isClaimed ? 'border-emerald-500/45' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <p class="text-[11px] font-extrabold text-white truncate">${m.title}</p>
+                  <span class="text-[10px] font-bold text-slate-400 shrink-0">${progLabel}</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                  <div class="h-full ${isClaimed ? 'bg-slate-500' : 'bg-gradient-to-r from-amber-400 to-emerald-400'}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              ${btnHtml}
+            </div>`;
+        }).join("");
+      }
+
+      const chBox = document.getElementById("dailyChallengeTasksList");
+      if (chBox) {
+        chBox.innerHTML = GW_CHALLENGE_MISSIONS.map(m => {
+          const isClaimed = Boolean(st.claimed[m.id]);
+          const unlocked = st.challenges >= m.reqCount;
+          if (unlocked && !isClaimed) hasClaimable = true;
+          const pct = Math.min(100, Math.round((st.challenges / m.reqCount) * 100));
+          const progLabel = `${Math.min(st.challenges, m.reqCount)} / ${m.reqCount}`;
+
+          const btnHtml = isClaimed
+            ? `<span class="text-[10px] font-extrabold text-slate-400 bg-slate-800 px-2.5 py-1.5 rounded-lg shrink-0">✅ Claimed</span>`
+            : (unlocked
+                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-indigo-500 hover:bg-indigo-400 text-white px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins} 🪙</button>`
+                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins} 🪙</span>`);
+
+          return `
+            <div class="bg-slate-900/90 border ${unlocked && !isClaimed ? 'border-indigo-500/45' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <p class="text-[11px] font-extrabold text-white truncate">${m.title}</p>
+                  <span class="text-[10px] font-bold text-slate-400 shrink-0">${progLabel}</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                  <div class="h-full ${isClaimed ? 'bg-slate-500' : 'bg-gradient-to-r from-sky-400 to-indigo-400'}" style="width:${pct}%"></div>
+                </div>
+              </div>
+              ${btnHtml}
+            </div>`;
+        }).join("");
+      }
+
+      const dot = document.getElementById("headerMissionDot");
+      if (dot) dot.classList.toggle("hidden", !hasClaimable);
+    }
+
+    window.claimDailyMission = function(missionId) {
+      const st = loadDailyMissionsState();
+      if (st.claimed[missionId]) return;
+      const mTime = GW_TIME_MISSIONS.find(x => x.id === missionId);
+      const mCh = GW_CHALLENGE_MISSIONS.find(x => x.id === missionId);
+      const m = mTime || mCh;
+      if (!m) return;
+
+      if (mTime && st.activeSec < mTime.reqSec) {
+        showToast("⏳ Abhi is task ka time pura nahi hua hai!");
+        return;
+      }
+      if (mCh && st.challenges < mCh.reqCount) {
+        showToast("⚔️ Pehle required challenge matches poore karein!");
+        return;
+      }
+
+      st.claimed[missionId] = true;
+      saveDailyMissionsState(st);
+      adjustPlayerCoins(m.coins, `🎉 ${m.title} Claimed! +${m.coins} 🪙 Coins added!`);
+      renderDailyMissionsUI();
+    };
+
+    // Track active playtime every 5 seconds while app is visible (auto-resets at midnight)
+    setInterval(() => {
+      if (document.hidden) return;
+      const st = loadDailyMissionsState();
+      st.activeSec += 5;
+      saveDailyMissionsState(st);
+      const modalOpen = document.getElementById("coinWalletModal") && !document.getElementById("coinWalletModal").classList.contains("hidden");
+      if (modalOpen || st.activeSec % 15 === 0) {
+        renderDailyMissionsUI();
+      }
+    }, 5000);
+
     // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
     updateRewardedAdAvailabilityUI();
+    renderDailyMissionsUI();
     window.addEventListener("online", updateRewardedAdAvailabilityUI);
     window.addEventListener("offline", updateRewardedAdAvailabilityUI);
 
@@ -6391,6 +6639,7 @@
       }
 
       if (delivered) {
+        if (typeof recordDailyChallengeProgress === "function") recordDailyChallengeProgress();
         showToast(`⚔️ ${bidCoins} 🪙 Challenge sent to ${target.name} for ${gameObj.title}! (Win ${bidCoins * 2} 🪙)`);
       } else {
         showToast(`⚠️ Could not send challenge. Share Room Code: ${roomCode}`);
@@ -6446,6 +6695,7 @@
         gameIconData: ch.gameIconData,
         gameAuthor: ch.gameAuthor
       }, ch.gameId);
+      if (typeof recordDailyChallengeProgress === "function") recordDailyChallengeProgress();
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       await joinExistingRoom(ch.roomId, ch.fromUid, ch.fromName);
     };
@@ -9250,7 +9500,7 @@
       <div class="grid grid-cols-2 gap-2.5">
         <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 text-center">
           <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Balance</p>
-          <p class="text-xl font-extrabold text-amber-300 mt-0.5">🪙 <span id="walletModalBalance">300</span></p>
+          <p class="text-xl font-extrabold text-amber-300 mt-0.5">🪙 <span id="walletModalBalance">100</span></p>
         </div>
         <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3 text-center">
           <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Today's Reward Ads</p>
@@ -9277,21 +9527,21 @@
               <p class="font-bold text-white">⚡ Quick Ad (10–15s)</p>
               <p class="text-[10px] text-slate-400">Ads #1 to #4 today</p>
             </div>
-            <span class="font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">+100 🪙</span>
+            <span class="font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">+25 🪙</span>
           </div>
           <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div>
               <p class="font-bold text-white">🎬 Standard Ad (15–20s)</p>
               <p class="text-[10px] text-slate-400">Ads #5 to #8 today</p>
             </div>
-            <span class="font-extrabold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg">+150 🪙</span>
+            <span class="font-extrabold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg">+40 🪙</span>
           </div>
           <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div>
               <p class="font-bold text-white">🔥 Super Bonus Ad (30s)</p>
               <p class="text-[10px] text-slate-400">Ads #9 &amp; #10 today</p>
             </div>
-            <span class="font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+300 🪙</span>
+            <span class="font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+70 🪙</span>
           </div>
         </div>
       </div>
@@ -9301,8 +9551,23 @@
         <span id="rewardedAdAvailabilityText" class="font-extrabold text-rose-400">● Ad Not Available</span>
       </div>
       <button type="button" id="watchRewardedAdBtn" onclick="startRewardedAdFlow()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
-        🎬 Watch Ad &amp; Earn +100 🪙
+        🎬 Watch Ad &amp; Earn +25 🪙
       </button>
+
+      <!-- Daily Login, Active Playtime & Challenge Missions (Auto-resets every 24 hours) -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-800/90">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-extrabold text-emerald-300">🎯 Daily Login &amp; Playtime Rewards</p>
+          <span id="dailyMissionResetLabel" class="text-[10px] font-bold text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-full">Resets in 24h</span>
+        </div>
+        <div id="dailyLoginTimeTasksList" class="space-y-1.5"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <p class="text-xs font-extrabold text-indigo-300">⚔️ Daily Challenge Tasks</p>
+          <span id="dailyChallengeCountPill" class="text-[10px] font-bold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">0 Challenges Today</span>
+        </div>
+        <div id="dailyChallengeTasksList" class="space-y-1.5"></div>
+      </div>
 
       <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[10px] text-slate-400 leading-relaxed">
         <strong class="text-slate-200">⚔️ Challenge Rules:</strong> Normal Random Match &amp; AI games 100% free hain. Challenge bhejne par dono players ka barabar bid lagta hai—winner ko double pot milta hai, Draw par coins wapas milte hain, aur beech mein quit karne par opponent jeet jata hai.
@@ -9323,7 +9588,7 @@
       <div class="bg-slate-900/95 border border-amber-500/35 rounded-xl p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold text-amber-300">🪙 Select Challenge Bid</span>
-          <span class="text-[11px] font-bold text-slate-300">Wallet: <strong id="challengePickerWalletCoins" class="text-amber-300">300</strong> 🪙</span>
+          <span class="text-[11px] font-bold text-slate-300">Wallet: <strong id="challengePickerWalletCoins" class="text-amber-300">100</strong> 🪙</span>
         </div>
         <div id="challengeBidButtons" class="grid grid-cols-4 gap-1.5 no-select">
           <button type="button" onclick="selectChallengeBidAmount(100)" data-bid="100" class="gw-bid-btn bg-amber-500 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg cursor-pointer">100 🪙</button>
