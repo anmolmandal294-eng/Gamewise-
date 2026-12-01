@@ -514,6 +514,40 @@
       border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
     }
 
+
+    /* ==================== INSTANT 0MS BUTTONS + SMOOTH BOTTOM-UP CHAT (v24) ==================== */
+    button, a, [role="button"], input, select, textarea {
+      touch-action: manipulation;
+    }
+    button {
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease !important;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.955) !important;
+    }
+
+    /* Instagram-style Bottom-Anchored Messages: New messages slide up cleanly from the bottom */
+    #privateChatMessages {
+      display: flex !important;
+      flex-direction: column !important;
+      scroll-behavior: smooth;
+    }
+    #privateChatMessagesInner {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    @keyframes gwMsgSlideUp {
+      0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gw-msg-pop {
+      animation: gwMsgSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+
     /* Light-Theme Crystal Liquid Glass */
     html.light-theme body {
       background-color: #eef2f9 !important;
@@ -7728,39 +7762,70 @@
       document.getElementById("inviteFriendGameBtn").classList.toggle("hidden", isBlockedNow);
 
       if (activePrivateChatRef) off(activePrivateChatRef);
-      activePrivateChatRef = query(ref(db, `private_chats/${chatId}`), limitToLast(50));
+      window.__gwRenderedChatKeys = new Set();
+      window.__gwActiveChatId = chatId;
+      const initBox = document.getElementById("privateChatMessages");
+      if (initBox) initBox.innerHTML = `<div id="privateChatMessagesInner"></div>`;
+
+      activePrivateChatRef = query(ref(db, `private_chats/${chatId}`), limitToLast(60));
       onValue(activePrivateChatRef, (snap) => {
         const box = document.getElementById("privateChatMessages");
+        if (!box) return;
+        let inner = document.getElementById("privateChatMessagesInner");
+        if (!inner) {
+          box.innerHTML = `<div id="privateChatMessagesInner"></div>`;
+          inner = document.getElementById("privateChatMessagesInner");
+        }
         if (!snap.exists()) {
-          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
+          window.__gwRenderedChatKeys = new Set();
+          inner.innerHTML = `<p id="gwChatEmptyHint" class="text-center text-xs text-slate-500 py-8">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
           return;
         }
-        const msgs = [];
+
         const nowMs = Date.now();
         const TTL_24H_MS = 86400000;
+        const validItems = [];
         snap.forEach(c => {
           const m = c.val();
           if (!m) return;
-          // Hidden silent 24-hour auto-delete for private chats
           if (m.ts && (nowMs - Number(m.ts) >= TTL_24H_MS)) {
             remove(ref(db, `private_chats/${chatId}/${c.key}`)).catch(() => {});
             return;
           }
-          const isMe = m.senderUid === currentUserUid;
-          msgs.push(`
-            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-              <div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words ${isMe ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">
-                ${cleanText(m.text)}
-              </div>
-            </div>
-          `);
+          validItems.push({ key: c.key, m });
         });
-        if (!msgs.length) {
-          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
+
+        if (!validItems.length) {
+          window.__gwRenderedChatKeys = new Set();
+          inner.innerHTML = `<p id="gwChatEmptyHint" class="text-center text-xs text-slate-500 py-8">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
           return;
         }
-        box.innerHTML = msgs.join("");
-        box.scrollTop = box.scrollHeight;
+
+        // Remove empty hint and any temporary optimistic bubbles once confirmed
+        const emptyHint = document.getElementById("gwChatEmptyHint");
+        if (emptyHint) emptyHint.remove();
+        inner.querySelectorAll("[data-gw-optimistic='1']").forEach(n => n.remove());
+
+        // Append ONLY new messages smoothly (zero full-list flicker; older messages glide UP cleanly!)
+        const isFirstLoad = window.__gwRenderedChatKeys.size === 0;
+        let addedAny = false;
+        validItems.forEach(({ key, m }) => {
+          if (window.__gwRenderedChatKeys.has(key)) return;
+          window.__gwRenderedChatKeys.add(key);
+          addedAny = true;
+          const isMe = m.senderUid === currentUserUid;
+          const row = document.createElement("div");
+          row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}${isFirstLoad ? '' : ' gw-msg-pop'}`;
+          row.setAttribute("data-msg-key", key);
+          row.innerHTML = `<div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug ${isMe ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">${cleanText(m.text)}</div>`;
+          inner.appendChild(row);
+        });
+
+        if (addedAny || isFirstLoad) {
+          requestAnimationFrame(() => {
+            box.scrollTop = box.scrollHeight;
+          });
+        }
       });
     };
 
@@ -7774,17 +7839,35 @@
       const inp = document.getElementById("privateChatInput");
       const txt = inp.value.trim();
       if (!txt) return;
+
+      // Instant 0ms optimistic bubble push-up before network roundtrip
+      const box = document.getElementById("privateChatMessages");
+      let inner = document.getElementById("privateChatMessagesInner");
+      if (box && !inner) {
+        box.innerHTML = `<div id="privateChatMessagesInner"></div>`;
+        inner = document.getElementById("privateChatMessagesInner");
+      }
+      if (inner) {
+        const emptyHint = document.getElementById("gwChatEmptyHint");
+        if (emptyHint) emptyHint.remove();
+        const optRow = document.createElement("div");
+        optRow.className = "flex flex-col items-end gw-msg-pop";
+        optRow.setAttribute("data-gw-optimistic", "1");
+        optRow.innerHTML = `<div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white rounded-br-sm shadow">${cleanText(txt)}</div>`;
+        inner.appendChild(optRow);
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+
+      inp.value = "";
+      // Keep focus locked on input so mobile keyboard NEVER flickers or closes!
+      try { inp.focus({ preventScroll: true }); } catch (err) { inp.focus(); }
+
       push(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
         senderUid: currentUserUid,
         senderName: playerName,
         text: txt,
         ts: Date.now()
-      });
-      inp.value = "";
-      setTimeout(() => {
-        const box = document.getElementById("privateChatMessages");
-        if (box) box.scrollTop = box.scrollHeight;
-      }, 40);
+      }).catch(() => {});
     };
 
     window.inviteCurrentFriendToGame = function() {
@@ -8519,9 +8602,31 @@
       return true;
     }
 
+    let gwLaunchingBotNow = false;
     window.playWithSmartBotNow = async function() {
+      // Anti-glitch guard: prevent double launch & cancel any in-flight startMatchmaking() race immediately!
+      if (gwLaunchingBotNow) return;
+      const gmModal = document.getElementById("gameModal");
+      const arenaEl = document.getElementById("arenaContainer");
+      if ((gmModal && gmModal.classList.contains("hidden")) || (arenaEl && !arenaEl.classList.contains("hidden"))) {
+        return;
+      }
+      gwLaunchingBotNow = true;
+      matchmakingEpoch++; // Immediately cancels any pending async startMatchmaking() callback!
+      const aiBtn = document.getElementById("waitStartWithAiBtn");
+      if (aiBtn) {
+        aiBtn.disabled = true;
+        aiBtn.classList.add("opacity-60");
+      }
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
+      setTimeout(() => {
+        gwLaunchingBotNow = false;
+        if (aiBtn) {
+          aiBtn.disabled = false;
+          aiBtn.classList.remove("opacity-60");
+        }
+      }, 1200);
       if (activeLobbyWaitRef) {
         remove(activeLobbyWaitRef).catch(() => {});
         activeLobbyWaitRef = null;
@@ -9243,8 +9348,12 @@
       }
       if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
       if (activeLobbyPlayersWatchRef) { off(activeLobbyPlayersWatchRef); activeLobbyPlayersWatchRef = null; }
+      gwLaunchingBotNow = false;
       const waitBtn = document.getElementById("waitStartWithAiBtn");
-      if (waitBtn) waitBtn.classList.remove("hidden");
+      if (waitBtn) {
+        waitBtn.classList.remove("hidden", "opacity-60");
+        waitBtn.disabled = false;
+      }
       if (activeRoomResultRef) { off(activeRoomResultRef); activeRoomResultRef = null; }
       if (activeRoomPlayersRef) { off(activeRoomPlayersRef); activeRoomPlayersRef = null; }
       if (currentRoomRef) { off(currentRoomRef); currentRoomRef = null; }
@@ -10683,7 +10792,7 @@
     <!-- Pinned Bottom Input Bar (Zero bottom clipping above mobile keyboard) -->
     <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));">
       <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-[15px] leading-snug text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
-      <button id="privateChatSendBtn" type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-extrabold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0 leading-none">
+      <button id="privateChatSendBtn" type="submit" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-extrabold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0 leading-none">
         Send
       </button>
     </form>
