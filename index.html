@@ -648,7 +648,7 @@
   </aside>
 
   <!-- Slim Bottom Edge Ad (Phone, iOS & Tablet Non-Intrusive Bar with Safe Area) -->
-  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed bottom-7 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center">
+  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed inset-x-0 z-20 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center" style="bottom: calc(30px + env(safe-area-inset-bottom, 0px));">
     <div id="mobileAdSlot" class="w-[320px] max-w-[calc(100vw-44px)] overflow-hidden h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
       GameWise Partner Banner (320x50)
     </div>
@@ -776,6 +776,7 @@
       </button>
       <button type="button" onclick="switchTab('chats')" id="tab-chats" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
         💬 <span>Chats</span>
+        <span id="chatsTabReqBadge" class="hidden absolute -top-1 -right-0.5 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
       </button>
       <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer truncate">
         🌍 <span data-i18n="tabLounge">Global</span>
@@ -804,6 +805,10 @@
           </button>
           <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800/95 hover:bg-slate-700 border border-slate-600/80 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
             🔑 <span data-i18n="btnRoomCode">Room Code</span>
+          </button>
+          <button type="button" onclick="openWeeklyLeaderboardModal()" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 font-extrabold text-xs px-3 py-3 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+            <span>🏆 Top 10</span>
+            <span id="heroDailyStreakPill" class="text-[10px] bg-orange-500/25 text-orange-300 border border-orange-400/35 px-1.5 py-0.5 rounded-full font-black">🔥 1d</span>
           </button>
         </div>
       </div>
@@ -842,20 +847,15 @@
         <div id="incomingRequestsList" class="space-y-2"></div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="glass rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-sm font-extrabold text-white">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
-            <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-pink-400 hover:text-pink-300 cursor-pointer">💬 Open Chats →</button>
-          </div>
-          <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap any friend to open full-screen Private Chat.</p>
-          <div id="myFriendsList" class="space-y-2 max-h-80 smooth-scroll"></div>
+      <span id="friendsCount" class="hidden">0</span>
+      <div id="myFriendsList" class="hidden"></div>
+      <div class="glass rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 data-i18n="liveOnlineTitle" class="text-sm sm:text-base font-extrabold text-emerald-400">🟢 Live Online Players</h3>
+          <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer">💬 Go to Chats →</button>
         </div>
-
-        <div class="glass rounded-2xl p-4">
-          <h3 data-i18n="liveOnlineTitle" class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
-          <div id="onlinePlayersList" class="space-y-2 max-h-80 smooth-scroll"></div>
-        </div>
+        <p class="text-[11px] text-slate-400">Online players ko friend request bhejein — accepted friends aapke <strong>Chats</strong> tab mein dikhenge.</p>
+        <div id="onlinePlayersList" class="space-y-2 max-h-[60dvh] smooth-scroll"></div>
       </div>
     </section>
 
@@ -869,16 +869,17 @@
             <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Messages</h3>
             <span id="chatsInboxCountBadge" class="text-[10px] font-bold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
           </div>
-          <button type="button" onclick="switchTab('friends')" class="text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1">
+          <button type="button" onclick="openChatsRequestsScreen()" class="text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1.5">
             <span>Requests</span>
-            <span id="chatsRequestsCountPill" class="hidden text-[10px] bg-rose-500 text-white font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+            <span id="chatsRequestsCountPill" class="hidden text-[10px] bg-rose-600 text-white font-extrabold px-1.5 py-0.5 rounded-full leading-none shadow">0</span>
           </button>
         </div>
 
-        <!-- Clean IG-Style Search Input -->
+        <!-- Instant Live Search Input with 1-Tap Clear -->
         <div class="relative">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
-          <input id="chatsSearchInput" type="text" oninput="renderChatsInbox()" placeholder="Search messages..." class="w-full bg-slate-900/95 border border-slate-800 focus:border-indigo-500/60 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+          <input id="chatsSearchInput" type="text" autocomplete="off" oninput="handleChatsInstantSearch()" placeholder="Search friends or online players..." class="w-full bg-slate-900/95 border border-slate-800 focus:border-indigo-500/60 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+          <button type="button" id="chatsSearchClearBtn" onclick="clearChatsSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold px-1 cursor-pointer">✕</button>
         </div>
 
         <!-- Borderless Professional DM List -->
@@ -892,6 +893,21 @@
           </div>
           <div id="chatsSuggestedList" class="space-y-1.5"></div>
         </div>
+      </div>
+
+      <!-- Screen 1B: Dedicated Incoming Friend Requests Screen (Accept / Ignore) -->
+      <div id="chatsRequestsScreen" class="hidden rounded-2xl bg-[#0b0e14]/95 border border-slate-800/90 p-3.5 sm:p-4 space-y-3 min-h-[66dvh] shadow-xl">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800/80">
+          <div class="flex items-center gap-2.5">
+            <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center cursor-pointer">←</button>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white">Message &amp; Friend Requests</h3>
+              <p class="text-[10px] text-slate-400">Accept karne par player seedhe aapki Chats list mein aa jayega.</p>
+            </div>
+          </div>
+          <span id="chatsReqScreenBadge" class="text-[10px] font-extrabold bg-rose-600/20 text-rose-400 border border-rose-500/35 px-2 py-0.5 rounded-full">0 Pending</span>
+        </div>
+        <div id="chatsRequestsList" class="space-y-2 max-h-[54dvh] smooth-scroll"></div>
       </div>
 
       <!-- Screen 2: Dedicated Full-Height Private Chat Room (No outer page jump!) -->
@@ -1192,9 +1208,9 @@
     </section>
   </main>
 
-  <!-- Permanently Stuck Bottom Copyright Footer (Never Moves / Shifts) -->
-  <footer id="gwStickyCopyrightFooter" class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800/80 px-2 py-1.5 text-center no-select" style="padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));">
-    <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 truncate">
+  <!-- Permanently Stuck Bottom Copyright Footer (Strict 30px height, Never Overlaps Mobile Ad) -->
+  <footer id="gwStickyCopyrightFooter" class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/98 backdrop-blur-md border-t border-slate-800/90 px-2 flex items-center justify-center text-center no-select" style="min-height: 30px; padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));">
+    <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 truncate leading-none">
       &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved.
     </p>
   </footer>
@@ -5160,12 +5176,15 @@
         }
 
         const mobBar = document.getElementById("mobileBottomAdBar");
+        const mainEl = document.querySelector("main");
         if (mAd) {
           injectAdHTML("mobileAdSlot", mAd);
           if (mobBar) mobBar.classList.remove("hidden");
+          if (mainEl) { mainEl.classList.remove("pb-16"); mainEl.classList.add("pb-28"); }
         } else {
           clearAdSlot("mobileAdSlot", "");
           if (mobBar) mobBar.classList.add("hidden");
+          if (mainEl) { mainEl.classList.remove("pb-28"); mainEl.classList.add("pb-16"); }
         }
 
         gwOwnerRewardedAdUrl = rUrl;
@@ -5783,27 +5802,57 @@
       await remove(ref(db, `friend_requests/${currentUserUid}/${fromUid}`));
     };
 
+    let latestIncomingFriendRequests = [];
     function renderFriendRequests(reqs) {
+      latestIncomingFriendRequests = Array.isArray(reqs) ? reqs : [];
+      const count = latestIncomingFriendRequests.length;
       const badge = document.getElementById("friendReqBadge");
+      const chatTabBadge = document.getElementById("chatsTabReqBadge");
+      const reqBtnPill = document.getElementById("chatsRequestsCountPill");
+      const reqScreenBadge = document.getElementById("chatsReqScreenBadge");
       const box = document.getElementById("incomingRequestsBox");
       const list = document.getElementById("incomingRequestsList");
-      if (!reqs.length) {
-        badge.classList.add("hidden");
-        box.classList.add("hidden");
+      const chatReqList = document.getElementById("chatsRequestsList");
+
+      // Persistent red counter stays visible on Chats tab + Requests button until Accepted or Ignored!
+      if (badge) { badge.innerText = String(count); badge.classList.toggle("hidden", count <= 0); }
+      if (chatTabBadge) { chatTabBadge.innerText = String(count); chatTabBadge.classList.toggle("hidden", count <= 0); }
+      if (reqBtnPill) { reqBtnPill.innerText = String(count); reqBtnPill.classList.toggle("hidden", count <= 0); }
+      if (reqScreenBadge) reqScreenBadge.innerText = `${count} Pending`;
+
+      if (!count) {
+        if (box) box.classList.add("hidden");
+        if (chatReqList) {
+          chatReqList.innerHTML = `<div class="py-12 text-center space-y-2 text-slate-400">
+            <div class="text-3xl">✅</div>
+            <p class="text-xs font-bold text-slate-200">No pending requests</p>
+            <p class="text-[11px] text-slate-500">Jab koi aapko friend request bhejega, woh yahan Accept / Ignore ke saath dikhega.</p>
+          </div>`;
+        }
         return;
       }
-      badge.innerText = reqs.length;
-      badge.classList.remove("hidden");
-      box.classList.remove("hidden");
-      list.innerHTML = reqs.map(r => `
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-white">👤 ${escapeHTML(r.fromName)}</span>
-          <div class="flex gap-1.5 no-select">
-            <button type="button" onclick="acceptFriendRequest('${escapeHTML(r.fromUid)}', '${escapeHTML(r.fromName)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">Accept</button>
-            <button type="button" onclick="rejectFriendRequest('${escapeHTML(r.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">Ignore</button>
+
+      if (box) box.classList.remove("hidden");
+      const rowsHtml = latestIncomingFriendRequests.map(r => {
+        const init = String(r.fromName || "P").trim().charAt(0).toUpperCase() || "P";
+        return `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-extrabold text-sm flex items-center justify-center shrink-0">${escapeHTML(init)}</div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-bold text-white truncate">${escapeHTML(r.fromName)}</p>
+              <p class="text-[10px] text-slate-400">Wants to connect &amp; chat</p>
+            </div>
           </div>
-        </div>
-      `).join("");
+          <div class="flex gap-1.5 no-select shrink-0">
+            <button type="button" onclick="acceptFriendRequest('${escapeHTML(r.fromUid)}', '${escapeHTML(r.fromName)}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl cursor-pointer">Accept</button>
+            <button type="button" onclick="rejectFriendRequest('${escapeHTML(r.fromUid)}')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer">Ignore</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      if (list) list.innerHTML = rowsHtml;
+      if (chatReqList) chatReqList.innerHTML = rowsHtml;
     }
 
     // ==================== FRIEND BLOCK/UNBLOCK, REPORT, UNFRIEND & 60S GAME CHALLENGE ====================
@@ -6711,6 +6760,159 @@
       }
     }, 5000);
 
+
+    // ==================== ZERO-LOAD DAILY PLAY STREAK (100% LOCAL) & WEEKLY TOP 10 LEADERBOARD ====================
+    const GW_STREAK_KEY = "gw_daily_play_streak_v1";
+    let gwWeeklyLbCache = { weekKey: "", ts: 0, items: [] };
+
+    function getCurrentWeekKey() {
+      const now = new Date();
+      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+    }
+
+    function getYesterdayDateKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function loadDailyPlayStreak() {
+      try {
+        const raw = localStorage.getItem(GW_STREAK_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const today = getTodayDateKey();
+          const yest = getYesterdayDateKey();
+          if (p.lastDate === today || p.lastDate === yest) {
+            return { streak: Math.max(1, Number(p.streak) || 1), lastDate: p.lastDate };
+          }
+        }
+      } catch (e) {}
+      return { streak: 0, lastDate: "" };
+    }
+
+    function recordDailyGamePlayStreak() {
+      const today = getTodayDateKey();
+      const yest = getYesterdayDateKey();
+      let st = loadDailyPlayStreak();
+      if (st.lastDate !== today) {
+        st.streak = (st.lastDate === yest) ? (st.streak + 1) : 1;
+        st.lastDate = today;
+        try { localStorage.setItem(GW_STREAK_KEY, JSON.stringify(st)); } catch (e) {}
+        if (st.streak > 1) {
+          showToast(`🔥 ${st.streak}-Day Play Streak active! Keep playing daily!`);
+        }
+      }
+      updateDailyStreakUI();
+      return st.streak;
+    }
+
+    function updateDailyStreakUI() {
+      const st = loadDailyPlayStreak();
+      const days = Math.max(1, st.streak || 1);
+      const heroPill = document.getElementById("heroDailyStreakPill");
+      if (heroPill) heroPill.innerText = `🔥 ${days}d`;
+      const lbDays = document.getElementById("lbMyStreakDays");
+      if (lbDays) lbDays.innerText = String(days);
+    }
+
+    // Ultra-lightweight write: ONLY 1 tiny write (~70 bytes) when a player WINS a match! Zero listeners!
+    async function recordWeeklyLeaderboardWin() {
+      if (!currentUserUid) return;
+      const weekKey = getCurrentWeekKey();
+      const st = loadDailyPlayStreak();
+      const entryRef = ref(db, `weekly_leaderboard/${weekKey}/${currentUserUid}`);
+      try {
+        await runTransaction(entryRef, (cur) => {
+          const prevWins = (cur && Number(cur.wins)) ? Number(cur.wins) : 0;
+          return {
+            uid: currentUserUid,
+            name: String(playerName || "Player").slice(0, 24),
+            wins: prevWins + 1,
+            streak: Math.max(1, st.streak || 1),
+            ts: Date.now()
+          };
+        });
+        gwWeeklyLbCache.ts = 0; // invalidate local 2-min cache
+      } catch (e) {}
+    }
+
+    window.openWeeklyLeaderboardModal = async function(forceRefresh = false) {
+      updateDailyStreakUI();
+      const modal = document.getElementById("weeklyLeaderboardModal");
+      const listEl = document.getElementById("weeklyLeaderboardList");
+      const subEl = document.getElementById("weeklyLbSubtitle");
+      const weekKey = getCurrentWeekKey();
+      if (subEl) subEl.innerText = `Week ${weekKey} • Top 10 Players (Resets Weekly)`;
+      if (modal) modal.classList.remove("hidden");
+
+      const renderTop10 = (items) => {
+        if (!listEl) return;
+        if (!items.length) {
+          listEl.innerHTML = `<div class="py-8 text-center space-y-1.5 text-slate-400">
+            <div class="text-3xl">🏆</div>
+            <p class="text-xs font-bold text-slate-200">Is hafte ka leaderboard abhi khali hai</p>
+            <p class="text-[11px] text-slate-500">Koi bhi match jeetein aur #1 rank par aayein!</p>
+          </div>`;
+          return;
+        }
+        const medals = ["🥇", "🥈", "🥉"];
+        listEl.innerHTML = items.map((p, idx) => {
+          const isMe = p.uid === currentUserUid;
+          const rankBadge = idx < 3
+            ? `<span class="text-lg w-7 text-center shrink-0">${medals[idx]}</span>`
+            : `<span class="text-xs font-black text-slate-400 w-7 text-center shrink-0">#${idx + 1}</span>`;
+          return `
+          <div class="bg-slate-900/90 border ${isMe ? 'border-amber-400/50 bg-amber-500/10' : 'border-slate-800'} rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${rankBadge}
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold ${isMe ? 'text-amber-300' : 'text-white'} truncate">${escapeHTML(p.name || "Player")} ${isMe ? '(You)' : ''}</p>
+                <p class="text-[10px] text-orange-300 font-semibold">🔥 ${Math.max(1, Number(p.streak) || 1)}d streak</p>
+              </div>
+            </div>
+            <span class="text-xs font-black text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg shrink-0">${Number(p.wins) || 0} Wins</span>
+          </div>`;
+        }).join("");
+      };
+
+      // Use 2-minute local cache to keep Firebase reads near ZERO!
+      if (!forceRefresh && gwWeeklyLbCache.weekKey === weekKey && (Date.now() - gwWeeklyLbCache.ts < 120000)) {
+        renderTop10(gwWeeklyLbCache.items);
+        return;
+      }
+
+      if (listEl) listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Loading Top 10...</p>`;
+      try {
+        const snap = await get(query(ref(db, `weekly_leaderboard/${weekKey}`), limitToLast(50)));
+        const arr = [];
+        if (snap && snap.exists()) {
+          snap.forEach(c => {
+            const v = c.val();
+            if (v && v.wins) arr.push(v);
+          });
+        }
+        arr.sort((a, b) => (Number(b.wins) - Number(a.wins)) || (Number(b.streak) - Number(a.streak)));
+        const top10 = arr.slice(0, 10);
+        gwWeeklyLbCache = { weekKey, ts: Date.now(), items: top10 };
+        renderTop10(top10);
+      } catch (e) {
+        if (listEl) listEl.innerHTML = `<p class="text-xs text-rose-400 text-center py-6">Could not load leaderboard right now.</p>`;
+      }
+    };
+
+    window.closeWeeklyLeaderboardModal = function() {
+      const m = document.getElementById("weeklyLeaderboardModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    updateDailyStreakUI();
+
     // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
     updateRewardedAdAvailabilityUI();
@@ -7040,9 +7242,12 @@
       }).join("");
     }
 
+    let gwLatestOnlinePlayersList = [];
     function renderOnlinePlayers(players) {
       const box = document.getElementById("onlinePlayersList");
       const others = (players || []).filter(p => p && p.uid && p.uid !== currentUserUid && p.deviceId !== deviceId);
+      gwLatestOnlinePlayersList = others;
+      if (typeof renderChatsInbox === "function") renderChatsInbox();
       if (!others.length) {
         box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("onlyYouOnline"))}</p>`;
         return;
@@ -7066,14 +7271,38 @@
       }).join("");
     }
 
+    window.openChatsRequestsScreen = function() {
+      const inbox = document.getElementById("chatsInboxScreen");
+      const reqScr = document.getElementById("chatsRequestsScreen");
+      const thread = document.getElementById("chatsThreadScreen");
+      if (inbox) inbox.classList.add("hidden");
+      if (thread) thread.classList.add("hidden");
+      if (reqScr) reqScr.classList.remove("hidden");
+      renderFriendRequests(latestIncomingFriendRequests);
+    };
+
+    window.handleChatsInstantSearch = function() {
+      const inp = document.getElementById("chatsSearchInput");
+      const clr = document.getElementById("chatsSearchClearBtn");
+      if (clr && inp) clr.classList.toggle("hidden", !inp.value.length);
+      renderChatsInbox();
+    };
+
+    window.clearChatsSearch = function() {
+      const inp = document.getElementById("chatsSearchInput");
+      const clr = document.getElementById("chatsSearchClearBtn");
+      if (inp) { inp.value = ""; inp.focus(); }
+      if (clr) clr.classList.add("hidden");
+      renderChatsInbox();
+    };
+
     function renderChatsInbox() {
       const box = document.getElementById("chatsInboxList");
       const badge = document.getElementById("chatsInboxCountBadge");
       const reqPill = document.getElementById("chatsRequestsCountPill");
       if (!box) return;
 
-      const reqBadgeEl = document.getElementById("friendReqBadge");
-      const reqCount = reqBadgeEl ? (parseInt(reqBadgeEl.innerText, 10) || 0) : 0;
+      const reqCount = Array.isArray(latestIncomingFriendRequests) ? latestIncomingFriendRequests.length : 0;
       if (reqPill) {
         reqPill.innerText = String(reqCount);
         reqPill.classList.toggle("hidden", reqCount <= 0);
@@ -7084,53 +7313,97 @@
       const allFriends = Object.values(myFriendsMap || {});
       if (badge) badge.innerText = String(allFriends.length);
 
-      const friends = searchQ
-        ? allFriends.filter(f => String(f.name || "").toLowerCase().includes(searchQ))
-        : allFriends;
-
-      const ringPalette = [
-        "from-amber-400 via-pink-500 to-purple-600",
-        "from-sky-400 via-indigo-500 to-fuchsia-500",
-        "from-emerald-400 via-teal-500 to-cyan-500",
-        "from-rose-400 via-fuchsia-500 to-indigo-500",
-        "from-orange-400 via-rose-500 to-purple-500"
-      ];
-      const avatarBgPalette = [
-        "from-indigo-600 to-purple-700",
-        "from-pink-600 to-rose-700",
-        "from-sky-600 to-blue-700",
-        "from-emerald-600 to-teal-700",
-        "from-amber-600 to-orange-700"
-      ];
-
-      // Determine currently online UIDs from onlinePlayersMap if available
       const onlineUids = new Set();
-      try {
-        if (typeof latestOnlinePlayers === "object" && Array.isArray(latestOnlinePlayers)) {
-          latestOnlinePlayers.forEach(p => { if (p && p.uid) onlineUids.add(p.uid); });
-        }
-      } catch (e) {}
+      (gwLatestOnlinePlayersList || []).forEach(p => { if (p && p.uid) onlineUids.add(p.uid); });
 
-      if (!friends.length) {
+      const avatarBgPalette = [
+        "bg-indigo-600/90",
+        "bg-sky-600/90",
+        "bg-emerald-600/90",
+        "bg-violet-600/90",
+        "bg-cyan-600/90"
+      ];
+
+      // Instant Search Mode: shows matching Friends AND matching Online Players live as you type!
+      if (searchQ) {
+        const matchedFriends = allFriends.filter(f => String(f.name || "").toLowerCase().includes(searchQ));
+        const matchedOnline = (gwLatestOnlinePlayersList || []).filter(p =>
+          p && p.uid && !myFriendsMap[p.uid] && String(p.name || "").toLowerCase().includes(searchQ)
+        );
+
+        if (!matchedFriends.length && !matchedOnline.length) {
+          box.innerHTML = `<div class="py-10 text-center space-y-1.5 text-slate-400">
+            <p class="text-xs font-bold text-slate-200">No player found for "${escapeHTML(qInput.value.trim())}"</p>
+            <p class="text-[11px] text-slate-500">Clear search to return to your chats.</p>
+          </div>`;
+        } else {
+          let htmlRows = "";
+          htmlRows += matchedFriends.map((f, idx) => {
+            const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
+            const isOnline = onlineUids.has(f.uid);
+            const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
+            const avBg = avatarBgPalette[idx % avatarBgPalette.length];
+            return `
+            <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="relative shrink-0">
+                  <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center">${escapeHTML(initial)}</div>
+                  ${isOnline && !isBlocked ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>' : ''}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-white truncate">${escapeHTML(f.name)}</p>
+                  <p class="text-[11px] ${isOnline ? 'text-emerald-400' : 'text-slate-400'} truncate">${isBlocked ? 'Blocked' : (isOnline ? 'Active now • Friend' : 'Friend • Tap to chat')}</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-indigo-400 shrink-0">Chat ›</span>
+            </button>`;
+          }).join("");
+
+          htmlRows += matchedOnline.map((p) => {
+            const init = String(p.name || "P").trim().charAt(0).toUpperCase() || "P";
+            return `
+            <div class="py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="relative shrink-0">
+                  <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-black text-base flex items-center justify-center">${escapeHTML(init)}</div>
+                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-white truncate">${escapeHTML(p.name)}</p>
+                  <p class="text-[11px] text-emerald-400 truncate">Online now • Not friend yet</p>
+                </div>
+              </div>
+              <button type="button" onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name)}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Add</button>
+            </div>`;
+          }).join("");
+
+          box.innerHTML = htmlRows;
+        }
+        const sugWrap = document.getElementById("chatsSuggestedWrap");
+        if (sugWrap) sugWrap.classList.add("hidden");
+        return;
+      }
+
+      // Normal Mode (No Search Text): Clean minimal avatars (NO red Instagram story ring!)
+      if (!allFriends.length) {
         box.innerHTML = `<div class="py-10 text-center space-y-2 text-slate-400">
           <div class="text-3xl">💬</div>
-          <p class="text-xs font-bold text-slate-200">${searchQ ? "No matching chats" : "No messages yet"}</p>
-          <p class="text-[11px] text-slate-500">${searchQ ? "Try another name." : "Add friends to start clean 1-on-1 private chats."}</p>
+          <p class="text-xs font-bold text-slate-200">No messages yet</p>
+          <p class="text-[11px] text-slate-500">Online players ko friend request bhejein — Accept hote hi yahan chat list mein aa jayenge.</p>
         </div>`;
       } else {
-        box.innerHTML = friends.map((f, idx) => {
+        box.innerHTML = allFriends.map((f, idx) => {
           const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
           const isOnline = onlineUids.has(f.uid);
           const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
-          const ringGrad = ringPalette[idx % ringPalette.length];
-          const avGrad = avatarBgPalette[idx % avatarBgPalette.length];
+          const avBg = avatarBgPalette[idx % avatarBgPalette.length];
           const subText = isBlocked ? "Blocked • Tap to manage" : (isOnline ? "Active now" : "Tap to message");
           const subCls = isBlocked ? "text-rose-400" : (isOnline ? "text-emerald-400 font-semibold" : "text-slate-400");
           return `
           <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 active:bg-slate-800/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="relative p-[2px] rounded-full bg-gradient-to-tr ${ringGrad} shrink-0">
-                <div class="w-11 h-11 rounded-full bg-gradient-to-br ${avGrad} border-2 border-[#0b0e14] text-white font-black text-base flex items-center justify-center">${escapeHTML(initial)}</div>
+              <div class="relative shrink-0">
+                <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center shadow-sm">${escapeHTML(initial)}</div>
                 ${isOnline && !isBlocked ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>' : ''}
               </div>
               <div class="min-w-0">
@@ -7143,19 +7416,14 @@
         }).join("");
       }
 
-      // Render IG-style "Suggested players" below the DM list (online players who aren't friends yet)
+      // Render "Suggested players" below DM list (online non-friends)
       const sugWrap = document.getElementById("chatsSuggestedWrap");
       const sugList = document.getElementById("chatsSuggestedList");
       if (sugWrap && sugList) {
-        let suggested = [];
-        try {
-          if (typeof latestOnlinePlayers === "object" && Array.isArray(latestOnlinePlayers)) {
-            suggested = latestOnlinePlayers.filter(p => p && p.uid && p.uid !== currentUserUid && !myFriendsMap[p.uid]).slice(0, 3);
-          }
-        } catch (e) {}
+        const suggested = (gwLatestOnlinePlayersList || []).filter(p => p && p.uid && p.uid !== currentUserUid && !myFriendsMap[p.uid]).slice(0, 3);
         if (suggested.length) {
           sugWrap.classList.remove("hidden");
-          sugList.innerHTML = suggested.map((p, i) => {
+          sugList.innerHTML = suggested.map((p) => {
             const init = String(p.name || "P").trim().charAt(0).toUpperCase() || "P";
             return `
             <div class="flex items-center justify-between gap-2 py-1.5 px-1 rounded-xl hover:bg-slate-900/60">
@@ -7163,7 +7431,7 @@
                 <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHTML(init)}</div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-white truncate">${escapeHTML(p.name || "Player")}</p>
-                  <p class="text-[10px] text-slate-400">GameWise Suggested</p>
+                  <p class="text-[10px] text-slate-400">Online Player</p>
                 </div>
               </div>
               <button type="button" onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name || "Player")}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">Add Friend</button>
@@ -7177,8 +7445,10 @@
 
     window.backToChatsInbox = function() {
       const inbox = document.getElementById("chatsInboxScreen");
+      const reqScr = document.getElementById("chatsRequestsScreen");
       const thread = document.getElementById("chatsThreadScreen");
       if (thread) thread.classList.add("hidden");
+      if (reqScr) reqScr.classList.add("hidden");
       if (inbox) inbox.classList.remove("hidden");
       renderChatsInbox();
     };
@@ -7213,8 +7483,10 @@
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       window.switchTab("chats");
       const inbox = document.getElementById("chatsInboxScreen");
+      const reqScr = document.getElementById("chatsRequestsScreen");
       const thread = document.getElementById("chatsThreadScreen");
       if (inbox) inbox.classList.add("hidden");
+      if (reqScr) reqScr.classList.add("hidden");
       if (thread) thread.classList.remove("hidden");
       renderMyFriends();
       renderChatsInbox();
@@ -8157,6 +8429,7 @@
       }
 
       settleActiveChallengeBid(outcome);
+      if (outcome === "win" && typeof recordWeeklyLeaderboardWin === "function") recordWeeklyLeaderboardWin();
       overlay.classList.remove("hidden");
       let secsLeft = 6;
       timerEl.innerText = `Returning to Home Screen in ${secsLeft}s...`;
@@ -8346,6 +8619,7 @@
 
     function enterGameRoom(roomId, oppUid, oppName, botFlag) {
       if (botFlag) refundUnmatchedChallengeIfNeeded();
+      if (typeof recordDailyGamePlayStreak === "function") recordDailyGamePlayStreak();
       window.__gwMatchEnteredAt = Date.now();
       currentRoomId = roomId;
       currentOpponentUid = oppUid;
@@ -10098,6 +10372,39 @@
     </form>
   </div>
 
+
+
+  <!-- ==================== WEEKLY TOP 10 LEADERBOARD & DAILY STREAK MODAL ==================== -->
+  <div id="weeklyLeaderboardModal" class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-md w-full space-y-4 border border-amber-500/35 shadow-2xl max-h-[88vh] overflow-y-auto smooth-scroll">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🏆</div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Top 10 Weekly Players</h3>
+            <p id="weeklyLbSubtitle" class="text-[11px] text-slate-400">Har hafte reset • Zero-lag lightweight ranking</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeWeeklyLeaderboardModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+
+      <!-- Player's Own Daily Play Streak Card (100% Local, Zero DB Load) -->
+      <div class="bg-slate-900/90 border border-orange-500/35 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🔥</span>
+          <div>
+            <p class="text-xs font-extrabold text-orange-300">Your Daily Play Streak: <span id="lbMyStreakDays">1</span> Day</p>
+            <p class="text-[10px] text-slate-400">Roz koi bhi game khelein aur apna streak &amp; weekly rank badhayein!</p>
+          </div>
+        </div>
+        <button type="button" onclick="openWeeklyLeaderboardModal(true)" class="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">↻ Refresh</button>
+      </div>
+
+      <div id="weeklyLeaderboardList" class="space-y-1.5">
+        <p class="text-xs text-slate-400 text-center py-6">Loading Top 10...</p>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
   <div id="gwOopsErrorOverlay" class="hidden fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-5 text-center no-select">
