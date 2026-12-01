@@ -1441,8 +1441,8 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
             <div>
-              <label class="block text-[11px] font-bold text-amber-300 mb-1">🪙 Rewarded Ad Link / Tag URL (Optional)</label>
-              <input id="ownerRewardedAdUrlInput" type="url" placeholder="https://... (Leave blank for H5 / Built-in Rewarded Player)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200" />
+              <label class="block text-[11px] font-bold text-amber-300 mb-1">🪙 Rewarded Ad Direct Link / URL (Required if not using H5 Ads)</label>
+              <input id="ownerRewardedAdUrlInput" type="url" placeholder="https://... (Blank = Ad Not Available until real ad added)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200" />
             </div>
             <div>
               <label class="block text-[11px] font-bold text-amber-300 mb-1">🎯 Daily Rewarded Ads Limit per Player</label>
@@ -5882,6 +5882,7 @@
 
     window.openCoinWalletModal = function() {
       updateCoinWalletUI();
+      if (typeof updateRewardedAdAvailabilityUI === "function") updateRewardedAdAvailabilityUI();
       const m = document.getElementById("coinWalletModal");
       if (m) m.classList.remove("hidden");
     };
@@ -5895,17 +5896,82 @@
       if (m) m.classList.add("hidden");
     };
 
+    function hasVerifiedRealAdSource() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return { available: false, mode: "offline" };
+      if (typeof window.adBreak === "function") return { available: true, mode: "h5_adbreak" };
+      if (gwOwnerRewardedAdUrl && /^https?:\/\/[^\s]+$/i.test(gwOwnerRewardedAdUrl.trim())) {
+        return { available: true, mode: "direct_url" };
+      }
+      return { available: false, mode: "none" };
+    }
+
+    function updateRewardedAdAvailabilityUI() {
+      const statusEl = document.getElementById("rewardedAdAvailabilityText");
+      if (!statusEl) return;
+      const src = hasVerifiedRealAdSource();
+      if (src.available) {
+        statusEl.className = "font-extrabold text-emerald-400";
+        statusEl.innerText = src.mode === "h5_adbreak" ? "● Live H5 Ad Ready" : "● Live Ad Ready";
+      } else if (src.mode === "offline") {
+        statusEl.className = "font-extrabold text-rose-400";
+        statusEl.innerText = "● Offline — Ad Not Available";
+      } else {
+        statusEl.className = "font-extrabold text-rose-400";
+        statusEl.innerText = "● Ad Not Available";
+      }
+    }
+
+    let gwAdMonitorCleanup = null;
+
+    function abortRewardedAdSession(reasonMsg) {
+      if (gwRewardedAdTimer) { clearInterval(gwRewardedAdTimer); gwRewardedAdTimer = null; }
+      if (typeof gwAdMonitorCleanup === "function") {
+        try { gwAdMonitorCleanup(); } catch (e) {}
+        gwAdMonitorCleanup = null;
+      }
+      gwRewardedAdRunning = false;
+      const box = document.getElementById("rewardedAdPlayerBox");
+      if (box) box.classList.add("hidden");
+      updateCoinWalletUI();
+      updateRewardedAdAvailabilityUI();
+      showToast(reasonMsg || "⚠️ Ad not available. No coins credited.");
+    }
+
     window.startRewardedAdFlow = function() {
       if (gwRewardedAdRunning) return;
+      updateRewardedAdAvailabilityUI();
+
+      // 1. Check daily cap first
       const st = loadLocalWalletState();
       if (st.adsToday >= gwDailyAdLimit) {
         showToast(`✅ Aaj ke ${gwDailyAdLimit}/${gwDailyAdLimit} Rewarded Ads pure ho gaye hain!`);
         updateCoinWalletUI();
         return;
       }
+
+      // 2. STRICT FAIL-CLOSED CHECK: Internet + Real Ad Source MUST exist!
+      const adSource = hasVerifiedRealAdSource();
+      if (!adSource.available) {
+        if (adSource.mode === "offline") {
+          showToast("⚠️ Ad not available — Internet connection check karein.");
+        } else {
+          showToast("⚠️ Ad not available right now. Please try again later.");
+        }
+        return;
+      }
+
       const tier = getNextRewardTier(st.adsToday);
 
-      const grantAdReward = () => {
+      const grantVerifiedAdReward = () => {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          abortRewardedAdSession("❌ Network disconnected — Ad not verified, no coins credited.");
+          return;
+        }
+        if (gwRewardedAdTimer) { clearInterval(gwRewardedAdTimer); gwRewardedAdTimer = null; }
+        if (typeof gwAdMonitorCleanup === "function") {
+          try { gwAdMonitorCleanup(); } catch (e) {}
+          gwAdMonitorCleanup = null;
+        }
         const fresh = loadLocalWalletState();
         fresh.adDate = getTodayDateKey();
         fresh.adsToday = Math.min(gwDailyAdLimit, fresh.adsToday + 1);
@@ -5916,74 +5982,177 @@
         const box = document.getElementById("rewardedAdPlayerBox");
         if (box) box.classList.add("hidden");
         updateCoinWalletUI();
+        updateRewardedAdAvailabilityUI();
         if (currentUserUid) syncWalletToFirebase(currentUserUid, fresh);
-        showToast(`🎉 +${tier.coins} Coins added! (${fresh.adsToday}/${gwDailyAdLimit} ads today)`);
+        showToast(`🎉 Ad Verified! +${tier.coins} Coins credited (${fresh.adsToday}/${gwDailyAdLimit} today)`);
       };
 
-      // 1. If official Google AdSense H5 Games Ad Placement API (adBreak) is loaded, trigger real Rewarded Ad
-      if (typeof window.adBreak === "function") {
+      // MODE A: Official Google AdSense H5 Games Ads (adBreak) — STRICT verification, ZERO fallback coins!
+      if (adSource.mode === "h5_adbreak") {
         gwRewardedAdRunning = true;
         updateCoinWalletUI();
-        let handled = false;
+        let adActuallyShown = false;
+        let rewardGranted = false;
+
+        const onOfflineAbort = () => {
+          if (!rewardGranted && gwRewardedAdRunning) {
+            abortRewardedAdSession("❌ Internet disconnected — Ad failed, no coins credited.");
+          }
+        };
+        window.addEventListener("offline", onOfflineAbort);
+        gwAdMonitorCleanup = () => window.removeEventListener("offline", onOfflineAbort);
+
+        // Safety timeout if H5 SDK hangs without firing any callback
+        const hangGuard = setTimeout(() => {
+          if (gwRewardedAdRunning && !adActuallyShown && !rewardGranted) {
+            abortRewardedAdSession("⚠️ Ad not available (timed out). No coins credited.");
+          }
+        }, 12000);
+
         try {
           window.adBreak({
             type: "reward",
             name: "gamewise_coins_reward",
-            beforeReward: (showAdFn) => { handled = true; showAdFn(); },
-            adViewed: () => { grantAdReward(); },
+            beforeReward: (showAdFn) => {
+              clearTimeout(hangGuard);
+              if (navigator.onLine === false) {
+                abortRewardedAdSession("❌ Offline — Ad not available.");
+                return;
+              }
+              adActuallyShown = true;
+              showAdFn();
+            },
+            adViewed: () => {
+              clearTimeout(hangGuard);
+              if (adActuallyShown && !rewardGranted && navigator.onLine !== false) {
+                rewardGranted = true;
+                grantVerifiedAdReward();
+              } else {
+                abortRewardedAdSession("⚠️ Ad could not be verified. No coins credited.");
+              }
+            },
             adDismissed: () => {
-              gwRewardedAdRunning = false;
-              updateCoinWalletUI();
-              showToast("⚠️ Pura ad dekhne par hi coins milenge.");
+              clearTimeout(hangGuard);
+              abortRewardedAdSession("❌ Ad closed early — Watch full ad to earn coins.");
             },
             adBreakDone: (info) => {
-              if (!handled && gwRewardedAdRunning) {
-                runFallbackRewardTimer(tier, grantAdReward);
+              clearTimeout(hangGuard);
+              if (!rewardGranted && gwRewardedAdRunning) {
+                const stCode = (info && info.breakStatus) ? String(info.breakStatus) : "unavailable";
+                if (stCode === "dismissed") {
+                  abortRewardedAdSession("❌ Ad closed early — Watch full ad to earn coins.");
+                } else {
+                  abortRewardedAdSession("⚠️ Ad not available right now. No coins credited.");
+                }
               }
             }
           });
-          return;
-        } catch (e) {}
+        } catch (err) {
+          clearTimeout(hangGuard);
+          abortRewardedAdSession("⚠️ Ad not available right now. No coins credited.");
+        }
+        return;
       }
 
-      // 2. Otherwise run clean Opt-in Rewarded Ad Timer (and open Owner's configured Sponsor/Rewarded URL if set)
-      runFallbackRewardTimer(tier, grantAdReward);
-    };
+      // MODE B: Admin-configured Real Direct Ad URL — Strict Active-View & Network Monitor
+      const adUrl = gwOwnerRewardedAdUrl.trim();
+      let adWin = null;
+      try {
+        adWin = window.open(adUrl, "_blank");
+      } catch (e) {
+        adWin = null;
+      }
+      if (!adWin || adWin.closed) {
+        showToast("⚠️ Ad blocked / not available. Please allow popups to watch ads.");
+        return;
+      }
 
-    function runFallbackRewardTimer(tier, onComplete) {
       gwRewardedAdRunning = true;
       updateCoinWalletUI();
 
-      if (gwOwnerRewardedAdUrl && /^https?:\/\//i.test(gwOwnerRewardedAdUrl)) {
-        try { window.open(gwOwnerRewardedAdUrl, "_blank", "noopener,noreferrer"); } catch (e) {}
-      }
-
       const box = document.getElementById("rewardedAdPlayerBox");
       const titleEl = document.getElementById("rewardedAdStatusTitle");
+      const descEl = document.getElementById("rewardedAdStatusDesc");
       const barEl = document.getElementById("rewardedAdProgressBar");
       const timerEl = document.getElementById("rewardedAdTimerLabel");
       if (box) box.classList.remove("hidden");
-      if (titleEl) titleEl.innerText = `🎬 ${tier.label} — Earn +${tier.coins} 🪙`;
+      if (titleEl) titleEl.innerText = `🎬 Verifying Live Ad (+${tier.coins} 🪙)`;
+      if (descEl) descEl.innerText = `Ad tab mein ${tier.seconds}s tak poora ad dekhein. Jaldi band karne ya net katne par coins nahi milenge.`;
 
-      const totalSec = tier.seconds;
-      let left = totalSec;
+      const requiredMs = tier.seconds * 1000;
+      const startedAt = Date.now();
+      let leftAppForAd = false;
+      let verifiedComplete = false;
+      let offlineDetected = false;
+
       if (barEl) barEl.style.width = "0%";
-      if (timerEl) timerEl.innerText = `${left}s remaining...`;
+      if (timerEl) timerEl.innerText = `Watching Ad: ${tier.seconds}s left...`;
+
+      const onOffline = () => {
+        offlineDetected = true;
+        abortRewardedAdSession("❌ Internet disconnected — Ad failed, no coins credited.");
+      };
+
+      const onVisibilityChange = () => {
+        if (!gwRewardedAdRunning) return;
+        if (document.hidden) {
+          leftAppForAd = true;
+        } else {
+          // User returned to GameWise from the Ad tab
+          const elapsed = Date.now() - startedAt;
+          if (offlineDetected || navigator.onLine === false) {
+            abortRewardedAdSession("❌ Network error — Ad not verified, no coins credited.");
+            return;
+          }
+          if (elapsed >= requiredMs) {
+            verifiedComplete = true;
+            grantVerifiedAdReward();
+          } else if (leftAppForAd && elapsed < requiredMs - 800) {
+            const watchedSec = Math.max(0, Math.floor(elapsed / 1000));
+            abortRewardedAdSession(`❌ Ad skipped early (${watchedSec}s/${tier.seconds}s) — Poora ad dekhne par hi coins milenge!`);
+          }
+        }
+      };
+
+      window.addEventListener("offline", onOffline);
+      document.addEventListener("visibilitychange", onVisibilityChange);
+      gwAdMonitorCleanup = () => {
+        window.removeEventListener("offline", onOffline);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      };
 
       if (gwRewardedAdTimer) clearInterval(gwRewardedAdTimer);
       gwRewardedAdTimer = setInterval(() => {
-        left--;
-        const pct = Math.min(100, Math.round(((totalSec - left) / totalSec) * 100));
-        if (barEl) barEl.style.width = `${pct}%`;
-        if (left > 0) {
-          if (timerEl) timerEl.innerText = `${left}s remaining...`;
-        } else {
-          clearInterval(gwRewardedAdTimer);
-          gwRewardedAdTimer = null;
-          onComplete();
+        if (!gwRewardedAdRunning || verifiedComplete) return;
+        if (offlineDetected || navigator.onLine === false) {
+          abortRewardedAdSession("❌ Internet disconnected — Ad failed, no coins credited.");
+          return;
         }
-      }, 1000);
-    }
+        let winClosed = false;
+        try { winClosed = Boolean(adWin && adWin.closed); } catch (e) { winClosed = false; }
+        const elapsed = Date.now() - startedAt;
+
+        // If user closed the ad window BEFORE full required duration, cancel with 0 coins!
+        if (winClosed && elapsed < requiredMs) {
+          const watchedSec = Math.max(0, Math.floor(elapsed / 1000));
+          abortRewardedAdSession(`❌ Ad closed early (${watchedSec}s/${tier.seconds}s) — No coins credited.`);
+          return;
+        }
+
+        const pct = Math.min(100, Math.round((elapsed / requiredMs) * 100));
+        const remSec = Math.max(0, Math.ceil((requiredMs - elapsed) / 1000));
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (timerEl) timerEl.innerText = remSec > 0 ? `Watching Ad: ${remSec}s left...` : "Verifying completion...";
+
+        if (elapsed >= requiredMs) {
+          // If user is on desktop with ad window open, or already returned after full duration
+          if (!document.hidden || !winClosed) {
+            verifiedComplete = true;
+            grantVerifiedAdReward();
+          }
+        }
+      }, 500);
+    };
 
     window.selectChallengeBidAmount = function(amount) {
       gwSelectedChallengeBid = Math.max(100, Number(amount) || 100);
@@ -6041,8 +6210,11 @@
       }
     }
 
-    // Initialize coin display immediately on page load
+    // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
+    updateRewardedAdAvailabilityUI();
+    window.addEventListener("online", updateRewardedAdAvailabilityUI);
+    window.addEventListener("offline", updateRewardedAdAvailabilityUI);
 
     window.openChallengeGamePicker = function(friendUid = null, friendName = null) {
       const target = (friendUid && friendName)
@@ -9084,6 +9256,10 @@
         </div>
       </div>
 
+      <div id="rewardedAdAvailabilityBanner" class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 text-[11px]">
+        <span class="text-slate-400 font-semibold">Ad Monitor Status:</span>
+        <span id="rewardedAdAvailabilityText" class="font-extrabold text-rose-400">● Ad Not Available</span>
+      </div>
       <button type="button" id="watchRewardedAdBtn" onclick="startRewardedAdFlow()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
         🎬 Watch Ad &amp; Earn +100 🪙
       </button>
