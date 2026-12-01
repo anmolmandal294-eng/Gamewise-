@@ -411,6 +411,132 @@
     html.light-theme .gw-force-white {
       color: #ffffff !important;
     }
+
+    /* ==================== GAMEWISE LIQUID GLASS PRO UI THEME (v21) ==================== */
+    body {
+      background-color: #050811 !important;
+      background-image:
+        radial-gradient(60% 42% at 12% 4%, rgba(56, 189, 248, 0.14) 0%, rgba(5, 8, 17, 0) 68%),
+        radial-gradient(55% 40% at 88% 8%, rgba(99, 102, 241, 0.15) 0%, rgba(5, 8, 17, 0) 70%),
+        radial-gradient(50% 45% at 50% 96%, rgba(14, 165, 233, 0.09) 0%, rgba(5, 8, 17, 0) 72%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Authentic Liquid Glass Surface with Specular Rim & Optical Saturation */
+    .glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(17, 24, 39, 0.62) 48%, rgba(10, 15, 28, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04) !important;
+    }
+
+    header.glass {
+      background: linear-gradient(180deg, rgba(16, 22, 36, 0.76) 0%, rgba(9, 13, 24, 0.68) 100%) !important;
+      border-top: 0 !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.06) !important;
+    }
+
+    /* Liquid Glass Pill Navigation Bar */
+    nav > div {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(15, 23, 42, 0.62) 100%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      border-radius: 16px !important;
+    }
+
+    nav button.bg-indigo-600 {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(99, 102, 241, 0.78) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    }
+
+    /* Hero Card: Refined Frosted Glass instead of harsh AI gradient */
+    #heroArcadeCard {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.10) 0%, rgba(30, 41, 59, 0.56) 52%, rgba(15, 23, 42, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+    }
+
+    /* Tactile Native Press Feedback on All Buttons */
+    button {
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+
+    /* Refined Liquid Glass Game Cards */
+    #gamesGrid > div {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.62) 100%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Liquid Glass Chats Inbox, Requests & Full-Viewport Keyboard-Safe Thread */
+    #chatsInboxScreen, #chatsRequestsScreen {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(11, 15, 25, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    #chatsThreadScreen.gw-chat-fullscreen {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      top: 0;
+      height: 100dvh;
+      max-height: none !important;
+      min-height: 0 !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      z-index: 62 !important;
+      background: #060912 !important;
+      background-image:
+        radial-gradient(70% 45% at 20% 0%, rgba(56, 189, 248, 0.10) 0%, rgba(6, 9, 18, 0) 70%),
+        radial-gradient(60% 40% at 85% 100%, rgba(99, 102, 241, 0.10) 0%, rgba(6, 9, 18, 0) 70%) !important;
+    }
+
+    #gwStickyCopyrightFooter {
+      background: rgba(6, 9, 18, 0.82) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+      backdrop-filter: blur(20px) saturate(170%) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+
+    /* Light-Theme Crystal Liquid Glass */
+    html.light-theme body {
+      background-color: #eef2f9 !important;
+      background-image:
+        radial-gradient(60% 45% at 15% 5%, rgba(56, 189, 248, 0.16) 0%, rgba(238, 242, 249, 0) 70%),
+        radial-gradient(55% 45% at 85% 10%, rgba(99, 102, 241, 0.14) 0%, rgba(238, 242, 249, 0) 70%);
+    }
+    html.light-theme .glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(241, 245, 249, 0.72) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.90) !important;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+    }
+    html.light-theme #chatsThreadScreen.gw-chat-fullscreen {
+      background: #f4f7fb !important;
+    }
+
   </style>
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
   <style id="gw-splash-styles">
@@ -911,9 +1037,9 @@
       </div>
 
       <!-- Screen 2: Dedicated Full-Height Private Chat Room (No outer page jump!) -->
-      <div id="chatsThreadScreen" class="hidden glass rounded-2xl overflow-hidden flex flex-col h-[72dvh] min-h-[420px] max-h-[78dvh] border border-pink-500/25">
+      <div id="chatsThreadScreen" class="hidden gw-chat-fullscreen flex flex-col overflow-hidden">
         <!-- Compact Header: Back + Round Avatar Circle + Name + Quick Actions (Challenge, Block, Report, Unfriend) -->
-        <div class="px-3 py-2.5 border-b border-slate-800 bg-slate-900/95 space-y-2 no-select shrink-0">
+        <div class="px-3 pb-2.5 safe-top-pad border-b border-white/10 bg-slate-950/80 backdrop-blur-xl space-y-2 no-select shrink-0">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
@@ -943,10 +1069,10 @@
           </div>
         </div>
 
-        <!-- Bottom Message Input -->
-        <form onsubmit="sendPrivateMessage(event)" class="p-2.5 bg-slate-950/90 border-t border-slate-800 flex gap-2 shrink-0">
-          <input id="privateChatInput" disabled type="text" maxlength="300" placeholder="Message..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-pink-500 disabled:opacity-50" />
-          <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition no-select cursor-pointer">
+        <!-- Bottom Message Input (Pinned cleanly above mobile keyboard, zero page jump) -->
+        <form onsubmit="sendPrivateMessage(event)" class="px-3 pt-2.5 bg-slate-950/90 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));">
+          <input id="privateChatInput" disabled type="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Message..." class="flex-1 bg-white/10 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
+          <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow">
             Send
           </button>
         </form>
@@ -5690,6 +5816,11 @@
         activeBtn.classList.add("bg-indigo-600", "text-white", "shadow");
         activeBtn.classList.remove("text-slate-400");
       }
+      if (tab !== "chats" && typeof setChatViewportLock === "function") {
+        setChatViewportLock(false);
+        const th = document.getElementById("chatsThreadScreen");
+        if (th) th.classList.add("hidden");
+      }
       if (tab === "chats" && typeof renderChatsInbox === "function") {
         renderChatsInbox();
       }
@@ -7443,10 +7574,51 @@
       }
     }
 
+    function syncChatThreadViewport() {
+      const thread = document.getElementById("chatsThreadScreen");
+      if (!thread || thread.classList.contains("hidden")) return;
+      const vv = window.visualViewport;
+      if (vv) {
+        thread.style.height = Math.round(vv.height) + "px";
+        thread.style.top = Math.round(vv.offsetTop) + "px";
+      } else {
+        thread.style.height = "100dvh";
+        thread.style.top = "0px";
+      }
+      const msgBox = document.getElementById("privateChatMessages");
+      if (msgBox) {
+        requestAnimationFrame(() => { msgBox.scrollTop = msgBox.scrollHeight; });
+      }
+    }
+
+    function setChatViewportLock(isLocked) {
+      const thread = document.getElementById("chatsThreadScreen");
+      if (isLocked) {
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        syncChatThreadViewport();
+      } else {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        if (thread) {
+          thread.style.height = "";
+          thread.style.top = "";
+        }
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncChatThreadViewport);
+      window.visualViewport.addEventListener("scroll", syncChatThreadViewport);
+    }
+
     window.backToChatsInbox = function() {
       const inbox = document.getElementById("chatsInboxScreen");
       const reqScr = document.getElementById("chatsRequestsScreen");
       const thread = document.getElementById("chatsThreadScreen");
+      const inp = document.getElementById("privateChatInput");
+      if (inp) inp.blur();
+      setChatViewportLock(false);
       if (thread) thread.classList.add("hidden");
       if (reqScr) reqScr.classList.add("hidden");
       if (inbox) inbox.classList.remove("hidden");
@@ -7488,6 +7660,7 @@
       if (inbox) inbox.classList.add("hidden");
       if (reqScr) reqScr.classList.add("hidden");
       if (thread) thread.classList.remove("hidden");
+      setChatViewportLock(true);
       renderMyFriends();
       renderChatsInbox();
 
