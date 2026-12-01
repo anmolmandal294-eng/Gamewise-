@@ -648,7 +648,7 @@
   </aside>
 
   <!-- Slim Bottom Edge Ad (Phone, iOS & Tablet Non-Intrusive Bar with Safe Area) -->
-  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 pt-1 safe-bottom-pad flex items-center justify-center">
+  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed bottom-7 inset-x-0 z-30 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center">
     <div id="mobileAdSlot" class="w-[320px] max-w-[calc(100vw-44px)] overflow-hidden h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
       GameWise Partner Banner (320x50)
     </div>
@@ -787,7 +787,7 @@
   </nav>
 
   <!-- Main Content Area -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pb-10">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pb-16">
 
     <!-- ==================== TAB 1: ARCADE ==================== -->
     <section id="view-arcade" class="space-y-4 mt-2">
@@ -861,16 +861,37 @@
 
     <!-- ==================== TAB 2B: DEDICATED INSTAGRAM-STYLE PRIVATE CHATS ==================== -->
     <section id="view-chats" class="hidden mt-2">
-      <!-- Screen 1: Instagram-Style DM Friends List -->
-      <div id="chatsInboxScreen" class="glass rounded-2xl p-4 space-y-3 min-h-[66dvh]">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">💬 Private Chats <span id="chatsInboxCountBadge" class="text-[10px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30 px-2 py-0.5 rounded-full">0</span></h3>
-            <p class="text-[11px] text-slate-400">Kisi bhi friend par tap karke uske saath alag full-screen chat kholein.</p>
+      <!-- Screen 1: Instagram-Style Sleek Dark DM Inbox -->
+      <div id="chatsInboxScreen" class="rounded-2xl bg-[#0b0e14]/95 border border-slate-800/90 p-3.5 sm:p-4 space-y-3 min-h-[66dvh] shadow-xl">
+        <!-- Top IG-Style Header: Messages | Requests -->
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Messages</h3>
+            <span id="chatsInboxCountBadge" class="text-[10px] font-bold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
           </div>
-          <button type="button" onclick="switchTab('friends')" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-xl cursor-pointer shrink-0">+ Add Friends</button>
+          <button type="button" onclick="switchTab('friends')" class="text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1">
+            <span>Requests</span>
+            <span id="chatsRequestsCountPill" class="hidden text-[10px] bg-rose-500 text-white font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+          </button>
         </div>
-        <div id="chatsInboxList" class="space-y-2 max-h-[60dvh] smooth-scroll"></div>
+
+        <!-- Clean IG-Style Search Input -->
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
+          <input id="chatsSearchInput" type="text" oninput="renderChatsInbox()" placeholder="Search messages..." class="w-full bg-slate-900/95 border border-slate-800 focus:border-indigo-500/60 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+        </div>
+
+        <!-- Borderless Professional DM List -->
+        <div id="chatsInboxList" class="divide-y divide-slate-800/40 max-h-[46dvh] smooth-scroll"></div>
+
+        <!-- IG-Style Suggested Players to Add (Online non-friends) -->
+        <div id="chatsSuggestedWrap" class="hidden pt-2 border-t border-slate-800/70 space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <p class="text-xs font-extrabold text-white">Suggested players</p>
+            <button type="button" onclick="switchTab('friends')" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer">See all</button>
+          </div>
+          <div id="chatsSuggestedList" class="space-y-1.5"></div>
+        </div>
       </div>
 
       <!-- Screen 2: Dedicated Full-Height Private Chat Room (No outer page jump!) -->
@@ -1169,16 +1190,14 @@
         </form>
       </div>
     </section>
-    <!-- Official Copyright Footer (Non-Intrusive, Zero Layout Impact) -->
-    <footer class="mt-8 pt-4 pb-3 border-t border-slate-800/70 text-center space-y-1 no-select">
-      <p class="text-[11px] font-bold text-slate-400">
-        &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved.
-      </p>
-      <p class="text-[10px] text-slate-500">
-        Official GameWise Platform &bull; Unauthorized copying or commercial redistribution is prohibited.
-      </p>
-    </footer>
   </main>
+
+  <!-- Permanently Stuck Bottom Copyright Footer (Never Moves / Shifts) -->
+  <footer id="gwStickyCopyrightFooter" class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800/80 px-2 py-1.5 text-center no-select" style="padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));">
+    <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 truncate">
+      &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved.
+    </p>
+  </footer>
 
   <!-- ==================== DEDICATED ANIMATED DEVELOPER USER PROFILE WINDOW ==================== -->
   <div id="developerProfileWindow" class="hidden fixed inset-0 z-[65] bg-slate-950/98 backdrop-blur-xl flex flex-col overflow-hidden">
@@ -4140,17 +4159,19 @@
     }
 
     function __gwIframeErrorCatcher() {
-      window.addEventListener("error", function(err) {
+      function showFriendlyGameOops() {
         try {
-          var bar = document.getElementById("__gw_err_box");
-          if (!bar) {
-            bar = document.createElement("div");
-            bar.id = "__gw_err_box";
-            bar.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;z-index:99999;background:rgba(127,29,29,0.95);color:#fecaca;border:1px solid #f87171;padding:10px 12px;border-radius:10px;font-family:monospace;font-size:11px;word-break:break-word;";
-            if (document.body) document.body.appendChild(bar);
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ gwType: "GW_GAME_FATAL_ERROR" }, "*");
           }
-          bar.textContent = "Game Script Error: " + (err && err.message ? err.message : "Unknown error");
         } catch (e) {}
+      }
+      window.addEventListener("error", function(err) {
+        if (err && err.message && /ResizeObserver|Script error/i.test(String(err.message))) return;
+        showFriendlyGameOops();
+      });
+      window.addEventListener("unhandledrejection", function() {
+        showFriendlyGameOops();
       });
     }
 
@@ -4596,6 +4617,43 @@
         } else if (out === "draw") {
           handleMatchOutcomeTriggered("", "", true);
         }
+      } else if (event.data.gwType === "GW_GAME_FATAL_ERROR") {
+        if (typeof window.gwShowOopsNotice === "function") {
+          window.gwShowOopsNotice("Is game ko open karne mein kuch problem aa gayi hai. Dobara try karein ya Home par jayein.", true);
+        }
+      }
+    });
+
+    // Friendly "Oops! Something went wrong 😥😓" Notice Controller
+    let gwOopsWasGameError = false;
+    window.gwShowOopsNotice = function(detailMsg, isGameError = false) {
+      gwOopsWasGameError = Boolean(isGameError);
+      const ov = document.getElementById("gwOopsErrorOverlay");
+      const dt = document.getElementById("gwOopsErrorDetail");
+      if (dt && detailMsg) dt.innerText = detailMsg;
+      if (ov) ov.classList.remove("hidden");
+    };
+    window.gwDismissOopsAndHome = function() {
+      const ov = document.getElementById("gwOopsErrorOverlay");
+      if (ov) ov.classList.add("hidden");
+      if (gwOopsWasGameError && typeof window.closeGameModal === "function") {
+        window.closeGameModal();
+      }
+      if (typeof window.switchTab === "function") window.switchTab("arcade");
+    };
+    window.gwRetryFromOops = function() {
+      const ov = document.getElementById("gwOopsErrorOverlay");
+      if (ov) ov.classList.add("hidden");
+      if (gwOopsWasGameError && activeGameObj && typeof loadSyncedPlayableGame === "function") {
+        loadSyncedPlayableGame(activeGameObj, currentRoomId, currentOpponentName, isBotMatch);
+      } else {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("error", function(ev) {
+      if (ev && ev.message && /ResizeObserver|Script error|Non-Error/i.test(String(ev.message))) return;
+      if (!document.body.classList.contains("gw-app-ready")) {
+        window.gwShowOopsNotice("App load hone mein kuch problem aa gayi hai. Internet check karein aur dobara koshish karein.", false);
       }
     });
 
@@ -7011,40 +7069,110 @@
     function renderChatsInbox() {
       const box = document.getElementById("chatsInboxList");
       const badge = document.getElementById("chatsInboxCountBadge");
+      const reqPill = document.getElementById("chatsRequestsCountPill");
       if (!box) return;
-      const friends = Object.values(myFriendsMap || {});
-      if (badge) badge.innerText = String(friends.length);
-      if (!friends.length) {
-        box.innerHTML = `<div class="py-12 text-center space-y-2 text-slate-400">
-          <div class="text-3xl">💬</div>
-          <p class="text-xs font-bold text-slate-300">Abhi koi friend nahi hai</p>
-          <p class="text-[11px] text-slate-500">Friends tab se players ko friend request bhejein, phir yahan private chat karein.</p>
-        </div>`;
-        return;
+
+      const reqBadgeEl = document.getElementById("friendReqBadge");
+      const reqCount = reqBadgeEl ? (parseInt(reqBadgeEl.innerText, 10) || 0) : 0;
+      if (reqPill) {
+        reqPill.innerText = String(reqCount);
+        reqPill.classList.toggle("hidden", reqCount <= 0);
       }
-      const palette = [
-        "from-indigo-500 to-purple-500",
-        "from-pink-500 to-rose-500",
-        "from-sky-500 to-cyan-500",
-        "from-emerald-500 to-teal-500",
-        "from-amber-500 to-orange-500"
+
+      const qInput = document.getElementById("chatsSearchInput");
+      const searchQ = qInput ? qInput.value.trim().toLowerCase() : "";
+      const allFriends = Object.values(myFriendsMap || {});
+      if (badge) badge.innerText = String(allFriends.length);
+
+      const friends = searchQ
+        ? allFriends.filter(f => String(f.name || "").toLowerCase().includes(searchQ))
+        : allFriends;
+
+      const ringPalette = [
+        "from-amber-400 via-pink-500 to-purple-600",
+        "from-sky-400 via-indigo-500 to-fuchsia-500",
+        "from-emerald-400 via-teal-500 to-cyan-500",
+        "from-rose-400 via-fuchsia-500 to-indigo-500",
+        "from-orange-400 via-rose-500 to-purple-500"
       ];
-      box.innerHTML = friends.map((f, idx) => {
-        const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
-        const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
-        const grad = palette[idx % palette.length];
-        return `
-        <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-pink-500/40 rounded-2xl p-3 flex items-center justify-between gap-3 transition cursor-pointer">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-full bg-gradient-to-br ${grad} text-white font-black text-base flex items-center justify-center shrink-0 shadow">${escapeHTML(initial)}</div>
-            <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(f.name)}</p>
-              <p class="text-[11px] ${isBlocked ? 'text-rose-400' : 'text-slate-400'} truncate">${isBlocked ? '🚫 Blocked • Tap to manage' : 'Tap to open private chat'}</p>
+      const avatarBgPalette = [
+        "from-indigo-600 to-purple-700",
+        "from-pink-600 to-rose-700",
+        "from-sky-600 to-blue-700",
+        "from-emerald-600 to-teal-700",
+        "from-amber-600 to-orange-700"
+      ];
+
+      // Determine currently online UIDs from onlinePlayersMap if available
+      const onlineUids = new Set();
+      try {
+        if (typeof latestOnlinePlayers === "object" && Array.isArray(latestOnlinePlayers)) {
+          latestOnlinePlayers.forEach(p => { if (p && p.uid) onlineUids.add(p.uid); });
+        }
+      } catch (e) {}
+
+      if (!friends.length) {
+        box.innerHTML = `<div class="py-10 text-center space-y-2 text-slate-400">
+          <div class="text-3xl">💬</div>
+          <p class="text-xs font-bold text-slate-200">${searchQ ? "No matching chats" : "No messages yet"}</p>
+          <p class="text-[11px] text-slate-500">${searchQ ? "Try another name." : "Add friends to start clean 1-on-1 private chats."}</p>
+        </div>`;
+      } else {
+        box.innerHTML = friends.map((f, idx) => {
+          const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
+          const isOnline = onlineUids.has(f.uid);
+          const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
+          const ringGrad = ringPalette[idx % ringPalette.length];
+          const avGrad = avatarBgPalette[idx % avatarBgPalette.length];
+          const subText = isBlocked ? "Blocked • Tap to manage" : (isOnline ? "Active now" : "Tap to message");
+          const subCls = isBlocked ? "text-rose-400" : (isOnline ? "text-emerald-400 font-semibold" : "text-slate-400");
+          return `
+          <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 active:bg-slate-800/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative p-[2px] rounded-full bg-gradient-to-tr ${ringGrad} shrink-0">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br ${avGrad} border-2 border-[#0b0e14] text-white font-black text-base flex items-center justify-center">${escapeHTML(initial)}</div>
+                ${isOnline && !isBlocked ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>' : ''}
+              </div>
+              <div class="min-w-0">
+                <p class="text-[13px] sm:text-sm font-bold text-white truncate leading-snug">${escapeHTML(f.name)}</p>
+                <p class="text-[11px] ${subCls} truncate mt-0.5">${subText}</p>
+              </div>
             </div>
-          </div>
-          <span class="text-xs font-bold text-pink-400 shrink-0">Chat →</span>
-        </button>`;
-      }).join("");
+            <span class="text-slate-500 text-lg font-light pr-1 shrink-0">›</span>
+          </button>`;
+        }).join("");
+      }
+
+      // Render IG-style "Suggested players" below the DM list (online players who aren't friends yet)
+      const sugWrap = document.getElementById("chatsSuggestedWrap");
+      const sugList = document.getElementById("chatsSuggestedList");
+      if (sugWrap && sugList) {
+        let suggested = [];
+        try {
+          if (typeof latestOnlinePlayers === "object" && Array.isArray(latestOnlinePlayers)) {
+            suggested = latestOnlinePlayers.filter(p => p && p.uid && p.uid !== currentUserUid && !myFriendsMap[p.uid]).slice(0, 3);
+          }
+        } catch (e) {}
+        if (suggested.length) {
+          sugWrap.classList.remove("hidden");
+          sugList.innerHTML = suggested.map((p, i) => {
+            const init = String(p.name || "P").trim().charAt(0).toUpperCase() || "P";
+            return `
+            <div class="flex items-center justify-between gap-2 py-1.5 px-1 rounded-xl hover:bg-slate-900/60">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHTML(init)}</div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${escapeHTML(p.name || "Player")}</p>
+                  <p class="text-[10px] text-slate-400">GameWise Suggested</p>
+                </div>
+              </div>
+              <button type="button" onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name || "Player")}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">Add Friend</button>
+            </div>`;
+          }).join("");
+        } else {
+          sugWrap.classList.add("hidden");
+        }
+      }
     }
 
     window.backToChatsInbox = function() {
@@ -9968,6 +10096,22 @@
         <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Submit Report</button>
       </div>
     </form>
+  </div>
+
+
+  <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
+  <div id="gwOopsErrorOverlay" class="hidden fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-5 text-center no-select">
+    <div class="glass rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-slate-700/80 shadow-2xl space-y-4">
+      <div class="text-5xl leading-none">😥😓</div>
+      <div class="space-y-1.5">
+        <h2 class="text-lg sm:text-xl font-extrabold text-white">Oops! Something went wrong</h2>
+        <p id="gwOopsErrorDetail" class="text-xs text-slate-300 leading-relaxed">Game ya app open karne mein kuch problem aa gayi hai. Kripya dobara koshish karein.</p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="window.gwDismissOopsAndHome()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl cursor-pointer">🏠 Home</button>
+        <button type="button" onclick="window.gwRetryFromOops()" class="flex-1 bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer shadow-lg">🔄 Try Again</button>
+      </div>
+    </div>
   </div>
 
   <!-- GameWise PWA Service Worker Registration (Safe & Non-Breaking) -->
