@@ -710,6 +710,11 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="onlineCountText">1</span> <span data-i18n="onlineLabel">Online</span>
       </span>
+      <button type="button" onclick="openCoinWalletModal()" id="headerCoinBoxBtn" title="GameWise Coins & Rewarded Ads" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2.5 py-1.5 rounded-full font-extrabold flex items-center gap-1 transition cursor-pointer shadow-sm">
+        <span>🪙</span>
+        <span id="headerCoinBalance">300</span>
+        <span class="text-[10px] bg-amber-400 text-slate-950 font-black px-1 rounded-full leading-tight">+</span>
+      </button>
       <button type="button" onclick="handleHeaderProfileClick()" id="playerTag" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[155px] sm:max-w-[210px] cursor-pointer">
         <span class="truncate">👤 Player</span>
       </button>
@@ -1434,8 +1439,18 @@
               <textarea id="ownerMobileAdInput" rows="3" placeholder="Paste 320x50 banner script here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-emerald-300 smooth-scroll"></textarea>
             </div>
           </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
+            <div>
+              <label class="block text-[11px] font-bold text-amber-300 mb-1">🪙 Rewarded Ad Link / Tag URL (Optional)</label>
+              <input id="ownerRewardedAdUrlInput" type="url" placeholder="https://... (Leave blank for H5 / Built-in Rewarded Player)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-300 mb-1">🎯 Daily Rewarded Ads Limit per Player</label>
+              <input id="ownerDailyAdLimitInput" type="number" min="1" max="50" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
+            </div>
+          </div>
           <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-            💾 Save &amp; Publish Edge Ads Live
+            💾 Save &amp; Publish Edge &amp; Rewarded Ads Live
           </button>
         </div>
       </div>
@@ -1519,6 +1534,7 @@
         <div class="space-y-1 relative z-10">
           <h3 id="matchResultHeading" class="text-2xl font-extrabold text-emerald-400">You Won!</h3>
           <p id="matchResultSubtext" class="text-xs text-slate-300">Victory achieved!</p>
+          <p id="matchResultCoinBadge" class="hidden inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">🪙 +0 Coins</p>
         </div>
         <p id="matchAutoExitText" class="text-[11px] font-bold text-amber-300 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-full inline-block relative z-10">
           Returning to Home Screen in 4s...
@@ -1662,6 +1678,7 @@
     <div>
       <p id="globalChallengeTitle" class="text-xs font-extrabold text-white truncate">🎮 Game</p>
       <p id="globalChallengeFrom" class="text-[11px] text-slate-300 truncate">From Player</p>
+      <p id="globalChallengeBidLine" class="hidden text-[11px] font-extrabold text-amber-300 mt-1">🪙 Bid: 100 Coins • Win 200 🪙</p>
     </div>
     <div class="flex gap-2 no-select">
       <button type="button" id="globalChallengeAcceptBtn" onclick="acceptTopGlobalChallenge()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer">✅ Accept</button>
@@ -4555,6 +4572,7 @@
       statusEl.innerText = "● Live Synced";
       attachPendingGamesListener();
       bindUserFriendListeners(user.uid);
+      if (typeof initPlayerCoinWallet === "function") initPlayerCoinWallet(user.uid);
       statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
       if (isVerifiedGmailAccount(user)) {
@@ -4850,6 +4868,17 @@
             injectAdHTML("mobileAdSlot", ads.mobileAd);
             document.getElementById("ownerMobileAdInput").value = ads.mobileAd;
           }
+          if (typeof ads.rewardedAdUrl === "string") {
+            gwOwnerRewardedAdUrl = ads.rewardedAdUrl.trim();
+            const rUrlEl = document.getElementById("ownerRewardedAdUrlInput");
+            if (rUrlEl) rUrlEl.value = gwOwnerRewardedAdUrl;
+          }
+          if (ads.dailyAdLimit && Number(ads.dailyAdLimit) >= 1) {
+            gwDailyAdLimit = Math.min(50, Math.max(1, Number(ads.dailyAdLimit)));
+            const dLimEl = document.getElementById("ownerDailyAdLimitInput");
+            if (dLimEl) dLimEl.value = String(gwDailyAdLimit);
+            updateCoinWalletUI();
+          }
         }
       }, () => {});
 
@@ -4961,8 +4990,15 @@
       if (!isOwnerVerified) return;
       const desktopAd = document.getElementById("ownerDesktopAdInput").value.trim();
       const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
-      set(ref(db, "owner_ads"), { desktopAd, mobileAd, updatedAt: Date.now() }).catch(() => {});
-      showToast("✅ Edge Ads saved & published live!");
+      const rUrlEl = document.getElementById("ownerRewardedAdUrlInput");
+      const dLimEl = document.getElementById("ownerDailyAdLimitInput");
+      const rewardedAdUrl = rUrlEl ? rUrlEl.value.trim() : "";
+      const dailyAdLimit = dLimEl ? Math.min(50, Math.max(1, parseInt(dLimEl.value, 10) || 10)) : 10;
+      gwOwnerRewardedAdUrl = rewardedAdUrl;
+      gwDailyAdLimit = dailyAdLimit;
+      set(ref(db, "owner_ads"), { desktopAd, mobileAd, rewardedAdUrl, dailyAdLimit, updatedAt: Date.now() }).catch(() => {});
+      updateCoinWalletUI();
+      showToast("✅ Edge & Rewarded Ads saved & published live!");
     };
 
     function renderApprovalQueue(list) {
@@ -5711,6 +5747,303 @@
       return merged.length ? merged : builtInGames;
     }
 
+
+    // ==================== GAMEWISE COIN WALLET, REWARDED ADS & CHALLENGE BID SYSTEM ====================
+    const GW_WELCOME_COINS = 300;
+    const GW_WALLET_STORAGE_KEY = "gw_coin_wallet_v1";
+    let gwPlayerCoins = GW_WELCOME_COINS;
+    let gwDailyAdLimit = 10;
+    let gwOwnerRewardedAdUrl = "";
+    let gwSelectedChallengeBid = 100;
+    let gwActiveChallengeBid = null; // { roomId, bidCoins, potCoins, role, settled, opponentJoined }
+    let gwRewardedAdTimer = null;
+    let gwRewardedAdRunning = false;
+
+    function getTodayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function loadLocalWalletState() {
+      try {
+        const raw = localStorage.getItem(GW_WALLET_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const today = getTodayDateKey();
+          return {
+            coins: Number.isFinite(Number(parsed.coins)) ? Math.max(0, Math.floor(Number(parsed.coins))) : GW_WELCOME_COINS,
+            adDate: parsed.adDate === today ? today : today,
+            adsToday: parsed.adDate === today ? Math.max(0, Math.floor(Number(parsed.adsToday) || 0)) : 0
+          };
+        }
+      } catch (e) {}
+      return { coins: GW_WELCOME_COINS, adDate: getTodayDateKey(), adsToday: 0 };
+    }
+
+    function saveLocalWalletState(state) {
+      try {
+        localStorage.setItem(GW_WALLET_STORAGE_KEY, JSON.stringify({
+          coins: Math.max(0, Math.floor(Number(state.coins) || 0)),
+          adDate: state.adDate || getTodayDateKey(),
+          adsToday: Math.max(0, Math.floor(Number(state.adsToday) || 0))
+        }));
+      } catch (e) {}
+    }
+
+    function getNextRewardTier(adsUsedToday) {
+      const nextNum = adsUsedToday + 1;
+      if (nextNum <= 4) return { coins: 100, seconds: 15, label: "Quick Ad (15s)" };
+      if (nextNum <= 8) return { coins: 150, seconds: 20, label: "Standard Ad (20s)" };
+      return { coins: 300, seconds: 30, label: "Super Bonus Ad (30s)" };
+    }
+
+    function updateCoinWalletUI() {
+      const st = loadLocalWalletState();
+      gwPlayerCoins = st.coins;
+      const hdr = document.getElementById("headerCoinBalance");
+      if (hdr) hdr.innerText = String(gwPlayerCoins);
+      const modalBal = document.getElementById("walletModalBalance");
+      if (modalBal) modalBal.innerText = String(gwPlayerCoins);
+      const usedEl = document.getElementById("walletModalAdsUsed");
+      if (usedEl) usedEl.innerText = String(st.adsToday);
+      const maxEl = document.getElementById("walletModalAdsMax");
+      if (maxEl) maxEl.innerText = String(gwDailyAdLimit);
+      const pickerBal = document.getElementById("challengePickerWalletCoins");
+      if (pickerBal) pickerBal.innerText = String(gwPlayerCoins);
+
+      const watchBtn = document.getElementById("watchRewardedAdBtn");
+      if (watchBtn) {
+        if (gwRewardedAdRunning) {
+          watchBtn.disabled = true;
+          watchBtn.classList.add("opacity-60");
+          watchBtn.innerText = "⏳ Ad Playing — Please Wait...";
+        } else if (st.adsToday >= gwDailyAdLimit) {
+          watchBtn.disabled = true;
+          watchBtn.classList.add("opacity-60");
+          watchBtn.innerText = `✅ Daily Limit Reached (${gwDailyAdLimit}/${gwDailyAdLimit}) — Come Back Tomorrow`;
+        } else {
+          const tier = getNextRewardTier(st.adsToday);
+          watchBtn.disabled = false;
+          watchBtn.classList.remove("opacity-60");
+          watchBtn.innerText = `🎬 Watch ${tier.label} & Earn +${tier.coins} 🪙`;
+        }
+      }
+    }
+
+    async function syncWalletToFirebase(uid, state) {
+      if (!uid) return;
+      try {
+        await set(ref(db, `player_wallets/${uid}`), {
+          coins: state.coins,
+          adDate: state.adDate,
+          adsToday: state.adsToday,
+          updatedAt: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    async function initPlayerCoinWallet(uid) {
+      const localState = loadLocalWalletState();
+      gwPlayerCoins = localState.coins;
+      updateCoinWalletUI();
+      if (!uid) return;
+      try {
+        const snap = await get(ref(db, `player_wallets/${uid}`));
+        if (snap && snap.exists()) {
+          const remote = snap.val();
+          const today = getTodayDateKey();
+          const merged = {
+            coins: Number.isFinite(Number(remote.coins)) ? Math.max(0, Math.floor(Number(remote.coins))) : localState.coins,
+            adDate: today,
+            adsToday: remote.adDate === today ? Math.max(localState.adsToday, Math.floor(Number(remote.adsToday) || 0)) : localState.adsToday
+          };
+          saveLocalWalletState(merged);
+          gwPlayerCoins = merged.coins;
+          updateCoinWalletUI();
+        } else {
+          saveLocalWalletState(localState);
+          await syncWalletToFirebase(uid, localState);
+        }
+      } catch (e) {
+        saveLocalWalletState(localState);
+      }
+    }
+
+    function adjustPlayerCoins(delta, reasonText = "") {
+      const st = loadLocalWalletState();
+      st.coins = Math.max(0, st.coins + Math.floor(Number(delta) || 0));
+      saveLocalWalletState(st);
+      gwPlayerCoins = st.coins;
+      updateCoinWalletUI();
+      if (currentUserUid) syncWalletToFirebase(currentUserUid, st);
+      if (reasonText) showToast(reasonText);
+      return st.coins;
+    }
+
+    window.openCoinWalletModal = function() {
+      updateCoinWalletUI();
+      const m = document.getElementById("coinWalletModal");
+      if (m) m.classList.remove("hidden");
+    };
+
+    window.closeCoinWalletModal = function() {
+      if (gwRewardedAdRunning) {
+        showToast("⏳ Ad complete hone dein taaki coins mil sakein!");
+        return;
+      }
+      const m = document.getElementById("coinWalletModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.startRewardedAdFlow = function() {
+      if (gwRewardedAdRunning) return;
+      const st = loadLocalWalletState();
+      if (st.adsToday >= gwDailyAdLimit) {
+        showToast(`✅ Aaj ke ${gwDailyAdLimit}/${gwDailyAdLimit} Rewarded Ads pure ho gaye hain!`);
+        updateCoinWalletUI();
+        return;
+      }
+      const tier = getNextRewardTier(st.adsToday);
+
+      const grantAdReward = () => {
+        const fresh = loadLocalWalletState();
+        fresh.adDate = getTodayDateKey();
+        fresh.adsToday = Math.min(gwDailyAdLimit, fresh.adsToday + 1);
+        fresh.coins += tier.coins;
+        saveLocalWalletState(fresh);
+        gwPlayerCoins = fresh.coins;
+        gwRewardedAdRunning = false;
+        const box = document.getElementById("rewardedAdPlayerBox");
+        if (box) box.classList.add("hidden");
+        updateCoinWalletUI();
+        if (currentUserUid) syncWalletToFirebase(currentUserUid, fresh);
+        showToast(`🎉 +${tier.coins} Coins added! (${fresh.adsToday}/${gwDailyAdLimit} ads today)`);
+      };
+
+      // 1. If official Google AdSense H5 Games Ad Placement API (adBreak) is loaded, trigger real Rewarded Ad
+      if (typeof window.adBreak === "function") {
+        gwRewardedAdRunning = true;
+        updateCoinWalletUI();
+        let handled = false;
+        try {
+          window.adBreak({
+            type: "reward",
+            name: "gamewise_coins_reward",
+            beforeReward: (showAdFn) => { handled = true; showAdFn(); },
+            adViewed: () => { grantAdReward(); },
+            adDismissed: () => {
+              gwRewardedAdRunning = false;
+              updateCoinWalletUI();
+              showToast("⚠️ Pura ad dekhne par hi coins milenge.");
+            },
+            adBreakDone: (info) => {
+              if (!handled && gwRewardedAdRunning) {
+                runFallbackRewardTimer(tier, grantAdReward);
+              }
+            }
+          });
+          return;
+        } catch (e) {}
+      }
+
+      // 2. Otherwise run clean Opt-in Rewarded Ad Timer (and open Owner's configured Sponsor/Rewarded URL if set)
+      runFallbackRewardTimer(tier, grantAdReward);
+    };
+
+    function runFallbackRewardTimer(tier, onComplete) {
+      gwRewardedAdRunning = true;
+      updateCoinWalletUI();
+
+      if (gwOwnerRewardedAdUrl && /^https?:\/\//i.test(gwOwnerRewardedAdUrl)) {
+        try { window.open(gwOwnerRewardedAdUrl, "_blank", "noopener,noreferrer"); } catch (e) {}
+      }
+
+      const box = document.getElementById("rewardedAdPlayerBox");
+      const titleEl = document.getElementById("rewardedAdStatusTitle");
+      const barEl = document.getElementById("rewardedAdProgressBar");
+      const timerEl = document.getElementById("rewardedAdTimerLabel");
+      if (box) box.classList.remove("hidden");
+      if (titleEl) titleEl.innerText = `🎬 ${tier.label} — Earn +${tier.coins} 🪙`;
+
+      const totalSec = tier.seconds;
+      let left = totalSec;
+      if (barEl) barEl.style.width = "0%";
+      if (timerEl) timerEl.innerText = `${left}s remaining...`;
+
+      if (gwRewardedAdTimer) clearInterval(gwRewardedAdTimer);
+      gwRewardedAdTimer = setInterval(() => {
+        left--;
+        const pct = Math.min(100, Math.round(((totalSec - left) / totalSec) * 100));
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (left > 0) {
+          if (timerEl) timerEl.innerText = `${left}s remaining...`;
+        } else {
+          clearInterval(gwRewardedAdTimer);
+          gwRewardedAdTimer = null;
+          onComplete();
+        }
+      }, 1000);
+    }
+
+    window.selectChallengeBidAmount = function(amount) {
+      gwSelectedChallengeBid = Math.max(100, Number(amount) || 100);
+      const btns = document.querySelectorAll("#challengeBidButtons .gw-bid-btn");
+      btns.forEach(b => {
+        const val = Number(b.getAttribute("data-bid"));
+        if (val === gwSelectedChallengeBid) {
+          b.className = "gw-bid-btn bg-amber-500 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg cursor-pointer shadow";
+        } else {
+          b.className = "gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer";
+        }
+      });
+      const potEl = document.getElementById("challengeBidPotSummary");
+      if (potEl) {
+        potEl.innerText = `🏆 Winner gets: ${gwSelectedChallengeBid * 2} Coins (${gwSelectedChallengeBid} + ${gwSelectedChallengeBid})`;
+      }
+      updateCoinWalletUI();
+    };
+
+    function settleActiveChallengeBid(outcome) {
+      const badgeEl = document.getElementById("matchResultCoinBadge");
+      if (!gwActiveChallengeBid || gwActiveChallengeBid.settled || !gwActiveChallengeBid.bidCoins) {
+        if (badgeEl) badgeEl.classList.add("hidden");
+        return;
+      }
+      gwActiveChallengeBid.settled = true;
+      const bid = gwActiveChallengeBid.bidCoins;
+      const pot = bid * 2;
+      if (outcome === "win") {
+        adjustPlayerCoins(pot, `🏆 Challenge Won! +${pot} 🪙 Coins credited!`);
+        if (badgeEl) {
+          badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
+          badgeEl.innerText = `🪙 +${pot} Coins Won!`;
+        }
+      } else if (outcome === "draw") {
+        adjustPlayerCoins(bid, `🤝 Match Draw — ${bid} 🪙 Coins refunded!`);
+        if (badgeEl) {
+          badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40";
+          badgeEl.innerText = `🪙 ${bid} Coins Refunded (Draw)`;
+        }
+      } else {
+        if (badgeEl) {
+          badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40";
+          badgeEl.innerText = `🪙 -${bid} Coins (Challenge Bid)`;
+        }
+      }
+    }
+
+    function refundUnmatchedChallengeIfNeeded() {
+      if (gwActiveChallengeBid && !gwActiveChallengeBid.settled && gwActiveChallengeBid.role === "host" && !gwActiveChallengeBid.opponentJoined) {
+        const bid = gwActiveChallengeBid.bidCoins;
+        gwActiveChallengeBid.settled = true;
+        gwActiveChallengeBid = null;
+        if (bid > 0) adjustPlayerCoins(bid, `↩️ Challenge cancelled/expired — ${bid} 🪙 Coins refunded!`);
+      }
+    }
+
+    // Initialize coin display immediately on page load
+    updateCoinWalletUI();
+
     window.openChallengeGamePicker = function(friendUid = null, friendName = null) {
       const target = (friendUid && friendName)
         ? { uid: friendUid, name: friendName }
@@ -5742,6 +6075,7 @@
           </button>
         `).join("");
       }
+      window.selectChallengeBidAmount(gwSelectedChallengeBid || 100);
       const modalEl = document.getElementById("challengeGamePickerModal");
       if (modalEl) modalEl.classList.remove("hidden");
     };
@@ -5764,16 +6098,37 @@
         showToast("⚠️ No active games available to challenge right now.");
         return;
       }
+      const bidCoins = Math.max(100, Number(gwSelectedChallengeBid) || 100);
+      const walletSt = loadLocalWalletState();
+      if (walletSt.coins < bidCoins) {
+        showToast(`🪙 ${bidCoins} Coins chahiye! Wallet mein ${walletSt.coins} Coins hain — Ad dekh kar earn karein.`);
+        window.closeChallengePickerModal();
+        window.openCoinWalletModal();
+        return;
+      }
+
       const roomCode = String(Math.floor(1000 + Math.random() * 9000));
       const roomId = `GW_${roomCode}`;
       const now = Date.now();
       const expiresAt = now + 60000;
+
+      // Reserve challenger's bid in escrow (auto-refunded if friend declines/expires/host leaves before start)
+      adjustPlayerCoins(-bidCoins);
+      gwActiveChallengeBid = {
+        roomId,
+        bidCoins,
+        potCoins: bidCoins * 2,
+        role: "host",
+        settled: false,
+        opponentJoined: false
+      };
 
       activeGameObj = gameObj;
       window.closeChallengePickerModal();
 
       // 1. Setup room first so it is 100% ready the instant the friend taps Accept
       await setupRoomHost(roomId, true);
+      set(ref(db, `game_rooms/${roomId}/challengeBid`), { bidCoins, potCoins: bidCoins * 2, hostUid: myUid }).catch(() => {});
 
       const challengePayload = {
         gwChallenge: true,
@@ -5794,6 +6149,7 @@
         gameAuthor: gameObj.author || "GameWise",
         roomId,
         roomCode,
+        bidCoins,
         status: "pending",
         createdAt: now,
         expiresAt
@@ -5823,7 +6179,7 @@
       }
 
       if (delivered) {
-        showToast(`⚔️ Challenge sent to ${target.name} for ${gameObj.title}! (Room #${roomCode} • 60s)`);
+        showToast(`⚔️ ${bidCoins} 🪙 Challenge sent to ${target.name} for ${gameObj.title}! (Win ${bidCoins * 2} 🪙)`);
       } else {
         showToast(`⚠️ Could not send challenge. Share Room Code: ${roomCode}`);
       }
@@ -5847,6 +6203,24 @@
         showToast("⏰ 60 seconds expired! Ask them to send a new challenge.");
         renderIncomingGameChallenges();
         return;
+      }
+      const requiredBid = Math.max(0, Number(ch.bidCoins || 0));
+      if (requiredBid > 0) {
+        const myWallet = loadLocalWalletState();
+        if (myWallet.coins < requiredBid) {
+          showToast(`🪙 Accept karne ke liye ${requiredBid} Coins chahiye! Aapke paas ${myWallet.coins} Coins hain.`);
+          window.openCoinWalletModal();
+          return;
+        }
+        adjustPlayerCoins(-requiredBid);
+        gwActiveChallengeBid = {
+          roomId: ch.roomId,
+          bidCoins: requiredBid,
+          potCoins: requiredBid * 2,
+          role: "guest",
+          settled: false,
+          opponentJoined: true
+        };
       }
       await remove(ref(db, `game_challenges/${currentUserUid}/${fromUid}`)).catch(() => {});
       activeGameObj = resolveGameObjectFromRoomData({
@@ -5921,6 +6295,16 @@
         const gTimer = document.getElementById("globalChallengeTimerPill");
         if (gTitle) gTitle.innerText = `🎮 ${topCh.gameTitle || "Game"}`;
         if (gFrom) gFrom.innerText = `Challenged by ${topCh.fromName || "Player"}`;
+        const gBidLine = document.getElementById("globalChallengeBidLine");
+        if (gBidLine) {
+          const bAmt = Math.max(0, Number(topCh.bidCoins || 0));
+          if (bAmt > 0) {
+            gBidLine.innerText = `🪙 Bid: ${bAmt} Coins • Winner Gets ${bAmt * 2} 🪙`;
+            gBidLine.classList.remove("hidden");
+          } else {
+            gBidLine.classList.add("hidden");
+          }
+        }
         if (gTimer) gTimer.innerText = `${topSecs}s`;
         globalPop.dataset.fromUid = topCh.fromUid || "";
         globalPop.classList.remove("hidden");
@@ -5933,7 +6317,7 @@
           <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p class="text-xs font-extrabold text-white">🎮 ${escapeHTML(ch.gameTitle || "Game")} <span class="text-amber-300 font-bold">(${secsLeft}s left)</span></p>
-              <p class="text-[11px] text-slate-300">Challenged by <strong>${escapeHTML(ch.fromName || "Player")}</strong></p>
+              <p class="text-[11px] text-slate-300">Challenged by <strong>${escapeHTML(ch.fromName || "Player")}</strong>${Number(ch.bidCoins || 0) > 0 ? ` • <span class="text-amber-300 font-extrabold">🪙 Bid ${Number(ch.bidCoins)} (Win ${Number(ch.bidCoins) * 2})</span>` : ""}</p>
             </div>
             <div class="flex gap-1.5 no-select">
               <button type="button" onclick="acceptGameChallenge('${escapeHTML(ch.fromUid)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">✅ Accept (${secsLeft}s)</button>
@@ -6941,6 +7325,7 @@
         subEl.innerText = "Well played by everyone!";
       }
 
+      settleActiveChallengeBid(outcome);
       overlay.classList.remove("hidden");
       let secsLeft = 6;
       timerEl.innerText = `Returning to Home Screen in ${secsLeft}s...`;
@@ -7035,6 +7420,7 @@
     };
 
     function enterGameRoom(roomId, oppUid, oppName, botFlag) {
+      if (botFlag) refundUnmatchedChallengeIfNeeded();
       window.__gwMatchEnteredAt = Date.now();
       currentRoomId = roomId;
       currentOpponentUid = oppUid;
@@ -7186,9 +7572,13 @@
 
           const others = activeList.filter(p => p.uid !== currentUserUid);
           if (activeList.length >= 2) {
+            if (gwActiveChallengeBid && gwActiveChallengeBid.roomId === roomId) {
+              gwActiveChallengeBid.opponentJoined = true;
+            }
             const namesSummary = others.map(o => o.name || "Player").join(", ");
+            const bidTag = (gwActiveChallengeBid && gwActiveChallengeBid.roomId === roomId && !gwActiveChallengeBid.settled) ? ` • 🪙 Pot ${gwActiveChallengeBid.potCoins}` : "";
             document.getElementById("opponentBadge").innerText = `${playerName} vs ${namesSummary}`;
-            document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}`;
+            document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}${bidTag}`;
           } else if (peakRoomPlayersCount >= 2 && activeList.length === 1 && activeList[0].uid === currentUserUid && (Date.now() - enteredRoomAt > 6500)) {
             setTimeout(async () => {
               if (document.getElementById("gameModal").classList.contains("hidden") || isBotMatch || currentRoomId !== roomId) return;
@@ -7198,7 +7588,11 @@
               const pObj = (rFull && rFull.players) || {};
               const liveUids = Object.values(pObj).filter(x => x && x.uid).map(x => x.uid);
               if (liveUids.length === 1 && liveUids[0] === currentUserUid && peakRoomPlayersCount >= 2) {
-                showToast("🏠 Opponent left the room — returning to Home Screen...");
+                if (gwActiveChallengeBid && gwActiveChallengeBid.roomId === roomId && !gwActiveChallengeBid.settled) {
+                  settleActiveChallengeBid("win");
+                } else {
+                  showToast("🏠 Opponent left the room — returning to Home Screen...");
+                }
                 window.closeGameModal();
                 window.switchTab("arcade");
               }
@@ -7433,6 +7827,8 @@
         arenaOrientBtn.classList.add("hidden");
         arenaOrientBtn.innerText = "📺";
       }
+      refundUnmatchedChallengeIfNeeded();
+      gwActiveChallengeBid = null;
       GameWiseMasterAI.reset();
       currentRoomId = null;
       peakRoomPlayersCount = 1;
@@ -8624,6 +9020,80 @@
   </script>
 
 
+
+  <!-- ==================== COIN WALLET & REWARDED ADS MODAL ==================== -->
+  <div id="coinWalletModal" class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-md w-full space-y-4 border border-amber-500/40 shadow-2xl max-h-[90vh] overflow-y-auto smooth-scroll">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🪙</div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Coin Wallet</h3>
+            <p class="text-[11px] text-slate-400">Free Play hamesha free hai • Coins sirf 1v1 Challenge ke liye</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCoinWalletModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 text-center">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Balance</p>
+          <p class="text-xl font-extrabold text-amber-300 mt-0.5">🪙 <span id="walletModalBalance">300</span></p>
+        </div>
+        <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3 text-center">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Today's Reward Ads</p>
+          <p class="text-xl font-extrabold text-sky-300 mt-0.5"><span id="walletModalAdsUsed">0</span> / <span id="walletModalAdsMax">10</span></p>
+        </div>
+      </div>
+
+      <!-- Active Ad Countdown Player (Shown only while watching an ad) -->
+      <div id="rewardedAdPlayerBox" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-4 text-center space-y-2.5">
+        <p class="text-xs font-extrabold text-emerald-300" id="rewardedAdStatusTitle">🎬 Watching Rewarded Ad...</p>
+        <p class="text-[11px] text-slate-300" id="rewardedAdStatusDesc">Ad complete hone par coins automatically aapke wallet mein jud jayenge.</p>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="rewardedAdProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:0%"></div>
+        </div>
+        <p class="text-sm font-black text-amber-300" id="rewardedAdTimerLabel">15s remaining...</p>
+      </div>
+
+      <!-- Daily Rewarded Ad Chart -->
+      <div class="space-y-2">
+        <p class="text-xs font-extrabold text-white">📺 Watch Ad &amp; Earn Free Coins (Daily Chart)</p>
+        <div class="space-y-1.5 text-xs">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-white">⚡ Quick Ad (10–15s)</p>
+              <p class="text-[10px] text-slate-400">Ads #1 to #4 today</p>
+            </div>
+            <span class="font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">+100 🪙</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-white">🎬 Standard Ad (15–20s)</p>
+              <p class="text-[10px] text-slate-400">Ads #5 to #8 today</p>
+            </div>
+            <span class="font-extrabold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg">+150 🪙</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-white">🔥 Super Bonus Ad (30s)</p>
+              <p class="text-[10px] text-slate-400">Ads #9 &amp; #10 today</p>
+            </div>
+            <span class="font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+300 🪙</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="watchRewardedAdBtn" onclick="startRewardedAdFlow()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
+        🎬 Watch Ad &amp; Earn +100 🪙
+      </button>
+
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[10px] text-slate-400 leading-relaxed">
+        <strong class="text-slate-200">⚔️ Challenge Rules:</strong> Normal Random Match &amp; AI games 100% free hain. Challenge bhejne par dono players ka barabar bid lagta hai—winner ko double pot milta hai, Draw par coins wapas milte hain, aur beech mein quit karne par opponent jeet jata hai.
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
   <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
@@ -8634,7 +9104,23 @@
         </div>
         <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
-      <p class="text-[11px] text-slate-400">App mein available kisi bhi game ko chunein. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
+      <div class="bg-slate-900/95 border border-amber-500/35 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold text-amber-300">🪙 Select Challenge Bid</span>
+          <span class="text-[11px] font-bold text-slate-300">Wallet: <strong id="challengePickerWalletCoins" class="text-amber-300">300</strong> 🪙</span>
+        </div>
+        <div id="challengeBidButtons" class="grid grid-cols-4 gap-1.5 no-select">
+          <button type="button" onclick="selectChallengeBidAmount(100)" data-bid="100" class="gw-bid-btn bg-amber-500 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg cursor-pointer">100 🪙</button>
+          <button type="button" onclick="selectChallengeBidAmount(200)" data-bid="200" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">200 🪙</button>
+          <button type="button" onclick="selectChallengeBidAmount(300)" data-bid="300" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">300 🪙</button>
+          <button type="button" onclick="selectChallengeBidAmount(500)" data-bid="500" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">500 🪙</button>
+        </div>
+        <div class="flex items-center justify-between text-[10px]">
+          <span id="challengeBidPotSummary" class="text-emerald-300 font-bold">🏆 Winner gets: 200 Coins (100 + 100)</span>
+          <button type="button" onclick="closeChallengePickerModal(); openCoinWalletModal();" class="text-amber-300 underline font-bold cursor-pointer">+ Earn Coins</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400">Dono players ka barabar bid lagega. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
       <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
       <div class="flex justify-end">
         <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
