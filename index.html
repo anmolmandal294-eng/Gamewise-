@@ -497,21 +497,14 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
-    #chatsThreadScreen.gw-chat-fullscreen {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      top: 0;
-      height: 100dvh;
-      max-height: none !important;
-      min-height: 0 !important;
-      border-radius: 0 !important;
-      border: 0 !important;
-      z-index: 62 !important;
+    #chatsThreadScreen {
       background: #060912 !important;
       background-image:
-        radial-gradient(70% 45% at 20% 0%, rgba(56, 189, 248, 0.10) 0%, rgba(6, 9, 18, 0) 70%),
-        radial-gradient(60% 40% at 85% 100%, rgba(99, 102, 241, 0.10) 0%, rgba(6, 9, 18, 0) 70%) !important;
+        radial-gradient(70% 45% at 20% 0%, rgba(56, 189, 248, 0.09) 0%, rgba(6, 9, 18, 0) 70%),
+        radial-gradient(60% 40% at 85% 100%, rgba(99, 102, 241, 0.09) 0%, rgba(6, 9, 18, 0) 70%) !important;
+    }
+    html.light-theme #chatsThreadScreen {
+      background: #f4f7fb !important;
     }
 
     #gwStickyCopyrightFooter {
@@ -532,9 +525,6 @@
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(241, 245, 249, 0.72) 100%) !important;
       border: 1px solid rgba(255, 255, 255, 0.90) !important;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
-    }
-    html.light-theme #chatsThreadScreen.gw-chat-fullscreen {
-      background: #f4f7fb !important;
     }
 
   </style>
@@ -1036,47 +1026,6 @@
         <div id="chatsRequestsList" class="space-y-2 max-h-[54dvh] smooth-scroll"></div>
       </div>
 
-      <!-- Screen 2: Dedicated Full-Height Private Chat Room (No outer page jump!) -->
-      <div id="chatsThreadScreen" class="hidden gw-chat-fullscreen flex flex-col overflow-hidden">
-        <!-- Compact Header: Back + Round Avatar Circle + Name + Quick Actions (Challenge, Block, Report, Unfriend) -->
-        <div class="px-3 pb-2.5 safe-top-pad border-b border-white/10 bg-slate-950/80 backdrop-blur-xl space-y-2 no-select shrink-0">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
-              <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20">P</div>
-              <div class="min-w-0">
-                <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
-                <p id="privateChatSub" class="text-[10px] text-emerald-400 truncate">● Private Messages</p>
-              </div>
-            </div>
-            <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
-              ⚔️ Challenge
-            </button>
-          </div>
-          <!-- Action Pills right below Avatar Header: Block / Report / Unfriend -->
-          <div id="chatRoomQuickActions" class="flex items-center gap-1.5 flex-wrap pl-10">
-            <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Block</button>
-            <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚩 Report</button>
-            <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ Unfriend</button>
-          </div>
-        </div>
-
-        <!-- Dedicated Smooth-Scrolling Chat Messages Body -->
-        <div id="privateChatMessages" class="flex-1 p-3.5 smooth-scroll overscroll-contain space-y-2.5 text-xs bg-slate-950/35">
-          <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
-            <span class="text-3xl mb-2">💬</span>
-            <p data-i18n="privateChatEmpty">Select a friend to start private chat.</p>
-          </div>
-        </div>
-
-        <!-- Bottom Message Input (Pinned cleanly above mobile keyboard, zero page jump) -->
-        <form onsubmit="sendPrivateMessage(event)" class="px-3 pt-2.5 bg-slate-950/90 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));">
-          <input id="privateChatInput" disabled type="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Message..." class="flex-1 bg-white/10 border border-white/15 rounded-full px-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
-          <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow">
-            Send
-          </button>
-        </form>
-      </div>
     </section>
 
     <!-- ==================== TAB 3: LIVE LOUNGE ==================== -->
@@ -7574,15 +7523,21 @@
       }
     }
 
+    let gwSavedScrollY = 0;
     function syncChatThreadViewport() {
       const thread = document.getElementById("chatsThreadScreen");
       if (!thread || thread.classList.contains("hidden")) return;
       const vv = window.visualViewport;
+      const formEl = document.getElementById("privateChatForm");
       if (vv) {
+        const kbOpen = (window.innerHeight - vv.height) > 120;
         thread.style.height = Math.round(vv.height) + "px";
         thread.style.top = Math.round(vv.offsetTop) + "px";
+        if (formEl) {
+          formEl.style.paddingBottom = kbOpen ? "8px" : "max(0.55rem, env(safe-area-inset-bottom, 0px))";
+        }
       } else {
-        thread.style.height = "100dvh";
+        thread.style.height = window.innerHeight + "px";
         thread.style.top = "0px";
       }
       const msgBox = document.getElementById("privateChatMessages");
@@ -7594,16 +7549,21 @@
     function setChatViewportLock(isLocked) {
       const thread = document.getElementById("chatsThreadScreen");
       if (isLocked) {
+        gwSavedScrollY = window.scrollY || 0;
         document.documentElement.style.overflow = "hidden";
         document.body.style.overflow = "hidden";
+        document.body.style.overscrollBehavior = "none";
         syncChatThreadViewport();
+        setTimeout(syncChatThreadViewport, 80);
       } else {
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
+        document.body.style.overscrollBehavior = "";
         if (thread) {
-          thread.style.height = "";
-          thread.style.top = "";
+          thread.style.height = "100dvh";
+          thread.style.top = "0px";
         }
+        window.scrollTo(0, gwSavedScrollY);
       }
     }
 
@@ -7718,6 +7678,10 @@
         ts: Date.now()
       });
       inp.value = "";
+      setTimeout(() => {
+        const box = document.getElementById("privateChatMessages");
+        if (box) box.scrollTop = box.scrollHeight;
+      }, 40);
     };
 
     window.inviteCurrentFriendToGame = function() {
@@ -10577,6 +10541,48 @@
         <p class="text-xs text-slate-400 text-center py-6">Loading Top 10...</p>
       </div>
     </div>
+  </div>
+
+
+  <!-- ==================== DEDICATED FULL-SCREEN PRIVATE CHAT ROOM (DIRECT BODY CHILD — ZERO KEYBOARD JUMP) ==================== -->
+  <div id="chatsThreadScreen" class="hidden fixed inset-x-0 top-0 z-[90] flex flex-col overflow-hidden bg-[#060912]" style="height:100dvh; touch-action:pan-y;">
+    <!-- Pinned Chat Top Bar -->
+    <div class="px-3 pb-2.5 safe-top-pad border-b border-white/10 bg-slate-950/92 backdrop-blur-xl space-y-2 no-select shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
+          <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20">P</div>
+          <div class="min-w-0">
+            <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
+            <p id="privateChatSub" class="text-[10px] text-emerald-400 truncate">● Private Chat</p>
+          </div>
+        </div>
+        <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
+          ⚔️ Challenge
+        </button>
+      </div>
+      <div id="chatRoomQuickActions" class="flex items-center gap-1.5 flex-wrap pl-10">
+        <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Block</button>
+        <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚩 Report</button>
+        <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ Unfriend</button>
+      </div>
+    </div>
+
+    <!-- ONLY THIS MESSAGES AREA SCROLLS (Outer chat screen never scrolls) -->
+    <div id="privateChatMessages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-2.5 text-xs bg-slate-950/40" style="-webkit-overflow-scrolling:touch;">
+      <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
+        <span class="text-3xl mb-2">💬</span>
+        <p data-i18n="privateChatEmpty">Select a friend to start private chat.</p>
+      </div>
+    </div>
+
+    <!-- Pinned Bottom Input Bar (Always visible, sits 0px flush above mobile keyboard) -->
+    <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));">
+      <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 bg-white/10 border border-white/15 rounded-full px-4 py-2.5 text-[15px] text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
+      <button id="privateChatSendBtn" type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0">
+        Send
+      </button>
+    </form>
   </div>
 
   <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
