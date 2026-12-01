@@ -1005,6 +1005,10 @@
       }
     } else if (d.gwType === "GW_REMOTE_MOVE") {
       var payload = d.payload || {};
+      if (payload.__gwMirrorTap) {
+        replaySdkMirroredTap(payload);
+        return;
+      }
       if (payload.type === "AI_TURN" && isOpponentAI() && isTurnBasedMode()) {
         var cur = detectDomTurnOwner() || roomContext.activeTurn;
         if (cur === "ai") performSingleCalmAiStep();
@@ -1019,6 +1023,91 @@
       });
     }
   });
+
+
+  // ==================== REAL-TIME MOVE MIRRORING FOR HOSTED GAMES ====================
+  var sdkReplayingRemoteTap = false;
+  var sdkLastMirrorEmitAt = 0;
+
+  function isSdkIgnoredUiEl(el) {
+    if (!el) return true;
+    var btn = el.closest ? el.closest("button, a, input, select, textarea, [role='button']") : null;
+    if (!btn) return false;
+    var txt = String(btn.innerText || btn.textContent || btn.getAttribute("aria-label") || btn.id || "").toLowerCase();
+    return /(hint|sfx|sound|mute|audio|new|reset|restart|rematch|home|exit|menu|close|setting|help|info|rules|undo|pause)/.test(txt);
+  }
+
+  function replaySdkMirroredTap(p) {
+    if (!p || !p.__gwMirrorTap) return;
+    sdkReplayingRemoteTap = true;
+    var shield = document.getElementById("__gw_sdk_turn_shield");
+    var prevPtr = shield ? shield.style.pointerEvents : "";
+    if (shield) shield.style.pointerEvents = "none";
+    try {
+      var target = null, cx = 0, cy = 0;
+      if (p.isCanvas) {
+        var canvases = document.querySelectorAll("canvas");
+        target = canvases[p.canvasIdx || 0] || canvases[0] || null;
+        if (target) {
+          var r = target.getBoundingClientRect();
+          cx = r.left + (Number(p.nx) || 0.5) * r.width;
+          cy = r.top + (Number(p.ny) || 0.5) * r.height;
+        }
+      } else {
+        if (p.elemId) target = document.getElementById(p.elemId);
+        if (!target && Number.isFinite(p.nx) && Number.isFinite(p.ny)) {
+          cx = p.nx * window.innerWidth;
+          cy = p.ny * window.innerHeight;
+          target = document.elementFromPoint(cx, cy);
+        } else if (target) {
+          var tr = target.getBoundingClientRect();
+          cx = tr.left + tr.width / 2;
+          cy = tr.top + tr.height / 2;
+        }
+      }
+      if (target) {
+        var opts = { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pageX: cx, pageY: cy, button: 0, buttons: 1, pointerId: 1, pointerType: "touch", isPrimary: true, view: window };
+        try { target.dispatchEvent(new PointerEvent("pointerdown", opts)); } catch (e) {}
+        try { target.dispatchEvent(new MouseEvent("mousedown", opts)); } catch (e) {}
+        try { target.dispatchEvent(new PointerEvent("pointerup", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+        try { target.dispatchEvent(new MouseEvent("mouseup", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+        try { target.dispatchEvent(new MouseEvent("click", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+      }
+    } catch (e) {}
+    setTimeout(function () {
+      if (shield && prevPtr) shield.style.pointerEvents = prevPtr;
+      sdkReplayingRemoteTap = false;
+    }, 120);
+  }
+
+  document.addEventListener("pointerdown", function (ev) {
+    if (isOpponentAI() || sdkReplayingRemoteTap) return;
+    if (!ev || !ev.isTrusted) return;
+    if (roomContext.activeTurn === "ai" || roomContext.activeTurn === "opponent") return;
+    var now = Date.now();
+    if (now - sdkLastMirrorEmitAt < 140) return;
+    var target = ev.target;
+    if (!target || isSdkIgnoredUiEl(target)) return;
+    var isCanvas = target.tagName && target.tagName.toLowerCase() === "canvas";
+    var cx = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+    var cy = (ev.touches && ev.touches[0]) ? ev.touches[0].clientY : ev.clientY;
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+    var payload = null;
+    if (isCanvas) {
+      var canvases = Array.prototype.slice.call(document.querySelectorAll("canvas"));
+      var cIdx = Math.max(0, canvases.indexOf(target));
+      var rect = target.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+      payload = { __gwMirrorTap: true, isCanvas: true, canvasIdx: cIdx, nx: Number(Math.max(0, Math.min(1, (cx - rect.left) / rect.width)).toFixed(4)), ny: Number(Math.max(0, Math.min(1, (cy - rect.top) / rect.height)).toFixed(4)), ts: now };
+    } else {
+      payload = { __gwMirrorTap: true, isCanvas: false, elemId: target.id || "", nx: Number(Math.max(0, Math.min(1, cx / Math.max(1, window.innerWidth))).toFixed(4)), ny: Number(Math.max(0, Math.min(1, cy / Math.max(1, window.innerHeight))).toFixed(4)), ts: now };
+    }
+    sdkLastMirrorEmitAt = now;
+    setTimeout(function () {
+      if (Date.now() - lastExplicitSdkActionAt < 140) return;
+      postToHost({ gwType: "GW_MOVE", payload: payload, ts: Date.now() });
+    }, 55);
+  }, true);
 
   function startSdkWatchers() {
     postToHost({ gwType: "GW_SDK_READY", version: SDK_VERSION, ts: Date.now() });
