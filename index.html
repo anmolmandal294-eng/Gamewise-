@@ -766,18 +766,21 @@
 
   <!-- Navigation Tabs -->
   <nav class="px-3 sm:px-4 pt-3 pb-2 max-w-5xl w-full mx-auto no-select">
-    <div class="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer">
+    <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer truncate">
         🎮 <span data-i18n="tabArcade">Arcade</span>
       </button>
-      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer">
+      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
         👥 <span data-i18n="tabFriends">Friends</span>
         <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
-      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer">
+      <button type="button" onclick="switchTab('chats')" id="tab-chats" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
+        💬 <span>Chats</span>
+      </button>
+      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer truncate">
         🌍 <span data-i18n="tabLounge">Global</span>
       </button>
-      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 rounded-lg text-[11px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer">
+      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
         <span id="studioTabIcon">🔒</span> <span data-i18n="tabStudio">Studio</span>
       </button>
     </div>
@@ -839,45 +842,77 @@
         <div id="incomingRequestsList" class="space-y-2"></div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="space-y-4">
-          <div class="glass rounded-2xl p-4">
-            <h3 class="text-sm font-extrabold text-white mb-2">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
-            <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap a friend to open private chat (Works without Gmail login).</p>
-            <div id="myFriendsList" class="space-y-2 max-h-52 smooth-scroll"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-white">🤝 <span data-i18n="myFriendsTitle">My Friends</span> (<span id="friendsCount">0</span>)</h3>
+            <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-pink-400 hover:text-pink-300 cursor-pointer">💬 Open Chats →</button>
           </div>
+          <p data-i18n="myFriendsSub" class="text-[11px] text-slate-400 mb-3">Tap any friend to open full-screen Private Chat.</p>
+          <div id="myFriendsList" class="space-y-2 max-h-80 smooth-scroll"></div>
+        </div>
 
-          <div class="glass rounded-2xl p-4">
-            <h3 data-i18n="liveOnlineTitle" class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
-            <div id="onlinePlayersList" class="space-y-2 max-h-52 smooth-scroll"></div>
+        <div class="glass rounded-2xl p-4">
+          <h3 data-i18n="liveOnlineTitle" class="text-sm font-extrabold text-emerald-400 mb-2">🟢 Live Online Players</h3>
+          <div id="onlinePlayersList" class="space-y-2 max-h-80 smooth-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2B: DEDICATED INSTAGRAM-STYLE PRIVATE CHATS ==================== -->
+    <section id="view-chats" class="hidden mt-2">
+      <!-- Screen 1: Instagram-Style DM Friends List -->
+      <div id="chatsInboxScreen" class="glass rounded-2xl p-4 space-y-3 min-h-[66dvh]">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">💬 Private Chats <span id="chatsInboxCountBadge" class="text-[10px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30 px-2 py-0.5 rounded-full">0</span></h3>
+            <p class="text-[11px] text-slate-400">Kisi bhi friend par tap karke uske saath alag full-screen chat kholein.</p>
+          </div>
+          <button type="button" onclick="switchTab('friends')" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-xl cursor-pointer shrink-0">+ Add Friends</button>
+        </div>
+        <div id="chatsInboxList" class="space-y-2 max-h-[60dvh] smooth-scroll"></div>
+      </div>
+
+      <!-- Screen 2: Dedicated Full-Height Private Chat Room (No outer page jump!) -->
+      <div id="chatsThreadScreen" class="hidden glass rounded-2xl overflow-hidden flex flex-col h-[72dvh] min-h-[420px] max-h-[78dvh] border border-pink-500/25">
+        <!-- Compact Header: Back + Round Avatar Circle + Name + Quick Actions (Challenge, Block, Report, Unfriend) -->
+        <div class="px-3 py-2.5 border-b border-slate-800 bg-slate-900/95 space-y-2 no-select shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
+              <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20">P</div>
+              <div class="min-w-0">
+                <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
+                <p id="privateChatSub" class="text-[10px] text-emerald-400 truncate">● Private Messages</p>
+              </div>
+            </div>
+            <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
+              ⚔️ Challenge
+            </button>
+          </div>
+          <!-- Action Pills right below Avatar Header: Block / Report / Unfriend -->
+          <div id="chatRoomQuickActions" class="flex items-center gap-1.5 flex-wrap pl-10">
+            <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Block</button>
+            <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚩 Report</button>
+            <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ Unfriend</button>
           </div>
         </div>
 
-        <div class="md:col-span-2 glass rounded-2xl overflow-hidden flex flex-col h-[460px]">
-          <div class="px-4 py-3 border-b border-slate-800 bg-slate-900/80 flex items-center justify-between">
-            <div>
-              <h3 id="privateChatHeader" data-i18n="privateChatTitle" class="text-sm font-extrabold text-white">🔒 Private Chat</h3>
-              <p id="privateChatSub" data-i18n="privateChatSub" class="text-[11px] text-slate-400">Select a friend from the left list</p>
-            </div>
-            <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg no-select cursor-pointer">
-              🎮 <span data-i18n="btnChallenge">Challenge</span>
-            </button>
+        <!-- Dedicated Smooth-Scrolling Chat Messages Body -->
+        <div id="privateChatMessages" class="flex-1 p-3.5 smooth-scroll overscroll-contain space-y-2.5 text-xs bg-slate-950/35">
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
+            <span class="text-3xl mb-2">💬</span>
+            <p data-i18n="privateChatEmpty">Select a friend to start private chat.</p>
           </div>
-
-          <div id="privateChatMessages" class="flex-1 p-4 smooth-scroll space-y-2.5 text-xs">
-            <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
-              <span class="text-3xl mb-2">💬</span>
-              <p data-i18n="privateChatEmpty">Once your friend request is accepted, you can chat 100% privately here.</p>
-            </div>
-          </div>
-
-          <form onsubmit="sendPrivateMessage(event)" class="p-3 bg-slate-950/70 border-t border-slate-800 flex gap-2">
-            <input id="privateChatInput" disabled type="text" maxlength="200" placeholder="Select a friend to start private chat..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-pink-500 disabled:opacity-50" />
-            <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl transition no-select">
-              Send
-            </button>
-          </form>
         </div>
+
+        <!-- Bottom Message Input -->
+        <form onsubmit="sendPrivateMessage(event)" class="p-2.5 bg-slate-950/90 border-t border-slate-800 flex gap-2 shrink-0">
+          <input id="privateChatInput" disabled type="text" maxlength="300" placeholder="Message..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-pink-500 disabled:opacity-50" />
+          <button id="privateChatSendBtn" disabled type="submit" data-i18n="btnSend" class="bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition no-select cursor-pointer">
+            Send
+          </button>
+        </form>
       </div>
     </section>
 
@@ -3985,6 +4020,10 @@
           }
         } else if (ev.data.gwType === "GW_REMOTE_MOVE") {
           var p = ev.data.payload || {};
+          if (p.__gwMirrorTap) {
+            replayMirroredOpponentTap(p);
+            return;
+          }
           if (sdkObj.isTurnBasedGame && p.type === "AI_TURN" && isOppBotHidden()) {
             var curO = detectCurrentTurnOwner() || sdkObj.activeTurn;
             if (curO === "ai") performSingleCalmAiStep();
@@ -3994,6 +4033,110 @@
           scoreListeners.forEach(function(fn) { try { fn(Number(ev.data.score) || 0); } catch(e){} });
         }
       });
+
+      // ==================== REAL-TIME LIVE MOVE MIRRORING (CANVAS + BOARD SYNC) ====================
+      var gwReplayingRemoteMove = false;
+      var gwLastNativeMoveSentAt = 0;
+      var gwLastMirrorEmitAt = 0;
+      var origSendMoveFn = sdkObj.sendMove;
+      sdkObj.sendMove = function(payload) {
+        if (!payload || !payload.__gwMirrorTap) gwLastNativeMoveSentAt = Date.now();
+        return origSendMoveFn.call(sdkObj, payload);
+      };
+
+      function isIgnoredUiControl(el) {
+        if (!el) return true;
+        var btn = el.closest ? el.closest("button, a, input, select, textarea, [role='button']") : null;
+        if (!btn) return false;
+        var txt = String(btn.innerText || btn.textContent || btn.getAttribute("aria-label") || btn.id || "").toLowerCase();
+        return /(hint|sfx|sound|mute|audio|new|reset|restart|rematch|home|exit|menu|close|setting|help|info|rules|undo|pause)/.test(txt);
+      }
+
+      function replayMirroredOpponentTap(p) {
+        if (!p || !p.__gwMirrorTap) return;
+        gwReplayingRemoteMove = true;
+        var shield = document.getElementById("__gw_turn_shield");
+        var prevShieldPtr = shield ? shield.style.pointerEvents : "";
+        if (shield) shield.style.pointerEvents = "none";
+        try {
+          var target = null;
+          var cx = 0, cy = 0;
+          if (p.isCanvas) {
+            var canvases = document.querySelectorAll("canvas");
+            target = canvases[p.canvasIdx || 0] || canvases[0] || null;
+            if (target) {
+              var r = target.getBoundingClientRect();
+              cx = r.left + (Number(p.nx) || 0.5) * r.width;
+              cy = r.top + (Number(p.ny) || 0.5) * r.height;
+            }
+          } else {
+            if (p.elemId) target = document.getElementById(p.elemId);
+            if (!target && Number.isFinite(p.nx) && Number.isFinite(p.ny)) {
+              cx = p.nx * window.innerWidth;
+              cy = p.ny * window.innerHeight;
+              target = document.elementFromPoint(cx, cy);
+            } else if (target) {
+              var tr = target.getBoundingClientRect();
+              cx = tr.left + tr.width / 2;
+              cy = tr.top + tr.height / 2;
+            }
+          }
+          if (target) {
+            var opts = { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pageX: cx, pageY: cy, button: 0, buttons: 1, pointerId: 1, pointerType: "touch", isPrimary: true, view: window };
+            try { target.dispatchEvent(new PointerEvent("pointerdown", opts)); } catch (e) {}
+            try { target.dispatchEvent(new MouseEvent("mousedown", opts)); } catch (e) {}
+            try { target.dispatchEvent(new PointerEvent("pointerup", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+            try { target.dispatchEvent(new MouseEvent("mouseup", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+            try { target.dispatchEvent(new MouseEvent("click", Object.assign({}, opts, { buttons: 0 }))); } catch (e) {}
+          }
+        } catch (err) {}
+        setTimeout(function() {
+          if (shield && prevShieldPtr) shield.style.pointerEvents = prevShieldPtr;
+          gwReplayingRemoteMove = false;
+        }, 120);
+      }
+
+      function captureAndMirrorPlayerTap(ev) {
+        if (sdkObj.isBotMatch || gwReplayingRemoteMove) return;
+        if (!ev || !ev.isTrusted) return;
+        if (sdkObj.activeTurn === "ai" || sdkObj.activeTurn === "opponent") return;
+        var now = Date.now();
+        if (now - gwLastMirrorEmitAt < 140) return;
+        var target = ev.target;
+        if (!target || isIgnoredUiControl(target)) return;
+
+        var isCanvas = target.tagName && target.tagName.toLowerCase() === "canvas";
+        var clientX = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+        var clientY = (ev.touches && ev.touches[0]) ? ev.touches[0].clientY : ev.clientY;
+        if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return;
+
+        var payload = null;
+        if (isCanvas) {
+          var canvases = Array.prototype.slice.call(document.querySelectorAll("canvas"));
+          var cIdx = Math.max(0, canvases.indexOf(target));
+          var rect = target.getBoundingClientRect();
+          if (rect.width < 20 || rect.height < 20) return;
+          var nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          var ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          payload = { __gwMirrorTap: true, isCanvas: true, canvasIdx: cIdx, nx: Number(nx.toFixed(4)), ny: Number(ny.toFixed(4)), ts: now };
+        } else {
+          var nx2 = Math.max(0, Math.min(1, clientX / Math.max(1, window.innerWidth)));
+          var ny2 = Math.max(0, Math.min(1, clientY / Math.max(1, window.innerHeight)));
+          payload = { __gwMirrorTap: true, isCanvas: false, elemId: target.id || "", nx: Number(nx2.toFixed(4)), ny: Number(ny2.toFixed(4)), ts: now };
+        }
+
+        gwLastMirrorEmitAt = now;
+        setTimeout(function() {
+          // Only mirror if the game did not already emit a native GameWiseSDK.sendMove()
+          if (Date.now() - gwLastNativeMoveSentAt < 140) return;
+          try {
+            window.parent.postMessage({ gwType: "GW_MOVE", payload: payload }, "*");
+          } catch (e) {}
+        }, 55);
+      }
+
+      document.addEventListener("pointerdown", captureAndMirrorPlayerTap, true);
+
     }
 
     function __gwIframeErrorCatcher() {
@@ -4436,13 +4579,15 @@
             payload: event.data.payload,
             ts: Date.now()
           }).catch(() => {});
-          if (GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
+          const isMirrorTap = Boolean(event.data.payload && event.data.payload.__gwMirrorTap);
+          if (!isMirrorTap && GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
             window.advanceDeviceTurnToNextPlayer(true);
           }
         }
       } else if (event.data.gwType === "GW_MATCH_RESULT") {
-        // Guard: ignore accidental result events fired before the game has actually been playable for 2.5s
+        // Guard: ignore accidental early events or duplicate/late results once a match result is already locked
         if (Date.now() - (window.__gwMatchEnteredAt || 0) < 2500) return;
+        if (currentResultShownKey) return;
         const out = String(event.data.outcome || "").toLowerCase();
         if (out === "win") {
           handleMatchOutcomeTriggered(currentUserUid, playerName, false);
@@ -5452,16 +5597,25 @@
 
     // ==================== NAVIGATION & PROFILE ====================
     window.switchTab = function(tab) {
-      ["arcade", "friends", "lounge", "studio"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add("hidden");
+      ["arcade", "friends", "chats", "lounge", "studio"].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        if (viewEl) viewEl.classList.add("hidden");
         const btn = document.getElementById(`tab-${t}`);
-        btn.classList.remove("bg-indigo-600", "text-white", "shadow");
-        btn.classList.add("text-slate-400");
+        if (btn) {
+          btn.classList.remove("bg-indigo-600", "text-white", "shadow");
+          btn.classList.add("text-slate-400");
+        }
       });
-      document.getElementById(`view-${tab}`).classList.remove("hidden");
+      const targetView = document.getElementById(`view-${tab}`);
+      if (targetView) targetView.classList.remove("hidden");
       const activeBtn = document.getElementById(`tab-${tab}`);
-      activeBtn.classList.add("bg-indigo-600", "text-white", "shadow");
-      activeBtn.classList.remove("text-slate-400");
+      if (activeBtn) {
+        activeBtn.classList.add("bg-indigo-600", "text-white", "shadow");
+        activeBtn.classList.remove("text-slate-400");
+      }
+      if (tab === "chats" && typeof renderChatsInbox === "function") {
+        renderChatsInbox();
+      }
     };
 
     window.openNameEditModal = function() {
@@ -6796,6 +6950,7 @@
       const box = document.getElementById("myFriendsList");
       const friends = Object.values(myFriendsMap);
       document.getElementById("friendsCount").innerText = friends.length;
+      if (typeof renderChatsInbox === "function") renderChatsInbox();
       if (!friends.length) {
         box.innerHTML = `<p class="text-xs text-slate-500">${escapeHTML(t("noFriendsMsg"))}</p>`;
         return;
@@ -6853,12 +7008,96 @@
       }).join("");
     }
 
+    function renderChatsInbox() {
+      const box = document.getElementById("chatsInboxList");
+      const badge = document.getElementById("chatsInboxCountBadge");
+      if (!box) return;
+      const friends = Object.values(myFriendsMap || {});
+      if (badge) badge.innerText = String(friends.length);
+      if (!friends.length) {
+        box.innerHTML = `<div class="py-12 text-center space-y-2 text-slate-400">
+          <div class="text-3xl">💬</div>
+          <p class="text-xs font-bold text-slate-300">Abhi koi friend nahi hai</p>
+          <p class="text-[11px] text-slate-500">Friends tab se players ko friend request bhejein, phir yahan private chat karein.</p>
+        </div>`;
+        return;
+      }
+      const palette = [
+        "from-indigo-500 to-purple-500",
+        "from-pink-500 to-rose-500",
+        "from-sky-500 to-cyan-500",
+        "from-emerald-500 to-teal-500",
+        "from-amber-500 to-orange-500"
+      ];
+      box.innerHTML = friends.map((f, idx) => {
+        const isBlocked = Boolean(blockedUsersMap[f.uid] || f.blocked);
+        const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
+        const grad = palette[idx % palette.length];
+        return `
+        <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-pink-500/40 rounded-2xl p-3 flex items-center justify-between gap-3 transition cursor-pointer">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-full bg-gradient-to-br ${grad} text-white font-black text-base flex items-center justify-center shrink-0 shadow">${escapeHTML(initial)}</div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-white truncate">${escapeHTML(f.name)}</p>
+              <p class="text-[11px] ${isBlocked ? 'text-rose-400' : 'text-slate-400'} truncate">${isBlocked ? '🚫 Blocked • Tap to manage' : 'Tap to open private chat'}</p>
+            </div>
+          </div>
+          <span class="text-xs font-bold text-pink-400 shrink-0">Chat →</span>
+        </button>`;
+      }).join("");
+    }
+
+    window.backToChatsInbox = function() {
+      const inbox = document.getElementById("chatsInboxScreen");
+      const thread = document.getElementById("chatsThreadScreen");
+      if (thread) thread.classList.add("hidden");
+      if (inbox) inbox.classList.remove("hidden");
+      renderChatsInbox();
+    };
+
+    window.chatHeaderToggleBlock = function() {
+      if (!activePrivateFriend) return;
+      window.toggleBlockFriend(activePrivateFriend.uid, activePrivateFriend.name);
+      setTimeout(() => {
+        if (activePrivateFriend) {
+          const isB = Boolean(blockedUsersMap[activePrivateFriend.uid] || (myFriendsMap[activePrivateFriend.uid] && myFriendsMap[activePrivateFriend.uid].blocked));
+          const blkBtn = document.getElementById("chatActionBlockBtn");
+          if (blkBtn) blkBtn.innerText = isB ? "🔓 Unblock" : "🚫 Block";
+        }
+      }, 250);
+    };
+
+    window.chatHeaderReportFriend = function() {
+      if (!activePrivateFriend) return;
+      window.openReportFriendModal(activePrivateFriend.uid, activePrivateFriend.name);
+    };
+
+    window.chatHeaderUnfriend = async function() {
+      if (!activePrivateFriend) return;
+      const uid = activePrivateFriend.uid;
+      const name = activePrivateFriend.name;
+      await window.unfriendPlayer(uid, name);
+      activePrivateFriend = null;
+      window.backToChatsInbox();
+    };
+
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
+      window.switchTab("chats");
+      const inbox = document.getElementById("chatsInboxScreen");
+      const thread = document.getElementById("chatsThreadScreen");
+      if (inbox) inbox.classList.add("hidden");
+      if (thread) thread.classList.remove("hidden");
       renderMyFriends();
+      renderChatsInbox();
+
       const isBlockedNow = Boolean(blockedUsersMap[friendUid] || (myFriendsMap[friendUid] && myFriendsMap[friendUid].blocked));
-      document.getElementById("privateChatHeader").innerText = `🔒 ${friendName}`;
-      document.getElementById("privateChatSub").innerText = isBlockedNow ? "🚫 Blocked — Unblock to chat" : "● Real-time Private Messages";
+      const avEl = document.getElementById("chatRoomAvatar");
+      if (avEl) avEl.innerText = String(friendName || "P").trim().charAt(0).toUpperCase() || "P";
+      const blkBtn = document.getElementById("chatActionBlockBtn");
+      if (blkBtn) blkBtn.innerText = isBlockedNow ? "🔓 Unblock" : "🚫 Block";
+      document.getElementById("privateChatHeader").innerText = friendName;
+      document.getElementById("privateChatSub").innerText = isBlockedNow ? "🚫 Blocked — Unblock to chat" : "● Private Chat";
       document.getElementById("privateChatInput").disabled = isBlockedNow;
       document.getElementById("privateChatInput").placeholder = isBlockedNow ? `${friendName} is blocked. Unblock to chat.` : `Message ${friendName}...`;
       document.getElementById("privateChatSendBtn").disabled = isBlockedNow;
@@ -7809,19 +8048,112 @@
       }, 6000);
     }
 
+    function freezeActiveGameIframe(shouldFreeze) {
+      const frame = document.getElementById("customPlayFrame");
+      if (frame) frame.style.pointerEvents = shouldFreeze ? "none" : "auto";
+    }
+
+    async function resolveAuthoritativeLiveOutcome(proposedWinnerUid, proposedWinnerName, proposedIsDraw) {
+      if (isBotMatch || !currentRoomId) {
+        return { winnerUid: proposedWinnerUid, winnerName: proposedWinnerName, isDraw: Boolean(proposedIsDraw) };
+      }
+      try {
+        const [stSnap, plSnap] = await Promise.all([
+          get(ref(db, `game_rooms/${currentRoomId}/state`)),
+          get(ref(db, `game_rooms/${currentRoomId}/players`))
+        ]);
+        const st = (stSnap && stSnap.exists()) ? stSnap.val() : null;
+        const plObj = (plSnap && plSnap.exists()) ? plSnap.val() : null;
+        if (st && plObj) {
+          const playersList = Object.values(plObj).filter(p => p && p.uid && p.role);
+          const scored = playersList.map(p => ({
+            uid: p.uid,
+            name: p.name || "Player",
+            role: p.role,
+            score: Number(st[`${p.role}Score`] || 0)
+          }));
+          const maxScore = scored.reduce((mx, x) => Math.max(mx, x.score), 0);
+          // When the game uses live synced scores (e.g. Dots & Boxes, Arcade, Score Battles),
+          // decide the single true winner strictly from the real synced Firebase scores!
+          if (scored.length >= 2 && maxScore > 0) {
+            scored.sort((a, b) => b.score - a.score);
+            if (scored[0].score > scored[1].score) {
+              return { winnerUid: scored[0].uid, winnerName: scored[0].name, isDraw: false };
+            } else {
+              return { winnerUid: "", winnerName: "", isDraw: true };
+            }
+          }
+        }
+      } catch (e) {}
+      return { winnerUid: proposedWinnerUid, winnerName: proposedWinnerName, isDraw: Boolean(proposedIsDraw) };
+    }
+
     async function handleMatchOutcomeTriggered(winnerUid, winnerName, isDraw = false) {
-      const resultKey = isDraw ? "draw" : `win_${winnerUid}`;
-      if (currentResultShownKey === resultKey) return;
-      currentResultShownKey = resultKey;
+      // STRICT LOCK: Once a round's result is locked/shown, NEVER allow a second result to flip Win <-> Lose!
+      if (currentResultShownKey) return;
 
       if (!isBotMatch && currentRoomId) {
-        await set(ref(db, `game_rooms/${currentRoomId}/matchResult`), {
-          winnerUid: isDraw ? "" : winnerUid,
-          winnerName: isDraw ? "" : winnerName,
-          isDraw: Boolean(isDraw),
-          ts: Date.now()
-        }).catch(() => {});
+        const roomAtCall = currentRoomId;
+        const resolved = await resolveAuthoritativeLiveOutcome(winnerUid, winnerName, isDraw);
+        if (currentResultShownKey || currentRoomId !== roomAtCall) return;
+
+        const resultRef = ref(db, `game_rooms/${roomAtCall}/matchResult`);
+        let finalRes = null;
+        try {
+          const tx = await runTransaction(resultRef, (existing) => {
+            // Atomic first-writer-wins: if a locked result already exists, DO NOT overwrite it!
+            if (existing && (existing.locked || existing.ts)) return;
+            return {
+              locked: true,
+              winnerUid: resolved.isDraw ? "" : (resolved.winnerUid || ""),
+              winnerName: resolved.isDraw ? "" : (resolved.winnerName || ""),
+              isDraw: Boolean(resolved.isDraw),
+              reportedBy: currentUserUid || "",
+              ts: Date.now()
+            };
+          });
+          if (tx && tx.snapshot && tx.snapshot.exists()) {
+            finalRes = tx.snapshot.val();
+          }
+        } catch (e) {}
+
+        if (!finalRes) {
+          const fallbackSnap = await get(resultRef).catch(() => null);
+          if (fallbackSnap && fallbackSnap.exists()) {
+            finalRes = fallbackSnap.val();
+          } else {
+            finalRes = {
+              locked: true,
+              winnerUid: resolved.isDraw ? "" : (resolved.winnerUid || ""),
+              winnerName: resolved.isDraw ? "" : (resolved.winnerName || ""),
+              isDraw: Boolean(resolved.isDraw)
+            };
+          }
+        }
+
+        const lockedKey = finalRes.isDraw ? "draw" : `win_${finalRes.winnerUid}`;
+        if (currentResultShownKey) return;
+        currentResultShownKey = lockedKey;
+        freezeActiveGameIframe(true);
+
+        setTimeout(() => {
+          if (document.getElementById("gameModal").classList.contains("hidden")) return;
+          if (currentResultShownKey !== lockedKey) return;
+          if (finalRes.isDraw) {
+            showMatchResultAnimation("draw", "");
+          } else if (finalRes.winnerUid === currentUserUid) {
+            showMatchResultAnimation("win", playerName);
+          } else {
+            showMatchResultAnimation("lose", finalRes.winnerName || currentOpponentName);
+          }
+        }, 320);
+        return;
       }
+
+      // Bot / Solo match local outcome
+      const resultKey = isDraw ? "draw" : `win_${winnerUid}`;
+      currentResultShownKey = resultKey;
+      freezeActiveGameIframe(true);
 
       setTimeout(() => {
         if (document.getElementById("gameModal").classList.contains("hidden")) return;
@@ -7833,12 +8165,13 @@
         } else {
           showMatchResultAnimation("lose", winnerName || currentOpponentName);
         }
-      }, 380);
+      }, 320);
     }
 
     window.requestMatchRematch = async function() {
       clearMatchResultTimers();
       currentResultShownKey = "";
+      freezeActiveGameIframe(false);
       window.__gwMatchEnteredAt = Date.now();
       const overlay = document.getElementById("matchResultOverlay");
       if (overlay) {
@@ -7977,6 +8310,7 @@
 
       clearMatchResultTimers();
       currentResultShownKey = "";
+      freezeActiveGameIframe(false);
       peakRoomPlayersCount = 1;
       const enteredRoomAt = Date.now();
       const resOverlay = document.getElementById("matchResultOverlay");
@@ -7990,13 +8324,16 @@
         onValue(activeRoomResultRef, (snap) => {
           if (!snap.exists()) {
             currentResultShownKey = "";
+            freezeActiveGameIframe(false);
             if (resOverlay) resOverlay.classList.add("hidden");
             return;
           }
           const res = snap.val();
           const key = res.isDraw ? "draw" : `win_${res.winnerUid}`;
-          if (currentResultShownKey === key) return;
+          // Strict Single-Render Lock: once this round's result is shown, NEVER flip it!
+          if (currentResultShownKey) return;
           currentResultShownKey = key;
+          freezeActiveGameIframe(true);
           if (res.isDraw) {
             showMatchResultAnimation("draw", "");
           } else if (res.winnerUid === currentUserUid) {
@@ -8297,6 +8634,7 @@
       currentRoomId = null;
       peakRoomPlayersCount = 1;
       currentResultShownKey = "";
+      freezeActiveGameIframe(false);
       const resOverlay = document.getElementById("matchResultOverlay");
       if (resOverlay) resOverlay.classList.add("hidden");
 
