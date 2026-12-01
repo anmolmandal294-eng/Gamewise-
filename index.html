@@ -6993,6 +6993,83 @@
 
     updateDailyStreakUI();
 
+
+    // ==================== SMOOTH PULL-TO-REFRESH GESTURE (TOP STRETCH) ====================
+    (function initPullToRefresh() {
+      let startY = 0;
+      let pulling = false;
+      let pullDist = 0;
+      const THRESHOLD = 82;
+
+      function isPullAllowed() {
+        if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return false;
+        const gm = document.getElementById("gameModal");
+        if (gm && !gm.classList.contains("hidden")) return false;
+        const ct = document.getElementById("chatsThreadScreen");
+        if (ct && !ct.classList.contains("hidden")) return false;
+        const adm = document.getElementById("adminFullScreenWindow");
+        if (adm && !adm.classList.contains("hidden")) return false;
+        return true;
+      }
+
+      function updatePill(dist, releasing = false) {
+        const pill = document.getElementById("gwPullRefreshPill");
+        const icon = document.getElementById("gwPullRefreshIcon");
+        const txt = document.getElementById("gwPullRefreshText");
+        if (!pill) return;
+        if (dist <= 6 && !releasing) {
+          pill.style.opacity = "0";
+          pill.style.transform = "translate(-50%, -60px)";
+          return;
+        }
+        const clamped = Math.min(96, dist);
+        pill.style.opacity = String(Math.min(1, clamped / 45));
+        pill.style.transform = `translate(-50%, ${Math.round(clamped * 0.65)}px)`;
+        if (releasing) {
+          if (icon) icon.innerText = "🔄";
+          if (txt) txt.innerText = "Refreshing...";
+        } else if (dist >= THRESHOLD) {
+          if (icon) icon.innerText = "↻";
+          if (txt) txt.innerText = "Release to refresh";
+        } else {
+          if (icon) icon.innerText = "↓";
+          if (txt) txt.innerText = "Pull to refresh";
+        }
+      }
+
+      window.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1 || !isPullAllowed()) return;
+        startY = e.touches[0].clientY;
+        pulling = true;
+        pullDist = 0;
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (!pulling || !e.touches || e.touches.length !== 1) return;
+        if ((window.scrollY || 0) > 2) { pulling = false; updatePill(0); return; }
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 14) {
+          pullDist = Math.min(120, dy * 0.6);
+          updatePill(pullDist, false);
+        } else {
+          pullDist = 0;
+          updatePill(0, false);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchend", () => {
+        if (!pulling) return;
+        pulling = false;
+        if (pullDist >= THRESHOLD) {
+          updatePill(70, true);
+          setTimeout(() => window.location.reload(), 260);
+        } else {
+          updatePill(0, false);
+        }
+        pullDist = 0;
+      }, { passive: true });
+    })();
+
     // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
     updateRewardedAdAvailabilityUI();
@@ -7534,7 +7611,7 @@
         thread.style.height = Math.round(vv.height) + "px";
         thread.style.top = Math.round(vv.offsetTop) + "px";
         if (formEl) {
-          formEl.style.paddingBottom = kbOpen ? "8px" : "max(0.55rem, env(safe-area-inset-bottom, 0px))";
+          formEl.style.paddingBottom = kbOpen ? "16px" : "max(0.85rem, env(safe-area-inset-bottom, 0px))";
         }
       } else {
         thread.style.height = window.innerHeight + "px";
@@ -7611,6 +7688,20 @@
       window.backToChatsInbox();
     };
 
+    window.chatHeaderClearChat = async function() {
+      if (!activePrivateFriend || !activePrivateFriend.chatId) return;
+      try {
+        await remove(ref(db, `private_chats/${activePrivateFriend.chatId}`));
+        const box = document.getElementById("privateChatMessages");
+        if (box) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">Chat cleared. Say Hi to ${escapeHTML(activePrivateFriend.name)}! 👋</p>`;
+        }
+        showToast("🧹 Chat cleared!");
+      } catch (e) {
+        showToast("⚠️ Could not clear chat right now.");
+      }
+    };
+
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       window.switchTab("chats");
@@ -7645,17 +7736,29 @@
           return;
         }
         const msgs = [];
+        const nowMs = Date.now();
+        const TTL_24H_MS = 86400000;
         snap.forEach(c => {
           const m = c.val();
+          if (!m) return;
+          // Hidden silent 24-hour auto-delete for private chats
+          if (m.ts && (nowMs - Number(m.ts) >= TTL_24H_MS)) {
+            remove(ref(db, `private_chats/${chatId}/${c.key}`)).catch(() => {});
+            return;
+          }
           const isMe = m.senderUid === currentUserUid;
           msgs.push(`
             <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-              <div class="px-3 py-2 rounded-2xl max-w-[80%] break-words ${isMe ? 'bg-pink-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
+              <div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words ${isMe ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">
                 ${cleanText(m.text)}
               </div>
             </div>
           `);
         });
+        if (!msgs.length) {
+          box.innerHTML = `<p class="text-center text-xs text-slate-500 mt-10">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
+          return;
+        }
         box.innerHTML = msgs.join("");
         box.scrollTop = box.scrollHeight;
       });
@@ -10565,6 +10668,7 @@
         <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Block</button>
         <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚩 Report</button>
         <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ Unfriend</button>
+        <button type="button" id="chatActionClearBtn" onclick="chatHeaderClearChat()" class="text-[10px] bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🧹 Clear Chat</button>
       </div>
     </div>
 
@@ -10576,13 +10680,20 @@
       </div>
     </div>
 
-    <!-- Pinned Bottom Input Bar (Always visible, sits 0px flush above mobile keyboard) -->
-    <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));">
-      <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 bg-white/10 border border-white/15 rounded-full px-4 py-2.5 text-[15px] text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
-      <button id="privateChatSendBtn" type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0">
+    <!-- Pinned Bottom Input Bar (Zero bottom clipping above mobile keyboard) -->
+    <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));">
+      <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-[15px] leading-snug text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
+      <button id="privateChatSendBtn" type="submit" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-extrabold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0 leading-none">
         Send
       </button>
     </form>
+  </div>
+
+
+  <!-- Liquid Glass Pull-to-Refresh Indicator -->
+  <div id="gwPullRefreshPill" class="fixed top-3 left-1/2 -translate-x-1/2 z-[115] pointer-events-none opacity-0 transition-all duration-150 bg-slate-900/95 backdrop-blur-xl border border-white/20 text-sky-300 text-xs font-extrabold px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" style="transform: translate(-50%, -60px);">
+    <span id="gwPullRefreshIcon">↓</span>
+    <span id="gwPullRefreshText">Pull to refresh</span>
   </div>
 
   <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
