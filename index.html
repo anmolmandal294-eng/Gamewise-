@@ -55,6 +55,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./gamewise-moderation.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
   <style>
     :root {
       --safe-top: env(safe-area-inset-top, 0px);
@@ -562,6 +563,73 @@
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
     }
 
+
+    /* Google Material Symbols Rounded — Crisp Native Vector Icons */
+    .gw-ico {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      vertical-align: middle;
+      -webkit-font-smoothing: antialiased;
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+      flex-shrink: 0;
+    }
+    .gw-ico-sm { font-size: 13px; }
+    .gw-ico-lg { font-size: 20px; }
+
+    /* Bespoke Liquid Glass Per-Game Player Counter Pill */
+    .gw-live-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: rgba(8, 12, 22, 0.72);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      backdrop-filter: blur(12px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .gw-live-count-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.65);
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gw-live-count-pill.is-active {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(6, 18, 20, 0.78);
+    }
+    .gw-live-count-pill.is-active .gw-live-count-dot {
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.9);
+    }
+    .gw-live-count-num {
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1;
+      color: rgba(226, 232, 240, 0.9);
+    }
+    .gw-live-count-pill.is-active .gw-live-count-num {
+      color: #ecfdf5;
+    }
+
+
   </style>
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
   <style id="gw-splash-styles">
@@ -869,8 +937,8 @@
 
         <!-- Passwordless Gmail-Verified Admin Button -->
         <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
-          <span class="flex items-center gap-2"><span>🛡️</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
-          <span id="menuAdminStatusPill" class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded">🔒 Gmail Auth</span>
+          <span class="flex items-center gap-2"><span class="gw-ico text-amber-300" aria-hidden="true">admin_panel_settings</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
+          <span id="menuAdminStatusPill" class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded"><span class="gw-ico gw-ico-sm" aria-hidden="true">lock</span> Gmail Auth</span>
         </button>
       </div>
 
@@ -904,13 +972,13 @@
         <span id="onlineCountText">1</span> <span class="hidden sm:inline" data-i18n="onlineLabel">Online</span>
       </span>
       <button type="button" onclick="openCoinWalletModal()" id="headerCoinBoxBtn" title="GameWise Coins, Daily Tasks & Rewarded Ads" class="relative text-[10px] sm:text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full font-extrabold flex items-center gap-1 transition cursor-pointer shadow-sm shrink-0 whitespace-nowrap">
-        <span>🪙</span>
+        <span class="gw-ico gw-ico-sm text-amber-300" aria-hidden="true">monetization_on</span>
         <span id="headerCoinBalance">100</span>
         <span class="text-[9px] sm:text-[10px] bg-amber-400 text-slate-950 font-black px-1 rounded-full leading-tight">+</span>
         <span id="headerMissionDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-ping"></span>
       </button>
       <button type="button" onclick="handleHeaderProfileClick()" id="playerTag" class="text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[88px] sm:max-w-[195px] min-w-0 shrink cursor-pointer">
-        <span class="truncate">👤 Player</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">person</span> <span class="truncate">Player</span>
       </button>
     </div>
   </header>
@@ -919,21 +987,21 @@
   <nav class="px-3 sm:px-4 pt-3 pb-2 max-w-5xl w-full mx-auto no-select">
     <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
       <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer truncate">
-        🎮 <span data-i18n="tabArcade">Arcade</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">sports_esports</span> <span data-i18n="tabArcade">Arcade</span>
       </button>
       <button type="button" onclick="switchTab('friends')" id="tab-friends" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        👥 <span data-i18n="tabFriends">Friends</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">group</span> <span data-i18n="tabFriends">Friends</span>
         <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
       <button type="button" onclick="switchTab('chats')" id="tab-chats" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        💬 <span>Chats</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">chat_bubble</span> <span>Chats</span>
         <span id="chatsTabReqBadge" class="hidden absolute -top-1 -right-0.5 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
       </button>
       <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer truncate">
-        🌍 <span data-i18n="tabLounge">Global</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">public</span> <span data-i18n="tabLounge">Global</span>
       </button>
       <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        <span id="studioTabIcon">🔒</span> <span data-i18n="tabStudio">Studio</span>
+        <span id="studioTabIcon"><span class="gw-ico gw-ico-sm" aria-hidden="true">lock</span></span> <span data-i18n="tabStudio">Studio</span>
       </button>
     </div>
   </nav>
@@ -952,14 +1020,14 @@
         </div>
         <div class="flex flex-wrap gap-2 w-full md:w-auto no-select">
           <button type="button" onclick="quickRandomGame()" class="flex-1 md:flex-initial bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white gw-force-white font-bold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition cursor-pointer">
-            ⚡ <span data-i18n="btnRandomMatch">Random Match</span>
+            <span class="gw-ico text-white" aria-hidden="true">bolt</span> <span data-i18n="btnRandomMatch">Random Match</span>
           </button>
           <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800/95 hover:bg-slate-700 border border-slate-600/80 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
-            🔑 <span data-i18n="btnRoomCode">Room Code</span>
+            <span class="gw-ico text-amber-300" aria-hidden="true">vpn_key</span> <span data-i18n="btnRoomCode">Room Code</span>
           </button>
           <button type="button" onclick="openWeeklyLeaderboardModal()" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 font-extrabold text-xs px-3 py-3 rounded-xl transition cursor-pointer flex items-center gap-1.5">
-            <span>🏆 Top 10</span>
-            <span id="heroDailyStreakPill" class="text-[10px] bg-orange-500/25 text-orange-300 border border-orange-400/35 px-1.5 py-0.5 rounded-full font-black">🔥 1d</span>
+            <span class="inline-flex items-center gap-1"><span class="gw-ico gw-ico-sm text-amber-300" aria-hidden="true">emoji_events</span> Top 10</span>
+            <span id="heroDailyStreakPill" class="text-[10px] bg-orange-500/25 text-orange-300 border border-orange-400/35 px-1.5 py-0.5 rounded-full font-black"><span class="gw-ico gw-ico-sm text-orange-400" aria-hidden="true">local_fire_department</span> 1d</span>
           </button>
         </div>
       </div>
@@ -968,29 +1036,29 @@
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <h3 data-i18n="gamesSectionTitle" class="text-sm font-extrabold text-slate-200">🔥 Zero-Lag Multiplayer Games</h3>
+            <h3 data-i18n="gamesSectionTitle" class="text-sm font-extrabold text-slate-200"><span class="gw-ico text-amber-400" aria-hidden="true">local_fire_department</span> Zero-Lag Multiplayer Games</h3>
             <span id="gameCountLabel" class="text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">Syncing...</span>
           </div>
           <div id="arcadeCategoryFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
             <button type="button" onclick="setArcadeCategoryFilter('all')" id="cat-filter-all" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0">All</button>
-            <button type="button" onclick="setArcadeCategoryFilter('board')" id="cat-filter-board" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">♟️ Board</button>
-            <button type="button" onclick="setArcadeCategoryFilter('puzzle')" id="cat-filter-puzzle" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🧩 Puzzle</button>
-            <button type="button" onclick="setArcadeCategoryFilter('action')" id="cat-filter-action" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">⚔️ Action</button>
-            <button type="button" onclick="setArcadeCategoryFilter('arcade')" id="cat-filter-arcade" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🕹️ Arcade</button>
+            <button type="button" onclick="setArcadeCategoryFilter('board')" id="cat-filter-board" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">grid_view</span> Board</button>
+            <button type="button" onclick="setArcadeCategoryFilter('puzzle')" id="cat-filter-puzzle" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">extension</span> Puzzle</button>
+            <button type="button" onclick="setArcadeCategoryFilter('action')" id="cat-filter-action" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">swords</span> Action</button>
+            <button type="button" onclick="setArcadeCategoryFilter('arcade')" id="cat-filter-arcade" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">sports_esports</span> Arcade</button>
           </div>
         </div>
         <!-- Smart Auto-Classified Mode (Online/Offline) & Player Size (Solo/2P/Squad) Strip -->
         <div class="flex flex-wrap items-center justify-between gap-2 no-select">
           <div id="arcadeModeFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button type="button" onclick="setArcadeModeFilter('all')" id="mode-filter-all" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white gw-force-white transition cursor-pointer shrink-0">All Modes</button>
-            <button type="button" onclick="setArcadeModeFilter('online')" id="mode-filter-online" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🌐 Online Multiplayer</button>
-            <button type="button" onclick="setArcadeModeFilter('offline')" id="mode-filter-offline" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">📴 Offline Games</button>
+            <button type="button" onclick="setArcadeModeFilter('online')" id="mode-filter-online" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">public</span> Online Multiplayer</button>
+            <button type="button" onclick="setArcadeModeFilter('offline')" id="mode-filter-offline" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">wifi_off</span> Offline Games</button>
           </div>
           <div id="arcadeSizeFilters" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
             <button type="button" onclick="setArcadeSizeFilter('all')" id="size-filter-all" class="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-600 text-white gw-force-white transition cursor-pointer shrink-0">Any</button>
-            <button type="button" onclick="setArcadeSizeFilter('solo')" id="size-filter-solo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">👤 Solo</button>
-            <button type="button" onclick="setArcadeSizeFilter('duo')" id="size-filter-duo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">👥 2P</button>
-            <button type="button" onclick="setArcadeSizeFilter('squad')" id="size-filter-squad" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🛡️ Squad</button>
+            <button type="button" onclick="setArcadeSizeFilter('solo')" id="size-filter-solo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">person</span> Solo</button>
+            <button type="button" onclick="setArcadeSizeFilter('duo')" id="size-filter-duo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">group</span> 2P</button>
+            <button type="button" onclick="setArcadeSizeFilter('squad')" id="size-filter-squad" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">groups</span> Squad</button>
           </div>
         </div>
         <div id="gamesGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3"></div>
@@ -1016,8 +1084,8 @@
       <div id="myFriendsList" class="hidden"></div>
       <div class="glass rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 data-i18n="liveOnlineTitle" class="text-sm sm:text-base font-extrabold text-emerald-400">🟢 Live Online Players</h3>
-          <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer">💬 Go to Chats →</button>
+          <h3 data-i18n="liveOnlineTitle" class="text-sm sm:text-base font-extrabold text-emerald-400"><span class="gw-ico text-emerald-400" aria-hidden="true">sensors</span> Live Online Players</h3>
+          <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">chat_bubble</span> Go to Chats →</button>
         </div>
         <p class="text-[11px] text-slate-400">Online players ko friend request bhejein — accepted friends aapke <strong>Chats</strong> tab mein dikhenge.</p>
         <div id="onlinePlayersList" class="space-y-2 max-h-[60dvh] smooth-scroll"></div>
@@ -1042,7 +1110,7 @@
 
         <!-- Instant Live Search Input with 1-Tap Clear -->
         <div class="relative">
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><span class="gw-ico gw-ico-sm" aria-hidden="true">search</span></span>
           <input id="chatsSearchInput" type="text" autocomplete="off" oninput="handleChatsInstantSearch()" placeholder="Search friends or online players..." class="w-full bg-slate-900/95 border border-slate-800 focus:border-indigo-500/60 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
           <button type="button" id="chatsSearchClearBtn" onclick="clearChatsSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold px-1 cursor-pointer">✕</button>
         </div>
@@ -1768,7 +1836,7 @@
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
       <div id="waitLobbyRosterBox" class="hidden mt-3 w-full max-w-xs bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-3 space-y-1.5 text-left"></div>
       <button type="button" id="waitStartWithAiBtn" onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer">
-        🤖 <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">smart_toy</span> <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
       </button>
     </div>
 
@@ -1780,7 +1848,7 @@
 
       <!-- Compact Corner Floating Chat Icon Button -->
       <button type="button" id="floatingChatToggleBtn" onclick="openFloatingChatBox()" aria-label="Open Chat" class="absolute bottom-16 right-2.5 z-40 w-10 h-10 rounded-full gw-floating-chat-btn text-white flex items-center justify-center text-lg transition active:scale-95 no-select cursor-pointer">
-        <span>💬</span>
+        <span class="gw-ico gw-ico-lg" aria-hidden="true">chat</span>
         <span id="floatingChatUnreadBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
       </button>
 
@@ -1893,7 +1961,7 @@
     <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-sky-500/35">
       <div class="flex items-center justify-between">
         <div>
-          <h3 id="playerModalTitle" class="text-sm font-extrabold text-sky-300">👤 Player Profile</h3>
+          <h3 id="playerModalTitle" class="text-sm font-extrabold text-sky-300"><span class="gw-ico text-sky-300" aria-hidden="true">person</span> Player Profile</h3>
           <p id="playerModalRoleBadge" class="text-[10px] font-bold text-slate-400">Guest Player (Random)</p>
         </div>
         <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">×</button>
@@ -1913,7 +1981,7 @@
         <div id="playerGuestLoginBox" class="space-y-2">
           <p class="text-[10px] text-slate-400 leading-snug">Official <strong>Registered Player</strong> banne ke liye Google se sign in karein (rename option hamesha rahega):</p>
           <button type="button" id="playerGoogleLoginBtn" onclick="signInRegisteredPlayerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow cursor-pointer">
-            <span>🔐</span><span>Sign in as Official Player</span>
+            <span class="gw-ico gw-ico-sm text-slate-900" aria-hidden="true">login</span><span>Sign in as Official Player</span>
           </button>
         </div>
         <div id="playerRegisteredInfoBox" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1.5">
@@ -2504,10 +2572,10 @@
         }
       } else if (registeredPlayerProfile && registeredPlayerProfile.email) {
         tagBtn.className = "text-[10px] sm:text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-extrabold text-emerald-300 transition flex items-center gap-1 max-w-[110px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        tagBtn.innerHTML = `<span class="truncate">✅ ${escapeHTML(playerName)}</span>`;
+        tagBtn.innerHTML = `<span class="gw-ico gw-ico-sm text-emerald-400">verified</span><span class="truncate">${escapeHTML(playerName)}</span>`;
       } else {
         tagBtn.className = "text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[95px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        tagBtn.innerHTML = `<span class="truncate">👤 ${escapeHTML(playerName)}</span>`;
+        tagBtn.innerHTML = `<span class="gw-ico gw-ico-sm">person</span><span class="truncate">${escapeHTML(playerName)}</span>`;
       }
     }
 
@@ -5096,6 +5164,7 @@
             name: cleanDispName,
             roleBadge: p.roleBadge || "player",
             isVerifiedBadge: Boolean(p.isVerifiedBadge),
+            activeGameId: (!p.isAI && p.activeGameId) ? String(p.activeGameId) : "",
             lang: isSelfDevice ? currentLang : (p.lang || "en")
           });
         });
@@ -5110,6 +5179,7 @@
           uid: currentUserUid,
           deviceId: deviceId,
           name: playerName,
+          activeGameId: gwMyActiveGameId || "",
           lang: currentLang
         });
       }
@@ -5117,6 +5187,9 @@
 
       latestOnlineList = activeRealUsers;
       const count = Math.max(1, activeRealUsers.length);
+      if (typeof syncLiveGamePlayerCountsFromPresence === "function") {
+        syncLiveGamePlayerCountsFromPresence(activeRealUsers);
+      }
       document.getElementById("onlineCountText").innerText = count;
       document.getElementById("adminStatOnline").innerText = count;
 
@@ -6748,104 +6821,85 @@
         return;
       }
 
-      // MODE B: Admin-configured Real Direct Ad URL — Strict Active-View & Network Monitor
+      // MODE B: Admin-configured Real Direct Ad URL — Full-Screen Viewer with Reverse Countdown (15, 14, 13...) & Close Cross
       const adUrl = gwOwnerRewardedAdUrl.trim();
-      let adWin = null;
-      try {
-        adWin = window.open(adUrl, "_blank");
-      } catch (e) {
-        adWin = null;
-      }
-      if (!adWin || adWin.closed) {
-        showToast("⚠️ Ad blocked / not available. Please allow popups to watch ads.");
-        return;
-      }
-
       gwRewardedAdRunning = true;
       updateCoinWalletUI();
 
-      const box = document.getElementById("rewardedAdPlayerBox");
-      const titleEl = document.getElementById("rewardedAdStatusTitle");
-      const descEl = document.getElementById("rewardedAdStatusDesc");
-      const barEl = document.getElementById("rewardedAdProgressBar");
-      const timerEl = document.getElementById("rewardedAdTimerLabel");
-      if (box) box.classList.remove("hidden");
-      if (titleEl) titleEl.innerText = `🎬 Verifying Live Ad (+${tier.coins} 🪙)`;
-      if (descEl) descEl.innerText = `Ad tab mein ${tier.seconds}s tak poora ad dekhein. Jaldi band karne ya net katne par coins nahi milenge.`;
+      // Hide Coin Wallet temporarily while full-screen ad plays; re-opens automatically when user taps ✕!
+      const walletModal = document.getElementById("coinWalletModal");
+      if (walletModal) walletModal.classList.add("hidden");
 
-      const requiredMs = tier.seconds * 1000;
-      const startedAt = Date.now();
-      let leftAppForAd = false;
-      let verifiedComplete = false;
-      let offlineDetected = false;
+      const overlay = document.getElementById("gwRewardedAdOverlay");
+      const frame = document.getElementById("gwRewardedAdFrame");
+      const titleEl = document.getElementById("gwAdOverlayTitle");
+      const extLink = document.getElementById("gwAdOverlayOpenExt");
+      const cdPill = document.getElementById("gwAdCountdownPill");
+      const closeBtn = document.getElementById("gwAdCloseCrossBtn");
+      const progBar = document.getElementById("gwAdOverlayProgressBar");
 
-      if (barEl) barEl.style.width = "0%";
-      if (timerEl) timerEl.innerText = `Watching Ad: ${tier.seconds}s left...`;
+      if (titleEl) titleEl.innerText = `${tier.label} • +${tier.coins} Coins`;
+      if (extLink) extLink.href = adUrl;
+      if (closeBtn) closeBtn.classList.add("hidden");
+      if (cdPill) {
+        cdPill.classList.remove("hidden");
+        cdPill.innerText = `${tier.seconds}s`;
+      }
+      if (progBar) progBar.style.width = "0%";
+      if (frame) frame.src = adUrl;
+      if (overlay) overlay.classList.remove("hidden");
 
-      const onOffline = () => {
-        offlineDetected = true;
+      let remainingSec = Math.max(5, Math.floor(Number(tier.seconds) || 15));
+      const totalSec = remainingSec;
+      let adCompleted = false;
+
+      const onOfflineAbort = () => {
+        if (adCompleted) return;
+        if (overlay) overlay.classList.add("hidden");
+        if (frame) frame.src = "about:blank";
+        if (walletModal) walletModal.classList.remove("hidden");
         abortRewardedAdSession("❌ Internet disconnected — Ad failed, no coins credited.");
       };
-
-      const onVisibilityChange = () => {
-        if (!gwRewardedAdRunning) return;
-        if (document.hidden) {
-          leftAppForAd = true;
-        } else {
-          // User returned to GameWise from the Ad tab
-          const elapsed = Date.now() - startedAt;
-          if (offlineDetected || navigator.onLine === false) {
-            abortRewardedAdSession("❌ Network error — Ad not verified, no coins credited.");
-            return;
-          }
-          if (elapsed >= requiredMs) {
-            verifiedComplete = true;
-            grantVerifiedAdReward();
-          } else if (leftAppForAd && elapsed < requiredMs - 800) {
-            const watchedSec = Math.max(0, Math.floor(elapsed / 1000));
-            abortRewardedAdSession(`❌ Ad skipped early (${watchedSec}s/${tier.seconds}s) — Poora ad dekhne par hi coins milenge!`);
-          }
-        }
-      };
-
-      window.addEventListener("offline", onOffline);
-      document.addEventListener("visibilitychange", onVisibilityChange);
-      gwAdMonitorCleanup = () => {
-        window.removeEventListener("offline", onOffline);
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-      };
+      window.addEventListener("offline", onOfflineAbort);
+      gwAdMonitorCleanup = () => window.removeEventListener("offline", onOfflineAbort);
 
       if (gwRewardedAdTimer) clearInterval(gwRewardedAdTimer);
       gwRewardedAdTimer = setInterval(() => {
-        if (!gwRewardedAdRunning || verifiedComplete) return;
-        if (offlineDetected || navigator.onLine === false) {
-          abortRewardedAdSession("❌ Internet disconnected — Ad failed, no coins credited.");
+        if (!gwRewardedAdRunning || adCompleted) return;
+        if (navigator.onLine === false) {
+          onOfflineAbort();
           return;
         }
-        let winClosed = false;
-        try { winClosed = Boolean(adWin && adWin.closed); } catch (e) { winClosed = false; }
-        const elapsed = Date.now() - startedAt;
+        remainingSec = Math.max(0, remainingSec - 1);
+        const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));
+        if (progBar) progBar.style.width = `${pct}%`;
 
-        // If user closed the ad window BEFORE full required duration, cancel with 0 coins!
-        if (winClosed && elapsed < requiredMs) {
-          const watchedSec = Math.max(0, Math.floor(elapsed / 1000));
-          abortRewardedAdSession(`❌ Ad closed early (${watchedSec}s/${tier.seconds}s) — No coins credited.`);
-          return;
-        }
-
-        const pct = Math.min(100, Math.round((elapsed / requiredMs) * 100));
-        const remSec = Math.max(0, Math.ceil((requiredMs - elapsed) / 1000));
-        if (barEl) barEl.style.width = `${pct}%`;
-        if (timerEl) timerEl.innerText = remSec > 0 ? `Watching Ad: ${remSec}s left...` : "Verifying completion...";
-
-        if (elapsed >= requiredMs) {
-          // If user is on desktop with ad window open, or already returned after full duration
-          if (!document.hidden || !winClosed) {
-            verifiedComplete = true;
-            grantVerifiedAdReward();
+        if (remainingSec > 0) {
+          if (cdPill) cdPill.innerText = `${remainingSec}s`;
+        } else {
+          // Countdown reached 0: unlock ✕ Close button & credit verified coins!
+          adCompleted = true;
+          clearInterval(gwRewardedAdTimer);
+          gwRewardedAdTimer = null;
+          if (cdPill) cdPill.classList.add("hidden");
+          if (closeBtn) {
+            closeBtn.innerHTML = `<span>✕</span><span>Close (+${tier.coins} 🪙)</span>`;
+            closeBtn.classList.remove("hidden");
           }
+          grantVerifiedAdReward();
         }
-      }, 500);
+      }, 1000);
+    };
+
+    window.closeRewardedAdOverlayAndReturn = function() {
+      const overlay = document.getElementById("gwRewardedAdOverlay");
+      const frame = document.getElementById("gwRewardedAdFrame");
+      if (frame) frame.src = "about:blank";
+      if (overlay) overlay.classList.add("hidden");
+      // Automatically reopen the Coin Wallet / Reward window cleanly!
+      if (typeof window.openCoinWalletModal === "function") {
+        window.openCoinWalletModal();
+      }
     };
 
     window.selectChallengeBidAmount = function(amount) {
@@ -7135,7 +7189,7 @@
       const st = loadDailyPlayStreak();
       const days = Math.max(1, st.streak || 1);
       const heroPill = document.getElementById("heroDailyStreakPill");
-      if (heroPill) heroPill.innerText = `🔥 ${days}d`;
+      if (heroPill) heroPill.innerHTML = `<span class="gw-ico gw-ico-sm text-orange-400">local_fire_department</span> ${days}d`;
       const lbDays = document.getElementById("lbMyStreakDays");
       if (lbDays) lbDays.innerText = String(days);
     }
@@ -8423,6 +8477,55 @@
       return "Arcade";
     }
 
+
+    // ==================== ACCURATE REAL-PLAYER-ONLY LIVE GAME COUNTER (0, 1, 2, 1K) ====================
+    let gwLiveGamePlayerCounts = {};
+    let gwMyActiveGameId = "";
+
+    function formatCompactPlayerCount(n) {
+      const num = Math.max(0, Math.floor(Number(n) || 0));
+      if (num >= 1000000) return (num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1).replace(/\.0$/, "") + "M";
+      if (num >= 1000) return (num / 1000).toFixed(num % 1000 === 0 ? 0 : 1).replace(/\.0$/, "") + "K";
+      return String(num);
+    }
+
+    function setMyActiveGamePresence(gameIdStr) {
+      gwMyActiveGameId = gameIdStr ? String(gameIdStr) : "";
+      if (deviceId && currentUserUid) {
+        update(ref(db, `presence/${deviceId}`), {
+          activeGameId: gwMyActiveGameId,
+          ts: Date.now()
+        }).catch(() => {});
+      }
+      if (Array.isArray(latestOnlineList)) {
+        latestOnlineList.forEach(u => {
+          if (u && (u.deviceId === deviceId || u.uid === currentUserUid)) {
+            u.activeGameId = gwMyActiveGameId;
+          }
+        });
+        syncLiveGamePlayerCountsFromPresence(latestOnlineList);
+      }
+    }
+
+    function syncLiveGamePlayerCountsFromPresence(realUsersList) {
+      const counts = {};
+      (realUsersList || []).forEach(u => {
+        if (!u || u.isAI) return;
+        const gid = u.activeGameId ? String(u.activeGameId) : "";
+        if (gid) counts[gid] = (counts[gid] || 0) + 1;
+      });
+      gwLiveGamePlayerCounts = counts;
+      document.querySelectorAll("[data-gw-game-count]").forEach(el => {
+        const gid = el.getAttribute("data-gw-game-count");
+        const c = counts[gid] || 0;
+        const numEl = el.querySelector(".gw-live-count-num");
+        if (numEl) numEl.textContent = formatCompactPlayerCount(c);
+        else el.textContent = formatCompactPlayerCount(c);
+        el.classList.toggle("is-active", c > 0);
+        el.title = `${c} real player${c === 1 ? "" : "s"} playing now`;
+      });
+    }
+
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
       if (!grid) return;
@@ -8476,13 +8579,14 @@
                 <span class="absolute top-1 left-1 text-[8px] sm:text-[9px] font-extrabold bg-black/75 px-1.5 py-0.5 rounded-md text-white gw-force-white leading-none">
                   ${escapeHTML(shortCat)} • ${capPill}
                 </span>
-                ${isLand ? `<span class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-indigo-600/85 px-1 py-0.5 rounded-md text-white gw-force-white leading-none" title="Landscape">📺</span>` : ""}
+                ${isLand ? `<span class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-indigo-600/85 px-1 py-0.5 rounded-md text-white gw-force-white leading-none" title="Landscape"><span class="gw-ico gw-ico-sm" aria-hidden="true">stay_current_landscape</span></span>` : ""}
+                <span data-gw-game-count="${escapeHTML(g.id)}" title="${(gwLiveGamePlayerCounts[g.id] || 0)} real players playing" class="gw-live-count-pill${(gwLiveGamePlayerCounts[g.id] || 0) > 0 ? ' is-active' : ''} absolute bottom-1.5 right-1.5"><span class="gw-live-count-dot"></span><span class="gw-live-count-num">${formatCompactPlayerCount(gwLiveGamePlayerCounts[g.id] || 0)}</span></span>
               </div>
               <div class="px-0.5 space-y-1 w-full">
                 <h4 class="font-extrabold text-[11px] sm:text-xs text-white leading-tight truncate">${escapeHTML(g.title)}</h4>
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-[9px] ${isAdminGameRecord(g) ? 'text-amber-300 font-bold' : 'text-slate-400'} truncate flex items-center gap-0.5">${escapeHTML(getGameDisplayAuthor(g))} ${getPublicRoleBadgeHtml(g.authorEmail, isAdminGameRecord(g) ? "admin" : (g.type === "custom" ? "dev" : ""), isEmailVerifiedDeveloper(g.authorEmail), true)}</span>
-                  <span class="text-[9px] font-extrabold bg-indigo-600/90 text-white gw-force-white px-1.5 py-0.5 rounded-md shrink-0">▶ Play</span>
+                  <span class="text-[9px] font-extrabold bg-indigo-600/90 text-white gw-force-white px-1.5 py-0.5 rounded-md shrink-0"><span class="gw-ico gw-ico-sm" aria-hidden="true">play_arrow</span> Play</span>
                 </div>
               </div>
             </button>
@@ -9491,6 +9595,7 @@
     function enterGameRoom(roomId, oppUid, oppName, botFlag) {
       if (botFlag) refundUnmatchedChallengeIfNeeded();
       if (typeof recordDailyGamePlayStreak === "function") recordDailyGamePlayStreak();
+      if (typeof setMyActiveGamePresence === "function") setMyActiveGamePresence(activeGameObj ? activeGameObj.id : "");
       window.__gwMatchEnteredAt = Date.now();
       currentRoomId = roomId;
       currentOpponentUid = oppUid;
@@ -9908,6 +10013,7 @@
         arenaOrientBtn.classList.add("hidden");
         arenaOrientBtn.innerText = "📺";
       }
+      if (typeof setMyActiveGamePresence === "function") setMyActiveGamePresence("");
       refundUnmatchedChallengeIfNeeded();
       gwActiveChallengeBid = null;
       GameWiseMasterAI.reset();
@@ -11111,7 +11217,7 @@
     <div class="glass rounded-2xl p-5 max-w-md w-full space-y-4 border border-amber-500/40 shadow-2xl max-h-[90vh] overflow-y-auto smooth-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🪙</div>
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300"><span class="gw-ico text-2xl" aria-hidden="true">monetization_on</span></div>
           <div>
             <h3 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Coin Wallet</h3>
             <p class="text-[11px] text-slate-400">Free Play hamesha free hai • Coins sirf 1v1 Challenge ke liye</p>
@@ -11260,7 +11366,7 @@
     <div class="glass rounded-2xl p-5 max-w-md w-full space-y-4 border border-amber-500/35 shadow-2xl max-h-[88vh] overflow-y-auto smooth-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🏆</div>
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300"><span class="gw-ico text-2xl" aria-hidden="true">emoji_events</span></div>
           <div>
             <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Top 10 Weekly Players</h3>
             <p id="weeklyLbSubtitle" class="text-[11px] text-slate-400">Har hafte reset • Zero-lag lightweight ranking</p>
@@ -11302,14 +11408,14 @@
           </div>
         </div>
         <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
-          ⚔️ Challenge
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">swords</span> Challenge
         </button>
       </div>
       <div id="chatRoomQuickActions" class="flex items-center gap-1.5 flex-wrap pl-10">
-        <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚫 Block</button>
-        <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🚩 Report</button>
-        <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ Unfriend</button>
-        <button type="button" id="chatActionClearBtn" onclick="chatHeaderClearChat()" class="text-[10px] bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer">🧹 Clear Chat</button>
+        <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">block</span> Block</button>
+        <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">flag</span> Report</button>
+        <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">person_remove</span> Unfriend</button>
+        <button type="button" id="chatActionClearBtn" onclick="chatHeaderClearChat()" class="text-[10px] bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">delete_sweep</span> Clear Chat</button>
       </div>
     </div>
 
@@ -11337,6 +11443,37 @@
     <span id="gwPullRefreshText">Pull to refresh</span>
   </div>
 
+
+
+  <!-- ==================== FULL-SCREEN REWARDED AD VIEWER (REVERSE COUNTDOWN + CLOSE -> REWARD WINDOW) ==================== -->
+  <div id="gwRewardedAdOverlay" class="hidden fixed inset-0 z-[115] bg-slate-950 flex flex-col overflow-hidden no-select">
+    <!-- Top Countdown / Close Bar -->
+    <div class="px-3 pb-2.5 safe-top-pad bg-slate-950/95 backdrop-blur-xl border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full shrink-0">AD</span>
+        <p id="gwAdOverlayTitle" class="text-xs font-extrabold text-white truncate">Rewarded Ad • +25 Coins</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="gwAdOverlayOpenExt" href="#" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-sky-300 bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 py-1.5 rounded-full">Open Link ↗</a>
+        <!-- Reverse Countdown Circle (15, 14, 13...) -->
+        <div id="gwAdCountdownPill" class="min-w-[44px] h-8 px-2.5 rounded-full bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center justify-center tabular-nums shadow">
+          15s
+        </div>
+        <!-- Close Cross Button (Unlocks ONLY when countdown reaches 0!) -->
+        <button type="button" id="gwAdCloseCrossBtn" onclick="closeRewardedAdOverlayAndReturn()" class="hidden h-8 px-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1 shadow-lg cursor-pointer">
+          <span>✕</span><span>Close</span>
+        </button>
+      </div>
+    </div>
+    <!-- Progress Strip -->
+    <div class="w-full h-1 bg-slate-900 shrink-0">
+      <div id="gwAdOverlayProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:0%"></div>
+    </div>
+    <!-- Live Ad Frame -->
+    <div class="relative flex-1 bg-black overflow-hidden">
+      <iframe id="gwRewardedAdFrame" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox" class="w-full h-full border-0 bg-white" title="Rewarded Advertisement"></iframe>
+    </div>
+  </div>
 
   <!-- ==================== POLICY VIOLATION STRIKE / MUTE NOTICE MODAL ==================== -->
   <div id="gwModerationNoticeModal" class="hidden fixed inset-0 z-[118] bg-black/85 backdrop-blur-md flex items-center justify-center p-5 text-center no-select">
