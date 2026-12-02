@@ -2093,28 +2093,48 @@
   <!-- Full Player Profile, Cloudinary Avatar & User Safety Privacy Modal -->
   <div id="playerNameModal" class="hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass rounded-3xl p-5 max-w-sm w-full space-y-3.5 border border-sky-500/35 max-h-[90vh] overflow-y-auto smooth-scroll">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between relative">
         <div>
           <h3 id="playerModalTitle" class="text-sm sm:text-base font-extrabold text-sky-300 flex items-center gap-1.5"><span class="gw-ico text-sky-300" aria-hidden="true">person</span> Player Profile</h3>
           <p id="playerModalRoleBadge" class="text-[10px] font-bold text-slate-400">Guest Player (Random)</p>
         </div>
-        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+        <div class="flex items-center gap-0.5 relative">
+          <button type="button" id="playerProfileThreeDotBtn" onclick="togglePlayerProfileThreeDotMenu(event)" title="Profile Options" aria-label="Profile Options" class="w-7 h-7 rounded-full text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer transition">
+            <span class="gw-ico gw-ico-sm">more_vert</span>
+          </button>
+          <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+
+          <!-- Subtle Corner 3-Dot Dropdown (Remove DP + Hide Profile Card from Stranger [Default ON]) -->
+          <div id="playerProfileThreeDotMenu" class="hidden absolute right-0 top-9 w-56 rounded-2xl bg-slate-950/95 backdrop-blur-2xl border border-white/15 shadow-2xl p-1.5 z-30 space-y-1 no-select">
+            <button type="button" onclick="removeOwnProfileDp()" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-rose-300 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer">
+              <span class="gw-ico gw-ico-sm">delete_outline</span>
+              <span>Remove DP</span>
+            </button>
+            <button type="button" onclick="toggleHideProfileFromStrangers()" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-slate-200 hover:bg-white/10 flex items-center justify-between gap-2 cursor-pointer">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="gw-ico gw-ico-sm text-sky-300">visibility_off</span>
+                <span class="truncate">Hide Profile from Stranger</span>
+              </span>
+              <span id="hideStrangerMenuStatePill" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">ON</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Modern Liquid Glass Player Profile Card (Animated Glowing Ring + Stat Cards + Shiny Badges) -->
       <div class="space-y-2.5">
         <div class="bg-white/5 border border-white/15 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-inner">
-          <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo">
-            <div class="gw-avatar-glow-wrap">
+          <div class="relative shrink-0">
+            <button type="button" onclick="handleOwnAvatarTap()" title="Tap to view DP" class="gw-avatar-glow-wrap cursor-pointer">
               <div id="playerProfileAvatarPreview" class="gw-avatar-glow-inner w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center overflow-hidden">
                 P
               </div>
-            </div>
-            <span class="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shadow-lg ring-2 ring-slate-950">
+            </button>
+            <label title="Change Profile Photo" class="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-sky-400 hover:bg-sky-300 text-slate-950 flex items-center justify-center shadow-lg ring-2 ring-slate-950 cursor-pointer">
               <span class="gw-ico gw-ico-sm">photo_camera</span>
-            </span>
-            <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
-          </label>
+              <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
+            </label>
+          </div>
           <div class="min-w-0 flex-1 space-y-1.5">
             <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to update profile avatar</p>
             <!-- Shiny Achievement Badges -->
@@ -2303,6 +2323,7 @@
     var gwPlayerAvatarUrl = "";
     var gwPlayerBio = "";
     var gwPrivacyBlockFriendReqs = false;
+    var gwPrivacyHideProfileFromStrangers = true;
     var gwNotifBootTs = Date.now();
     var gwNotifiedEventKeys = new Set();
     var gwLiveNotifTimer = null;
@@ -5416,6 +5437,8 @@
             name: cleanDispName,
             roleBadge: p.roleBadge || "player",
             isVerifiedBadge: Boolean(p.isVerifiedBadge),
+            avatarUrl: sanitizeSafeAvatarUrl(p.avatarUrl || ""),
+            hideProfileFromStrangers: p.hideProfileFromStrangers !== false,
             activeGameId: (!p.isAI && p.activeGameId) ? String(p.activeGameId) : "",
             lang: isSelfDevice ? currentLang : (p.lang || "en")
           });
@@ -5511,6 +5534,8 @@
           name: playerName,
           roleBadge: myRoleBadge,
           isVerifiedBadge: myIsVerBadge,
+          avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+          hideProfileFromStrangers: Boolean(gwPrivacyHideProfileFromStrangers),
           lang: currentLang,
           online: true,
           ts: Date.now()
@@ -8026,6 +8051,19 @@
     gwPlayerAvatarUrl = safeGetStorage("gw_player_avatar_v1") || "";
     gwPlayerBio = safeGetStorage("gw_player_bio_v1") || "";
     gwPrivacyBlockFriendReqs = safeGetStorage("gw_privacy_block_reqs_v1") === "1";
+    gwPrivacyHideProfileFromStrangers = safeGetStorage("gw_privacy_hide_strangers_v1") !== "0"; // Default ON!
+
+    // 60-Day Inactive DP Auto-Reset (Zero server load)
+    (function checkSixtyDayInactiveDpReset() {
+      const NOW = Date.now();
+      const SIXTY_DAYS_MS = 60 * 24 * 60 * 60 * 1000;
+      const lastSeen = Number(safeGetStorage("gw_last_active_ts_v1") || 0);
+      if (lastSeen > 0 && (NOW - lastSeen) >= SIXTY_DAYS_MS && gwPlayerAvatarUrl) {
+        gwPlayerAvatarUrl = "";
+        safeSetStorage("gw_player_avatar_v1", "");
+      }
+      safeSetStorage("gw_last_active_ts_v1", String(NOW));
+    })();
 
     function sanitizeSafeAvatarUrl(url) {
       const s = String(url || "").trim();
@@ -8290,7 +8328,7 @@
 
       const hookTargets = [
         "openPrivateChat", "openChatsRequestsScreen", "openCoinWalletModal",
-        "openWeeklyLeaderboardModal", "openNameEditModal", "openChallengeGamePicker",
+        "openWeeklyLeaderboardModal", "openNameEditModal", "openChallengeGamePicker", "openDpLightbox", "openPublicPlayerProfile",
         "openReportFriendModal", "openAdminWindowModal", "openDeveloperProfileWindow",
         "openRoomCodeModal", "startMatchmaking"
       ];
@@ -8313,7 +8351,11 @@
         handlingPop = true;
         try {
           // Close topmost visible screen/modal one step at a time!
-          if (isVisible("gwModerationNoticeModal")) {
+          if (isVisible("gwDpLightboxModal")) {
+            if (typeof window.closeDpLightbox === "function") window.closeDpLightbox();
+          } else if (isVisible("gwPublicPlayerProfileModal")) {
+            if (typeof window.closePublicPlayerProfileModal === "function") window.closePublicPlayerProfileModal();
+          } else if (isVisible("gwModerationNoticeModal")) {
             document.getElementById("gwModerationNoticeModal").classList.add("hidden");
           } else if (isVisible("gwRewardedAdOverlay")) {
             if (typeof window.closeRewardedAdOverlayAndReturn === "function") window.closeRewardedAdOverlayAndReturn();
@@ -8351,6 +8393,191 @@
         setTimeout(() => { handlingPop = false; }, 50);
       });
     })();
+
+
+
+    // ==================== DP ZOOM LIGHTBOX, 3-DOT MENU (REMOVE DP + HIDE FROM STRANGERS) & PUBLIC PROFILE ====================
+    let gwPublicBioCache = {};
+    let gwActivePublicProfileTarget = null;
+    let gwStrangerBoxTimer = null;
+
+    window.openDpLightbox = function(imgUrl, displayName) {
+      const safe = sanitizeSafeAvatarUrl(imgUrl);
+      if (!safe) return;
+      const modal = document.getElementById("gwDpLightboxModal");
+      const img = document.getElementById("gwDpLightboxImg");
+      const nameEl = document.getElementById("gwDpLightboxName");
+      if (img) img.src = safe;
+      if (nameEl) nameEl.innerText = displayName || "Profile Photo";
+      if (modal) modal.classList.remove("hidden");
+    };
+
+    window.closeDpLightbox = function() {
+      const modal = document.getElementById("gwDpLightboxModal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.handleOwnAvatarTap = function() {
+      const menu = document.getElementById("playerProfileThreeDotMenu");
+      if (menu) menu.classList.add("hidden");
+      if (sanitizeSafeAvatarUrl(gwPlayerAvatarUrl)) {
+        window.openDpLightbox(gwPlayerAvatarUrl, playerName);
+      } else {
+        const inp = document.getElementById("playerAvatarFileInput");
+        if (inp) inp.click();
+      }
+    };
+
+    window.togglePlayerProfileThreeDotMenu = function(ev) {
+      if (ev) ev.stopPropagation();
+      const menu = document.getElementById("playerProfileThreeDotMenu");
+      if (!menu) return;
+      updateHideStrangerMenuUI();
+      menu.classList.toggle("hidden");
+    };
+
+    function updateHideStrangerMenuUI() {
+      const pill = document.getElementById("hideStrangerMenuStatePill");
+      if (!pill) return;
+      pill.innerText = gwPrivacyHideProfileFromStrangers ? "ON" : "OFF";
+      pill.className = gwPrivacyHideProfileFromStrangers
+        ? "text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0"
+        : "text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0";
+    }
+
+    window.toggleHideProfileFromStrangers = function() {
+      gwPrivacyHideProfileFromStrangers = !gwPrivacyHideProfileFromStrangers;
+      safeSetStorage("gw_privacy_hide_strangers_v1", gwPrivacyHideProfileFromStrangers ? "1" : "0");
+      updateHideStrangerMenuUI();
+      if (deviceId && currentUserUid) {
+        update(ref(db, `presence/${deviceId}`), {
+          hideProfileFromStrangers: Boolean(gwPrivacyHideProfileFromStrangers),
+          ts: Date.now()
+        }).catch(() => {});
+      }
+      if (currentUserUid && fsDb && gwCloudConfig.firestoreEnabled) {
+        setDoc(doc(fsDb, "registered_players", currentUserUid), {
+          hideProfileFromStrangers: Boolean(gwPrivacyHideProfileFromStrangers),
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+      showToast(gwPrivacyHideProfileFromStrangers
+        ? "🔒 Profile hidden from strangers (ON)"
+        : "🌐 Profile visible to online players (OFF)");
+    };
+
+    window.removeOwnProfileDp = async function() {
+      const menu = document.getElementById("playerProfileThreeDotMenu");
+      if (menu) menu.classList.add("hidden");
+      gwPlayerAvatarUrl = "";
+      safeSetStorage("gw_player_avatar_v1", "");
+      const inp = document.getElementById("playerAvatarFileInput");
+      if (inp) inp.value = "";
+      renderProfileAvatarIntoEl(document.getElementById("playerProfileAvatarPreview"), "", playerName);
+      updateHeaderPlayerTagUI();
+      const statusEl = document.getElementById("playerAvatarUploadStatus");
+      if (statusEl) statusEl.innerText = "Profile photo removed";
+      if (deviceId && currentUserUid) {
+        update(ref(db, `presence/${deviceId}`), { avatarUrl: "", ts: Date.now() }).catch(() => {});
+      }
+      if (currentUserUid && fsDb && gwCloudConfig.firestoreEnabled) {
+        setDoc(doc(fsDb, "registered_players", currentUserUid), {
+          avatarUrl: "",
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
+      showToast("🗑️ DP removed from your profile & database!");
+    };
+
+    function showStrangerPrivacyFrozenBox() {
+      const box = document.getElementById("gwStrangerPrivacyBox");
+      if (!box) return;
+      box.classList.remove("hidden");
+      if (gwStrangerBoxTimer) clearTimeout(gwStrangerBoxTimer);
+      gwStrangerBoxTimer = setTimeout(() => { box.classList.add("hidden"); }, 2800);
+    }
+
+    window.openPublicPlayerProfile = async function(targetUid) {
+      if (!targetUid) return;
+      if (targetUid === currentUserUid) {
+        window.openNameEditModal();
+        return;
+      }
+      const p = (latestOnlineList || []).find(x => x && x.uid === targetUid)
+        || (gwLatestOnlinePlayersList || []).find(x => x && x.uid === targetUid);
+      if (!p) return;
+
+      const isFriend = Boolean(myFriendsMap[targetUid]);
+      const isHiddenFromStrangers = (p.hideProfileFromStrangers !== false);
+      if (!isFriend && isHiddenFromStrangers) {
+        showStrangerPrivacyFrozenBox();
+        return;
+      }
+
+      gwActivePublicProfileTarget = p;
+      const modal = document.getElementById("gwPublicPlayerProfileModal");
+      const avEl = document.getElementById("pubProfAvatar");
+      const nameEl = document.getElementById("pubProfName");
+      const roleEl = document.getElementById("pubProfRole");
+      const bioEl = document.getElementById("pubProfBio");
+      const actEl = document.getElementById("pubProfActions");
+
+      renderProfileAvatarIntoEl(avEl, p.avatarUrl, p.name);
+      if (nameEl) nameEl.innerHTML = `${escapeHTML(p.name || "Player")} ${getPublicRoleBadgeHtml("", p.roleBadge, p.isVerifiedBadge, true)}`;
+      if (roleEl) roleEl.innerText = isFriend ? "🤝 Friend • Online Now" : "● Online Now";
+      if (bioEl) bioEl.innerText = "";
+
+      if (actEl) {
+        if (isFriend) {
+          const cid = (myFriendsMap[targetUid] && myFriendsMap[targetUid].chatId) || [currentUserUid, targetUid].sort().join("_");
+          actEl.innerHTML = `
+            <button type="button" onclick="closePublicPlayerProfileModal(); openPrivateChat('${escapeHTML(targetUid)}', '${escapeHTML(p.name)}', '${escapeHTML(cid)}')" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer">💬 Chat</button>
+            <button type="button" onclick="closePublicPlayerProfileModal(); openChallengeGamePicker('${escapeHTML(targetUid)}', '${escapeHTML(p.name)}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer">⚔️ Challenge</button>
+          `;
+        } else {
+          actEl.innerHTML = `
+            <button type="button" onclick="sendFriendRequest('${escapeHTML(targetUid)}', '${escapeHTML(p.name)}'); closePublicPlayerProfileModal();" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer">+ Add Friend</button>
+          `;
+        }
+      }
+      if (modal) modal.classList.remove("hidden");
+
+      // Fetch bio once with 5-minute client cache (almost zero DB reads!)
+      const cached = gwPublicBioCache[targetUid];
+      if (cached && (Date.now() - cached.ts < 300000)) {
+        if (bioEl) bioEl.innerText = cached.bio ? `"${cached.bio}"` : "";
+        return;
+      }
+      if (fsDb && gwCloudConfig.firestoreEnabled) {
+        try {
+          const dSnap = await getDoc(doc(fsDb, "registered_players", targetUid));
+          const d = (dSnap && dSnap.exists()) ? dSnap.data() : {};
+          const bioTxt = String(d.bio || "").trim();
+          gwPublicBioCache[targetUid] = { bio: bioTxt, ts: Date.now() };
+          if (bioEl && gwActivePublicProfileTarget && gwActivePublicProfileTarget.uid === targetUid) {
+            bioEl.innerText = bioTxt ? `"${bioTxt}"` : "";
+          }
+        } catch (e) {}
+      }
+    };
+
+    window.closePublicPlayerProfileModal = function() {
+      const modal = document.getElementById("gwPublicPlayerProfileModal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.zoomPublicPlayerDp = function() {
+      if (!gwActivePublicProfileTarget || !gwActivePublicProfileTarget.avatarUrl) return;
+      window.openDpLightbox(gwActivePublicProfileTarget.avatarUrl, gwActivePublicProfileTarget.name);
+    };
+
+    document.addEventListener("click", (ev) => {
+      const menu = document.getElementById("playerProfileThreeDotMenu");
+      const btn = document.getElementById("playerProfileThreeDotBtn");
+      if (menu && !menu.classList.contains("hidden") && !menu.contains(ev.target) && (!btn || !btn.contains(ev.target))) {
+        menu.classList.add("hidden");
+      }
+    });
 
 
     // Initialize coin display & live network/ad availability listeners
@@ -8697,14 +8924,21 @@
         const isFriend = Boolean(myFriendsMap[p.uid]);
         const langBadge = (p.lang || "en").toUpperCase();
         return `
-          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
-            <div class="truncate flex items-center gap-1">
-              <span class="text-xs font-semibold text-slate-200 truncate">🟢 ${escapeHTML(p.name)}</span>
-              ${getPublicRoleBadgeHtml("", p.roleBadge, p.isVerifiedBadge, true)}
-              <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded shrink-0">${escapeHTML(langBadge)}</span>
-            </div>
+          <div class="bg-slate-900/80 border border-slate-800 hover:border-sky-500/35 rounded-xl p-2 flex items-center justify-between gap-2 transition">
+            <button type="button" onclick="openPublicPlayerProfile('${escapeHTML(p.uid)}')" class="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer">
+              <div class="w-7 h-7 rounded-full bg-slate-800 border border-white/15 text-sky-300 font-extrabold text-[11px] flex items-center justify-center overflow-hidden shrink-0">
+                ${p.avatarUrl && (isFriend || p.hideProfileFromStrangers === false)
+                  ? `<img src="${escapeHTML(p.avatarUrl)}" alt="" class="w-full h-full object-cover" />`
+                  : escapeHTML(String(p.name || "P").trim().charAt(0).toUpperCase() || "P")}
+              </div>
+              <div class="truncate flex items-center gap-1">
+                <span class="text-xs font-semibold text-slate-200 truncate">${escapeHTML(p.name)}</span>
+                ${getPublicRoleBadgeHtml("", p.roleBadge, p.isVerifiedBadge, true)}
+                <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded shrink-0">${escapeHTML(langBadge)}</span>
+              </div>
+            </button>
             ${isFriend
-              ? `<span class="text-[10px] text-emerald-400 font-bold shrink-0">✓</span>`
+              ? `<span class="text-[10px] text-emerald-400 font-bold shrink-0 px-1">✓</span>`
               : `<button type="button" onclick="sendFriendRequest('${escapeHTML(p.uid)}', '${escapeHTML(p.name)}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">+ Add</button>`
             }
           </div>
@@ -12215,6 +12449,48 @@
       <p id="gwLiveNotifBody" class="text-[11px] text-slate-300 truncate">Tap to open</p>
     </div>
     <button type="button" onclick="event.stopPropagation(); gwHideLiveNotifBanner();" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 py-1 cursor-pointer shrink-0">✕</button>
+  </div>
+
+
+  <!-- ==================== INSTAGRAM-STYLE FULL-SCREEN DP LIGHTBOX ==================== -->
+  <div id="gwDpLightboxModal" onclick="closeDpLightbox()" class="hidden fixed inset-0 z-[125] bg-black/90 backdrop-blur-2xl flex flex-col items-center justify-center p-5 no-select">
+    <button type="button" onclick="closeDpLightbox()" aria-label="Close" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-lg font-bold flex items-center justify-center cursor-pointer">✕</button>
+    <div onclick="event.stopPropagation()" class="relative flex flex-col items-center gap-3 max-w-xs w-full">
+      <div class="gw-avatar-glow-wrap p-1.5">
+        <img id="gwDpLightboxImg" src="" alt="Profile DP" class="gw-avatar-glow-inner w-64 h-64 sm:w-72 sm:h-72 rounded-full object-cover shadow-2xl" />
+      </div>
+      <p id="gwDpLightboxName" class="text-sm font-extrabold text-white tracking-tight"></p>
+    </div>
+  </div>
+
+  <!-- ==================== FROZEN LIQUID GLASS STRANGER PRIVACY NOTICE ==================== -->
+  <div id="gwStrangerPrivacyBox" onclick="this.classList.add('hidden')" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[122] w-72 max-w-[88vw] gw-frozen-glass-notif rounded-3xl p-5 text-center space-y-2.5 cursor-pointer no-select">
+    <div class="w-11 h-11 mx-auto rounded-full bg-sky-400/20 border border-white/25 text-sky-200 flex items-center justify-center">
+      <span class="gw-ico gw-ico-lg">lock</span>
+    </div>
+    <p class="text-sm font-extrabold text-white">This player hide her profile</p>
+    <p class="text-[10px] text-slate-300">Only friends can view this player's profile card.</p>
+  </div>
+
+  <!-- ==================== PUBLIC ONLINE PLAYER PROFILE CARD MODAL ==================== -->
+  <div id="gwPublicPlayerProfileModal" class="hidden fixed inset-0 z-[99] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-5 max-w-xs w-full space-y-4 border border-white/20 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-sky-300 flex items-center gap-1"><span class="gw-ico gw-ico-sm">person</span> Player Profile</span>
+        <button type="button" onclick="closePublicPlayerProfileModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <button type="button" onclick="zoomPublicPlayerDp()" class="gw-avatar-glow-wrap cursor-pointer">
+          <div id="pubProfAvatar" class="gw-avatar-glow-inner w-20 h-20 rounded-full text-white font-black text-2xl flex items-center justify-center overflow-hidden">P</div>
+        </button>
+        <div class="space-y-1">
+          <h4 id="pubProfName" class="text-base font-extrabold text-white flex items-center justify-center gap-1">Player</h4>
+          <p id="pubProfRole" class="text-[10px] font-bold text-emerald-300">● Online Now</p>
+          <p id="pubProfBio" class="text-[11px] text-slate-300 italic px-2"></p>
+        </div>
+      </div>
+      <div id="pubProfActions" class="flex gap-2 pt-1 no-select"></div>
+    </div>
   </div>
 
   <!-- ==================== POLICY VIOLATION STRIKE / MUTE NOTICE MODAL ==================== -->
