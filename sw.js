@@ -4,7 +4,7 @@
  * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
  * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v31';
+const CACHE_NAME = 'gamewise-pwa-v32';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
@@ -114,4 +114,17 @@ self.addEventListener('fetch', (event) => {
       )
     );
   }
+});
+
+// Focus or open GameWise when user taps an OS Notification
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
+    })
+  );
 });
