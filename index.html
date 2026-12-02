@@ -53,6 +53,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="https://anmolmandal294-eng.github.io/Gamewise-/icons/icon-512.png" />
   <link rel="shortcut icon" href="https://anmolmandal294-eng.github.io/favicon.ico" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./gamewise-moderation.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1622,6 +1623,41 @@
               <span id="adminBannedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Banned</span>
             </div>
             <div id="adminBannedPlayersList" class="space-y-2 max-h-48 smooth-scroll"></div>
+          </div>
+
+          <!-- Auto-Moderation: 20-Language Filter, 5-Strike 24h Mute & Permanent Device Ban Control -->
+          <div class="pt-3 border-t border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-sky-300">🛡️ Auto-Moderation (20 Languages • 5-Strike Mute &amp; Device Ban)</h4>
+                <p class="text-[10px] text-slate-400">5 strikes par 24h chat mute, uske baad dobara violation par permanent device ban. Zero DB load.</p>
+              </div>
+              <button type="button" id="adminAutoModToggleBtn" onclick="toggleAdminAutoModeration()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0 cursor-pointer">● ON</button>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-[10px] font-bold text-slate-300">Extra Custom Blocked Words (comma separated, optional)</label>
+              <div class="flex gap-2">
+                <input id="adminCustomBadWordsInput" type="text" placeholder="e.g. badword1, spamlink, abuse2" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-white" />
+                <button type="button" onclick="saveAdminCustomBadWords()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">Save</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <h5 class="text-[11px] font-extrabold text-amber-300">🔇 24-Hour Muted Players (Strike 5/5)</h5>
+                <span id="adminMutedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Muted</span>
+              </div>
+              <div id="adminMutedPlayersList" class="space-y-1.5 max-h-36 smooth-scroll"></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <h5 class="text-[11px] font-extrabold text-rose-400">⛔ Permanently Device-Banned Users</h5>
+                <span id="adminDeviceBannedCountBadge" class="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">0 Devices</span>
+              </div>
+              <div id="adminDeviceBannedList" class="space-y-1.5 max-h-36 smooth-scroll"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -7273,6 +7309,275 @@
       }, { passive: true });
     })();
 
+
+    // ==================== 20-LANGUAGE AUTO-MODERATION, 5-STRIKE MUTE & DEVICE BAN ENGINE ====================
+    const GW_MOD_STATE_KEY = "gw_chat_mod_state_v1";
+    const GW_MUTE_DURATION_MS = 24 * 60 * 60 * 1000; // 24 Hours
+    let gwAutoModerationEnabled = true;
+    let gwAdminMutedMap = {};
+    let gwAdminDeviceBansMap = {};
+
+    function loadLocalModState() {
+      try {
+        const raw = localStorage.getItem(GW_MOD_STATE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            strikes: Math.max(0, Math.floor(Number(p.strikes) || 0)),
+            mutedUntil: Math.max(0, Number(p.mutedUntil) || 0),
+            muteCount: Math.max(0, Math.floor(Number(p.muteCount) || 0)),
+            deviceBanned: Boolean(p.deviceBanned)
+          };
+        }
+      } catch (e) {}
+      return { strikes: 0, mutedUntil: 0, muteCount: 0, deviceBanned: false };
+    }
+
+    function saveLocalModState(st) {
+      try { localStorage.setItem(GW_MOD_STATE_KEY, JSON.stringify(st)); } catch (e) {}
+    }
+
+    function formatMuteRemaining(ms) {
+      const totalMins = Math.max(1, Math.ceil(ms / 60000));
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+    }
+
+    function enforcePermanentDeviceBanUI(reasonText) {
+      const ov = document.getElementById("userBanOverlay");
+      const rEl = document.getElementById("userBanReasonText");
+      const cEl = document.getElementById("userBanCountdownText");
+      if (rEl) rEl.innerText = reasonText || "Bar-bar abusive/violation words use karne ki wajah se is device ko permanently ban kar diya gaya hai.";
+      if (cEl) cEl.innerText = "Permanent Device Ban";
+      if (ov) ov.classList.remove("hidden");
+    }
+
+    function showModerationPolicyNotice(strikeNum, isMutedNow) {
+      const m = document.getElementById("gwModerationNoticeModal");
+      const ic = document.getElementById("gwModNoticeIcon");
+      const pill = document.getElementById("gwModStrikePill");
+      const title = document.getElementById("gwModNoticeTitle");
+      const body = document.getElementById("gwModNoticeBody");
+      const warn = document.getElementById("gwModNoticeWarning");
+      if (!m) return;
+      if (isMutedNow) {
+        if (ic) ic.innerText = "🔇";
+        if (pill) pill.innerText = "STRIKE 5 / 5 • 24H MUTED";
+        if (title) title.innerText = "Chat Muted for 24 Hours";
+        if (body) body.innerText = "Aapne 5 baar GameWise Privacy & Community Policy ka violation kiya hai. Aapka chat 24 ghante ke liye mute kar diya gaya hai.";
+        if (warn) warn.innerText = "⚠️ Warning: 24h mute ke baad agar aap phir se abusive word use karenge, toh aapka device permanently ban ho jayega.";
+      } else {
+        if (ic) ic.innerText = "⚠️";
+        if (pill) pill.innerText = `STRIKE ${strikeNum} / 5`;
+        if (title) title.innerText = "Don't Use This Word on GameWise";
+        if (body) body.innerText = "Abusive, bad, ya violation words GameWise Privacy & Community Policy ke khilaf hain. Aapka message censor kar diya gaya hai.";
+        if (warn) warn.innerText = `${5 - strikeNum} more strike${(5 - strikeNum) === 1 ? "" : "s"} will auto-mute your chat for 24 hours.`;
+      }
+      m.classList.remove("hidden");
+    }
+
+    // Main zero-DB-load gatekeeper called by Private Chat, Global Lounge Chat, and Room Match Chat!
+    function moderateOutgoingChatText(rawText) {
+      if (!gwAutoModerationEnabled || isOwnerVerified) {
+        return { allowed: true, text: rawText };
+      }
+
+      const st = loadLocalModState();
+      const now = Date.now();
+
+      // 1. Check permanent device ban
+      if (st.deviceBanned || (deviceId && gwAdminDeviceBansMap[deviceId])) {
+        enforcePermanentDeviceBanUI();
+        return { allowed: false, text: "" };
+      }
+
+      // 2. Check active 24-hour chat mute (local OR remote admin mute)
+      const remoteMute = currentUserUid && gwAdminMutedMap[currentUserUid];
+      const effectiveMutedUntil = Math.max(st.mutedUntil || 0, Number(remoteMute && remoteMute.mutedUntil) || 0);
+      if (effectiveMutedUntil > now) {
+        showToast(`🔇 Chat Muted (${formatMuteRemaining(effectiveMutedUntil - now)} left) — Policy Violation.`);
+        return { allowed: false, text: "" };
+      } else if (st.mutedUntil > 0 && st.mutedUntil <= now) {
+        // 24h mute finished — reset mute timestamp but keep muteCount >= 1 so repeat offense triggers Device Ban!
+        st.mutedUntil = 0;
+        st.strikes = 0;
+        saveLocalModState(st);
+      }
+
+      // 3. Scan text locally using 20-language GameWiseModeration engine (<1ms, 0 Firebase reads!)
+      const mod = window.GameWiseModeration;
+      if (!mod || typeof mod.checkAndCensor !== "function") {
+        return { allowed: true, text: rawText };
+      }
+      const res = mod.checkAndCensor(rawText);
+      if (!res.flagged) {
+        return { allowed: true, text: rawText };
+      }
+
+      // 4. Violation detected!
+      // If user ALREADY served a 24-hour mute previously and violates AGAIN -> Permanent Device Ban!
+      if (st.muteCount >= 1) {
+        st.deviceBanned = true;
+        saveLocalModState(st);
+        if (deviceId) {
+          set(ref(db, `device_bans/${deviceId}`), {
+            deviceId,
+            uid: currentUserUid || "",
+            name: playerName || "Player",
+            reason: "Repeated abusive language after 24h chat mute",
+            ts: now
+          }).catch(() => {});
+        }
+        enforcePermanentDeviceBanUI();
+        return { allowed: false, text: "" };
+      }
+
+      // Increment strike (1 -> 5)
+      st.strikes = (st.strikes || 0) + 1;
+      if (st.strikes >= 5) {
+        st.mutedUntil = now + GW_MUTE_DURATION_MS;
+        st.muteCount = (st.muteCount || 0) + 1;
+        saveLocalModState(st);
+        if (currentUserUid) {
+          set(ref(db, `chat_mutes/${currentUserUid}`), {
+            uid: currentUserUid,
+            deviceId: deviceId || "",
+            name: playerName || "Player",
+            strikes: st.strikes,
+            mutedUntil: st.mutedUntil,
+            ts: now
+          }).catch(() => {});
+        }
+        showModerationPolicyNotice(5, true);
+        return { allowed: false, text: "" };
+      }
+
+      // Strikes 1 to 4: Censor word & show Policy Violation Notice!
+      saveLocalModState(st);
+      showModerationPolicyNotice(st.strikes, false);
+      return { allowed: true, text: res.censoredText };
+    }
+
+    function renderAdminModerationLists() {
+      const toggleBtn = document.getElementById("adminAutoModToggleBtn");
+      if (toggleBtn) {
+        toggleBtn.innerText = gwAutoModerationEnabled ? "● ON" : "○ OFF";
+        toggleBtn.className = gwAutoModerationEnabled
+          ? "bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0 cursor-pointer"
+          : "bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0 cursor-pointer";
+      }
+
+      const now = Date.now();
+      const mutedList = Object.values(gwAdminMutedMap || {}).filter(m => m && Number(m.mutedUntil || 0) > now);
+      const mBadge = document.getElementById("adminMutedCountBadge");
+      const mBox = document.getElementById("adminMutedPlayersList");
+      if (mBadge) mBadge.innerText = `${mutedList.length} Muted`;
+      if (mBox) {
+        mBox.innerHTML = !mutedList.length
+          ? `<p class="text-[11px] text-slate-500">No players currently muted.</p>`
+          : mutedList.map(m => `
+            <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">🔇 ${escapeHTML(m.name || "Player")}</p>
+                <p class="text-[10px] text-amber-300">${formatMuteRemaining(Number(m.mutedUntil) - now)} remaining</p>
+              </div>
+              <button type="button" onclick="adminUnmutePlayer('${escapeHTML(m.uid)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shrink-0">🔊 Unmute</button>
+            </div>`).join("");
+      }
+
+      const devBans = Object.values(gwAdminDeviceBansMap || {}).filter(b => b && b.deviceId);
+      const dBadge = document.getElementById("adminDeviceBannedCountBadge");
+      const dBox = document.getElementById("adminDeviceBannedList");
+      if (dBadge) dBadge.innerText = `${devBans.length} Devices`;
+      if (dBox) {
+        dBox.innerHTML = !devBans.length
+          ? `<p class="text-[11px] text-slate-500">No permanently banned devices.</p>`
+          : devBans.map(b => `
+            <div class="bg-slate-900/90 border border-rose-500/35 rounded-xl p-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">⛔ ${escapeHTML(b.name || "Player")}</p>
+                <p class="text-[10px] text-rose-300 truncate">${escapeHTML(b.reason || "Device Banned")}</p>
+              </div>
+              <button type="button" onclick="adminUnbanDevice('${escapeHTML(b.deviceId)}')" class="bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shrink-0">🔓 Unban Device</button>
+            </div>`).join("");
+      }
+    }
+
+    window.toggleAdminAutoModeration = async function() {
+      if (!isOwnerVerified) return;
+      gwAutoModerationEnabled = !gwAutoModerationEnabled;
+      if (window.GameWiseModeration) window.GameWiseModeration.setEnabled(gwAutoModerationEnabled);
+      await set(ref(db, "admin_settings/autoModerationEnabled"), gwAutoModerationEnabled).catch(() => {});
+      renderAdminModerationLists();
+      showToast(gwAutoModerationEnabled ? "🛡️ Auto-Moderation ON!" : "⚠️ Auto-Moderation OFF.");
+    };
+
+    window.saveAdminCustomBadWords = async function() {
+      if (!isOwnerVerified) return;
+      const inp = document.getElementById("adminCustomBadWordsInput");
+      const val = inp ? inp.value.trim() : "";
+      if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(val);
+      await set(ref(db, "admin_settings/customBlockedWords"), val).catch(() => {});
+      showToast("✅ Custom blocked words saved live!");
+    };
+
+    window.adminUnmutePlayer = async function(uid) {
+      if (!isOwnerVerified || !uid) return;
+      await remove(ref(db, `chat_mutes/${uid}`)).catch(() => {});
+      showToast("🔊 Player unmuted!");
+    };
+
+    window.adminUnbanDevice = async function(devId) {
+      if (!isOwnerVerified || !devId) return;
+      await remove(ref(db, `device_bans/${devId}`)).catch(() => {});
+      showToast("🔓 Device unbanned!");
+    };
+
+    // Listen to lightweight admin moderation settings, mutes & device bans
+    onValue(ref(db, "admin_settings/autoModerationEnabled"), (snap) => {
+      if (snap && snap.exists()) gwAutoModerationEnabled = snap.val() !== false;
+      if (window.GameWiseModeration) window.GameWiseModeration.setEnabled(gwAutoModerationEnabled);
+      renderAdminModerationLists();
+    }, () => {});
+
+    onValue(ref(db, "admin_settings/customBlockedWords"), (snap) => {
+      const v = (snap && snap.exists()) ? String(snap.val() || "") : "";
+      if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(v);
+      const inp = document.getElementById("adminCustomBadWordsInput");
+      if (inp && document.activeElement !== inp) inp.value = v;
+    }, () => {});
+
+    onValue(ref(db, "chat_mutes"), (snap) => {
+      gwAdminMutedMap = (snap && snap.exists()) ? snap.val() : {};
+      // If admin unmuted current user, clear local mute flag cleanly
+      if (currentUserUid && !gwAdminMutedMap[currentUserUid]) {
+        const st = loadLocalModState();
+        if (st.mutedUntil > Date.now()) {
+          st.mutedUntil = 0;
+          st.strikes = 0;
+          saveLocalModState(st);
+        }
+      }
+      renderAdminModerationLists();
+    }, () => {});
+
+    onValue(ref(db, "device_bans"), (snap) => {
+      gwAdminDeviceBansMap = (snap && snap.exists()) ? snap.val() : {};
+      if (deviceId && gwAdminDeviceBansMap[deviceId] && !isOwnerVerified) {
+        enforcePermanentDeviceBanUI(gwAdminDeviceBansMap[deviceId].reason);
+      } else if (deviceId && !gwAdminDeviceBansMap[deviceId]) {
+        const st = loadLocalModState();
+        if (st.deviceBanned) {
+          st.deviceBanned = false;
+          st.muteCount = 0;
+          st.strikes = 0;
+          saveLocalModState(st);
+        }
+      }
+      renderAdminModerationLists();
+    }, () => {});
+
     // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
     updateRewardedAdAvailabilityUI();
@@ -8007,8 +8312,11 @@
         return;
       }
       const inp = document.getElementById("privateChatInput");
-      const txt = inp.value.trim();
-      if (!txt) return;
+      const rawTxt = inp.value.trim();
+      if (!rawTxt) return;
+      const modRes = moderateOutgoingChatText(rawTxt);
+      if (!modRes.allowed) { inp.value = ""; return; }
+      const txt = modRes.text;
 
       // Instant 0ms optimistic bubble push-up before network roundtrip
       const box = document.getElementById("privateChatMessages");
@@ -9510,11 +9818,14 @@
     window.sendRoomChat = function(e) {
       e.preventDefault();
       const inp = document.getElementById("roomChatInput");
-      const txt = inp.value.trim();
-      if (!txt) {
+      const rawTxt = inp.value.trim();
+      if (!rawTxt) {
         window.resetFloatingChatAutoHide();
         return;
       }
+      const modRes = moderateOutgoingChatText(rawTxt);
+      if (!modRes.allowed) { inp.value = ""; return; }
+      const txt = modRes.text;
       if (isBotMatch) {
         const box = document.getElementById("roomChatMessages");
         if (box) {
@@ -10295,8 +10606,11 @@
     window.sendLoungeMessage = function(e) {
       e.preventDefault();
       const input = document.getElementById("loungeInput");
-      const text = input.value.trim();
-      if (!text || !currentUserUid) return;
+      const rawText = input.value.trim();
+      if (!rawText || !currentUserUid) return;
+      const modRes = moderateOutgoingChatText(rawText);
+      if (!modRes.allowed) { input.value = ""; return; }
+      const text = modRes.text;
       const myRoleB = isOwnerVerified ? "admin" : ((devGoogleProfile && devGoogleProfile.email) ? "dev" : "player");
       const myVerB = isOwnerVerified || Boolean(devGoogleProfile && devGoogleProfile.email && isEmailVerifiedDeveloper(devGoogleProfile.email));
       push(ref(db, `lounge_chat/${currentChatRoom}`), {
@@ -11021,6 +11335,25 @@
   <div id="gwPullRefreshPill" class="fixed top-3 left-1/2 -translate-x-1/2 z-[115] pointer-events-none opacity-0 transition-all duration-150 bg-slate-900/95 backdrop-blur-xl border border-white/20 text-sky-300 text-xs font-extrabold px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" style="transform: translate(-50%, -60px);">
     <span id="gwPullRefreshIcon">↓</span>
     <span id="gwPullRefreshText">Pull to refresh</span>
+  </div>
+
+
+  <!-- ==================== POLICY VIOLATION STRIKE / MUTE NOTICE MODAL ==================== -->
+  <div id="gwModerationNoticeModal" class="hidden fixed inset-0 z-[118] bg-black/85 backdrop-blur-md flex items-center justify-center p-5 text-center no-select">
+    <div class="glass rounded-3xl p-6 max-w-sm w-full border border-rose-500/50 shadow-2xl space-y-3.5">
+      <div id="gwModNoticeIcon" class="text-5xl leading-none">⚠️</div>
+      <div class="space-y-1">
+        <span id="gwModStrikePill" class="inline-block text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-0.5 rounded-full">Strike 1 / 5</span>
+        <h3 id="gwModNoticeTitle" class="text-base sm:text-lg font-extrabold text-white mt-1">Policy Violation Notice</h3>
+        <p id="gwModNoticeBody" class="text-xs text-slate-300 leading-relaxed">Don't use abusive or bad words on GameWise. This violates GameWise Privacy &amp; Community Policy.</p>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-[10px] text-amber-300 font-semibold" id="gwModNoticeWarning">
+        5 strikes par aapka chat 24 hours ke liye mute ho jayega; uske baad dobara violation par permanent Device Ban lag jayega.
+      </div>
+      <button type="button" onclick="document.getElementById('gwModerationNoticeModal').classList.add('hidden')" class="w-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer shadow">
+        I Understand
+      </button>
+    </div>
   </div>
 
   <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
