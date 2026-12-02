@@ -962,6 +962,42 @@
     }
   };
 
+  var lastSyncedLevel = 0;
+
+  GameWiseSDK.getLevel = function (gameIdOverride) {
+    var gid = String(gameIdOverride || roomContext.gameId || "default").trim();
+    var localLvl = 1;
+    try {
+      var raw = global.localStorage && global.localStorage.getItem("gw_lvl_" + gid);
+      if (raw) localLvl = Math.max(1, parseInt(raw, 10) || 1);
+    } catch (e) {}
+    var ctxLvl = Math.max(1, parseInt(roomContext.savedLevel, 10) || 1);
+    return Math.max(localLvl, ctxLvl);
+  };
+
+  GameWiseSDK.saveLevel = function (levelNumber, gameIdOverride) {
+    var gid = String(gameIdOverride || roomContext.gameId || "default").trim();
+    var lvl = Math.max(1, Math.min(9999, Math.round(Number(levelNumber) || 1)));
+    var prev = GameWiseSDK.getLevel(gid);
+    var best = Math.max(prev, lvl);
+    roomContext.savedLevel = best;
+    try {
+      if (global.localStorage) global.localStorage.setItem("gw_lvl_" + gid, String(best));
+    } catch (e) {}
+    if (best > lastSyncedLevel && best >= prev) {
+      lastSyncedLevel = best;
+      postToHost({ gwType: "GW_LEVEL_SAVE", gameId: gid, level: best, ts: Date.now() });
+    }
+    return best;
+  };
+
+  GameWiseSDK.completeLevel = function (nextLevelNumber, gameIdOverride) {
+    var nextLvl = (typeof nextLevelNumber === "number" && nextLevelNumber >= 1)
+      ? nextLevelNumber
+      : (GameWiseSDK.getLevel(gameIdOverride) + 1);
+    return GameWiseSDK.saveLevel(nextLvl, gameIdOverride);
+  };
+
   global.GameWiseSDK = GameWiseSDK;
   global.GameWiseSync = GameWiseSDK;
   global.__GW_UNIVERSAL_AI__ = {
