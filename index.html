@@ -8985,6 +8985,19 @@
       gwStrangerBoxTimer = setTimeout(() => { box.classList.add("hidden"); }, 2800);
     }
 
+    window.openChatProfileRing = function(ev, btn) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (!btn || !btn.dataset) return;
+      const uid = btn.dataset.uid || "";
+      if (!uid) return;
+      window.openPublicPlayerProfile(uid, {
+        name: btn.dataset.name || "Player",
+        avatarUrl: btn.dataset.avatar || "",
+        roleBadge: btn.dataset.role || "player",
+        isVerifiedBadge: btn.dataset.verified === "1"
+      });
+    };
+
     window.openPublicPlayerProfile = async function(targetUid, fallbackMeta) {
       if (!targetUid) return;
       if (targetUid === currentUserUid) {
@@ -9540,20 +9553,22 @@
             const isOnline = onlineUids.has(f.uid);
             const initial = String(f.name || "P").trim().charAt(0).toUpperCase() || "P";
             const avBg = avatarBgPalette[idx % avatarBgPalette.length];
+            const liveF = (gwLatestOnlinePlayersList || []).find(x => x && x.uid === f.uid) || {};
+            const fAv = sanitizeSafeAvatarUrl(liveF.avatarUrl || f.avatarUrl || "");
             return `
-            <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
+            <div role="button" tabindex="0" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="relative shrink-0">
-                  <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center">${escapeHTML(initial)}</div>
+                <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(f.uid)}" data-name="${escapeHTML(f.name || "Friend")}" data-avatar="${escapeHTML(fAv)}" title="View Profile" class="relative shrink-0 cursor-pointer rounded-full">
+                  <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center overflow-hidden">${fAv ? `<img src="${escapeHTML(fAv)}" alt="" class="w-full h-full object-cover" />` : escapeHTML(initial)}</div>
                   ${isOnline && !isBlocked ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>' : ''}
-                </div>
+                </button>
                 <div class="min-w-0">
                   <p class="text-[13px] font-bold text-white truncate">${escapeHTML(f.name)}</p>
                   <p class="text-[11px] ${isOnline ? 'text-emerald-400' : 'text-slate-400'} truncate">${isBlocked ? 'Blocked' : (isOnline ? 'Active now • Friend' : 'Friend • Tap to chat')}</p>
                 </div>
               </div>
               <span class="text-xs font-bold text-indigo-400 shrink-0">Chat ›</span>
-            </button>`;
+            </div>`;
           }).join("");
 
           htmlRows += matchedOnline.map((p) => {
@@ -9561,10 +9576,10 @@
             return `
             <div class="py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="relative shrink-0">
-                  <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-black text-base flex items-center justify-center">${escapeHTML(init)}</div>
+                <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(p.uid)}" data-name="${escapeHTML(p.name || "Player")}" data-avatar="${escapeHTML(p.avatarUrl || "")}" title="View Profile" class="relative shrink-0 cursor-pointer rounded-full">
+                  <div class="w-11 h-11 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-black text-base flex items-center justify-center overflow-hidden">${p.avatarUrl && p.hideProfileFromStrangers !== true ? `<img src="${escapeHTML(p.avatarUrl)}" alt="" class="w-full h-full object-cover" />` : escapeHTML(init)}</div>
                   <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>
-                </div>
+                </button>
                 <div class="min-w-0">
                   <p class="text-[13px] font-bold text-white truncate">${escapeHTML(p.name)}</p>
                   <p class="text-[11px] text-emerald-400 truncate">Online now • Not friend yet</p>
@@ -9596,20 +9611,22 @@
           const avBg = avatarBgPalette[idx % avatarBgPalette.length];
           const subText = isBlocked ? "Blocked • Tap to manage" : (isOnline ? "Active now" : "Tap to message");
           const subCls = isBlocked ? "text-rose-400" : (isOnline ? "text-emerald-400 font-semibold" : "text-slate-400");
+          const liveF = (gwLatestOnlinePlayersList || []).find(x => x && x.uid === f.uid) || {};
+          const fAv = sanitizeSafeAvatarUrl(liveF.avatarUrl || f.avatarUrl || "");
           return `
-          <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 active:bg-slate-800/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
+          <div role="button" tabindex="0" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left hover:bg-slate-900/80 active:bg-slate-800/80 py-2.5 px-1.5 rounded-xl flex items-center justify-between gap-3 transition cursor-pointer">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="relative shrink-0">
-                <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center shadow-sm">${escapeHTML(initial)}</div>
+              <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(f.uid)}" data-name="${escapeHTML(f.name || "Friend")}" data-avatar="${escapeHTML(fAv)}" title="View Profile" class="relative shrink-0 cursor-pointer rounded-full">
+                <div class="w-11 h-11 rounded-full ${avBg} border border-slate-700/80 text-white font-black text-base flex items-center justify-center shadow-sm overflow-hidden">${fAv ? `<img src="${escapeHTML(fAv)}" alt="" class="w-full h-full object-cover" />` : escapeHTML(initial)}</div>
                 ${isOnline && !isBlocked ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#0b0e14]"></span>' : ''}
-              </div>
+              </button>
               <div class="min-w-0">
                 <p class="text-[13px] sm:text-sm font-bold text-white truncate leading-snug">${escapeHTML(f.name)}</p>
                 <p class="text-[11px] ${subCls} truncate mt-0.5">${subText}</p>
               </div>
             </div>
             <span class="text-slate-500 text-lg font-light pr-1 shrink-0">›</span>
-          </button>`;
+          </div>`;
         }).join("");
       }
 
@@ -9625,7 +9642,7 @@
             return `
             <div class="flex items-center justify-between gap-2 py-1.5 px-1 rounded-xl hover:bg-slate-900/60">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHTML(init)}</div>
+                <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(p.uid)}" data-name="${escapeHTML(p.name || "Player")}" data-avatar="${escapeHTML(p.avatarUrl || "")}" title="View Profile" class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-extrabold text-xs flex items-center justify-center shrink-0 overflow-hidden cursor-pointer">${p.avatarUrl && p.hideProfileFromStrangers !== true ? `<img src="${escapeHTML(p.avatarUrl)}" alt="" class="w-full h-full object-cover" />` : escapeHTML(init)}</button>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-white truncate">${escapeHTML(p.name || "Player")}</p>
                   <p class="text-[10px] text-slate-400">Online Player</p>
@@ -10235,11 +10252,15 @@
 
       const payload = {
         roomId: code,
+        isCustomRoom: true,
         maxPlayers: cap,
+        gameMaxPlayers: cap,
         zeroAI: true,
         status: "waiting",
         hostUid: currentUserUid,
         hostName: playerName,
+        player1Uid: currentUserUid,
+        player1: playerName,
         gameId: chosenGame.id,
         gameTitle: chosenGame.title,
         gameCategory: chosenGame.category || "Arcade",
@@ -10261,13 +10282,26 @@
             isAI: false,
             ts: Date.now()
           }
+        },
+        state: {
+          board: ["", "", "", "", "", "", "", "", ""],
+          turn: "p1",
+          turnRole: "p1",
+          turnSeq: 1,
+          turnUid: currentUserUid,
+          winner: "",
+          p1Score: 0, p2Score: 0, p3Score: 0, p4Score: 0
         }
       };
 
-      await set(ref(db, `custom_rooms/${code}`), payload);
-      onDisconnect(ref(db, `custom_rooms/${code}/players/${currentUserUid}`)).remove().catch(() => {});
-      window.closeCustomRoomCreateModal();
-      openCustomRoomLobbyWatcher(code);
+      try {
+        await set(ref(db, `game_rooms/${code}`), payload);
+        onDisconnect(ref(db, `game_rooms/${code}/players/${currentUserUid}`)).remove().catch(() => {});
+        window.closeCustomRoomCreateModal();
+        openCustomRoomLobbyWatcher(code);
+      } catch (err) {
+        showToast("⚠️ Could not create room. Please check connection and try again.");
+      }
     };
 
     window.joinCustomRoomFromInput = function() {
@@ -10290,7 +10324,7 @@
       }
       currentUserUid = myUid;
 
-      const snap = await get(ref(db, `custom_rooms/${code}`)).catch(() => null);
+      const snap = await get(ref(db, `game_rooms/${code}`)).catch(() => null);
       if (!snap || !snap.exists()) {
         showToast("❌ Custom Room not found or expired!");
         return;
@@ -10335,8 +10369,8 @@
         if (newCount >= maxP) {
           updates.status = "full";
         }
-        await update(ref(db, `custom_rooms/${code}`), updates);
-        onDisconnect(ref(db, `custom_rooms/${code}/players/${myUid}`)).remove().catch(() => {});
+        await update(ref(db, `game_rooms/${code}`), updates);
+        onDisconnect(ref(db, `game_rooms/${code}/players/${myUid}`)).remove().catch(() => {});
       }
 
       window.closeCustomRoomCreateModal();
@@ -10353,7 +10387,7 @@
       if (picker) picker.classList.add("hidden");
 
       if (activeCustomRoomRef) off(activeCustomRoomRef);
-      activeCustomRoomRef = ref(db, `custom_rooms/${code}`);
+      activeCustomRoomRef = ref(db, `game_rooms/${code}`);
       onValue(activeCustomRoomRef, async (snap) => {
         if (!snap || !snap.exists()) {
           window.leaveCustomRoomLobby(true);
@@ -10379,7 +10413,7 @@
         if (cntEl) cntEl.innerText = `${players.length} / ${maxP} Real Players`;
         if (capEl) capEl.innerText = `${maxP}P`;
 
-        const isFull = (players.length >= maxP) || (r.status === "full") || (r.status === "started");
+        const isFull = (players.length >= maxP) || (r.status === "full") || (r.status === "started") || (r.status === "matched");
         if (pillEl) {
           pillEl.innerText = isFull ? "FULL • LINK EXPIRED" : "OPEN";
           pillEl.className = isFull
@@ -10414,9 +10448,14 @@
             const p = players[i];
             if (p) {
               const isPlayerReady = (p.uid === r.hostUid) || (p.ready === true);
+              const crAv = sanitizeSafeAvatarUrl(p.avatarUrl || "");
+              const crInit = escapeHTML((String(p.name || "P").trim().charAt(0) || "P").toUpperCase());
               rows.push(`
                 <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-3 py-2">
-                  <span class="text-xs font-extrabold text-emerald-200">P${i + 1}: ${escapeHTML(p.name || "Player")} ${p.uid === r.hostUid ? "👑" : ""}</span>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(p.uid)}" data-name="${escapeHTML(p.name || "Player")}" data-avatar="${escapeHTML(crAv)}" class="w-7 h-7 rounded-full bg-slate-900 border border-emerald-400/50 text-white text-[10px] font-black flex items-center justify-center overflow-hidden shrink-0 cursor-pointer">${crAv ? `<img src="${escapeHTML(crAv)}" alt="" class="w-full h-full object-cover" />` : crInit}</button>
+                    <span class="text-xs font-extrabold text-emerald-200 truncate">P${i + 1}: ${escapeHTML(p.name || "Player")} ${p.uid === r.hostUid ? "👑" : ""}</span>
+                  </div>
                   <span class="text-[10px] font-black ${isPlayerReady ? 'text-emerald-300' : 'text-amber-300'}">${p.uid === r.hostUid ? 'HOST' : (isPlayerReady ? '✅ READY' : '⏳ WAIT')}</span>
                 </div>
               `);
@@ -10473,7 +10512,7 @@
         }
 
         // Launch match ONLY when Host explicitly clicks Start Game (status === "started")!
-        if (!crAutoLaunching && r.status === "started") {
+        if (!crAutoLaunching && (r.status === "started" || r.status === "matched")) {
           crAutoLaunching = true;
           activeGameObj = resolveGameObjectFromRoomData({
             gameId: r.gameId,
@@ -10524,7 +10563,7 @@
           ? "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl shadow cursor-pointer"
           : "w-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs py-3 rounded-xl cursor-pointer";
       }
-      update(ref(db, `custom_rooms/${activeCustomRoomId}/players/${currentUserUid}`), {
+      update(ref(db, `game_rooms/${activeCustomRoomId}/players/${currentUserUid}`), {
         ready: nextReady
       }).catch(() => {});
     };
@@ -10557,28 +10596,12 @@
         name: p.name || `Player ${idx + 1}`,
         isAI: false
       }));
-      await set(ref(db, `game_rooms/${activeCustomRoomId}`), {
-        gameId: r.gameId,
-        gameTitle: r.gameTitle,
-        gameMaxPlayers: maxP,
-        player1Uid: r.hostUid,
-        player1: r.hostName,
-        players: r.players,
+      await update(ref(db, `game_rooms/${activeCustomRoomId}`), {
         roster: realRoster,
         humanCount: realRoster.length,
         aiCount: 0,
-        status: "matched",
-        state: {
-          board: ["", "", "", "", "", "", "", "", ""],
-          turn: "p1",
-          turnRole: "p1",
-          turnSeq: 1,
-          turnUid: r.hostUid,
-          winner: "",
-          p1Score: 0, p2Score: 0, p3Score: 0, p4Score: 0
-        }
+        status: "matched"
       }).catch(() => {});
-      await update(ref(db, `custom_rooms/${activeCustomRoomId}`), { status: "started" }).catch(() => {});
     };
 
     window.sendCustomRoomLobbyChat = async function(ev) {
@@ -10590,7 +10613,7 @@
       const modRes = moderateOutgoingChatText(raw);
       if (!modRes.allowed) { if (inp) inp.value = ""; return; }
       if (inp) inp.value = "";
-      await push(ref(db, `custom_rooms/${activeCustomRoomId}/chat`), {
+      await push(ref(db, `game_rooms/${activeCustomRoomId}/chat`), {
         uid: currentUserUid,
         user: playerName,
         text: modRes.text,
@@ -10611,7 +10634,7 @@
       const gid = sel ? sel.value : "";
       const g = allLiveGames.find(x => x.id === gid);
       if (!g) return;
-      await update(ref(db, `custom_rooms/${activeCustomRoomId}`), {
+      await update(ref(db, `game_rooms/${activeCustomRoomId}`), {
         gameId: g.id,
         gameTitle: g.title,
         gameCategory: g.category || "Arcade",
@@ -10681,9 +10704,9 @@
       if (modal) modal.classList.add("hidden");
       if (!silent && code && currentUserUid) {
         if (activeCustomRoomData && activeCustomRoomData.hostUid === currentUserUid && activeCustomRoomData.status === "waiting") {
-          remove(ref(db, `custom_rooms/${code}`)).catch(() => {});
+          remove(ref(db, `game_rooms/${code}`)).catch(() => {});
         } else {
-          remove(ref(db, `custom_rooms/${code}/players/${currentUserUid}`)).catch(() => {});
+          remove(ref(db, `game_rooms/${code}/players/${currentUserUid}`)).catch(() => {});
         }
       }
       activeCustomRoomId = "";
@@ -12769,14 +12792,8 @@
           const hideAv = Boolean(liveP && liveP.hideProfileFromStrangers === true && !isFr && !isMe);
           const showAv = Boolean(senderAv && !hideAv);
           const initChar = escapeHTML((String(m.user || "P").trim().charAt(0) || "P").toUpperCase());
-          const safeMetaJson = escapeHTML(JSON.stringify({
-            name: m.user || "Player",
-            avatarUrl: senderAv,
-            roleBadge: m.roleBadge || "player",
-            isVerifiedBadge: Boolean(m.isVerifiedBadge)
-          }));
           const avatarCircleBtn = m.uid ? `
-            <button type="button" onclick="openPublicPlayerProfile('${escapeHTML(m.uid)}', JSON.parse(this.dataset.meta || '{}'))" data-meta="${safeMetaJson}" title="View Profile" class="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-sky-400/80 via-indigo-400/80 to-fuchsia-400/80 shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform">
+            <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(m.uid)}" data-name="${escapeHTML(m.user || "Player")}" data-avatar="${escapeHTML(senderAv)}" data-role="${escapeHTML(m.roleBadge || "player")}" data-verified="${m.isVerifiedBadge ? '1' : '0'}" title="View Profile" class="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-sky-400/80 via-indigo-400/80 to-fuchsia-400/80 shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform">
               <div class="w-full h-full rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center overflow-hidden">
                 ${showAv ? `<img src="${escapeHTML(senderAv)}" alt="" class="w-full h-full object-cover" />` : initChar}
               </div>
