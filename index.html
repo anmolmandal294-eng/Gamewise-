@@ -935,6 +935,12 @@
 
         <div class="my-1.5 border-t border-slate-800"></div>
 
+        <!-- 1-Tap Push & Sound Notifications Toggle -->
+        <button type="button" onclick="toggleGameWiseNotifications()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer">
+          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-400">notifications</span> <span>Notifications</span></span>
+          <span id="menuNotifStatusPill" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold">ON</span>
+        </button>
+
         <!-- Passwordless Gmail-Verified Admin Button -->
         <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
           <span class="flex items-center gap-2"><span class="gw-ico text-amber-300" aria-hidden="true">admin_panel_settings</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
@@ -1102,10 +1108,15 @@
             <h3 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Messages</h3>
             <span id="chatsInboxCountBadge" class="text-[10px] font-bold bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0</span>
           </div>
-          <button type="button" onclick="openChatsRequestsScreen()" class="text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1.5">
+          <div class="flex items-center gap-2.5">
+            <button type="button" id="chatsNotifBellBtn" onclick="toggleGameWiseNotifications()" title="Enable / Mute Notifications" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-sky-300 flex items-center justify-center cursor-pointer">
+              <span id="chatsNotifBellIcon" class="gw-ico gw-ico-sm">notifications_active</span>
+            </button>
+            <button type="button" onclick="openChatsRequestsScreen()" class="text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1.5">
             <span>Requests</span>
             <span id="chatsRequestsCountPill" class="hidden text-[10px] bg-rose-600 text-white font-extrabold px-1.5 py-0.5 rounded-full leading-none shadow">0</span>
           </button>
+          </div>
         </div>
 
         <!-- Instant Live Search Input with 1-Tap Clear -->
@@ -2171,6 +2182,11 @@
     var gwPlayerAvatarUrl = "";
     var gwPlayerBio = "";
     var gwPrivacyBlockFriendReqs = false;
+    var gwNotifBootTs = Date.now();
+    var gwNotifiedEventKeys = new Set();
+    var gwLiveNotifTimer = null;
+    var gwLiveNotifAction = null;
+    var gwNotificationsEnabled = true;
 
     // ==================== CLOUDINARY CDN & HYBRID CLOUD CONFIG (v29) ====================
     let gwCloudConfig = {
@@ -5487,6 +5503,25 @@
             cSnap.forEach(msgNode => {
               const msgVal = msgNode.val();
               const ch = msgVal && msgVal.challenge;
+              // Real-time Private Message Notification (0 extra DB reads!)
+              if (msgVal && !ch && msgVal.senderUid && msgVal.senderUid !== uid && Number(msgVal.ts || 0) > gwNotifBootTs) {
+                const nKey = `msg_${cid}_${msgNode.key}`;
+                if (!gwNotifiedEventKeys.has(nKey)) {
+                  gwNotifiedEventKeys.add(nKey);
+                  const threadEl = document.getElementById("chatsThreadScreen");
+                  const isViewingThisChat = Boolean(threadEl && !threadEl.classList.contains("hidden") && activePrivateFriend && activePrivateFriend.uid === fr.uid && !document.hidden);
+                  if (!isViewingThisChat) {
+                    const senderNm = msgVal.senderName || fr.name || "Friend";
+                    gwDispatchNotification({
+                      type: "message",
+                      title: `Message from ${senderNm}`,
+                      body: String(msgVal.text || "Sent a message").slice(0, 80),
+                      tag: `gw-msg-${fr.uid}`,
+                      onTap: () => window.openPrivateChat(fr.uid, senderNm, cid)
+                    });
+                  }
+                }
+              }
               if (ch && ch.gwChallenge && ch.toUid === uid && ch.fromUid !== uid && Number(ch.expiresAt || 0) > now) {
                 const already = incomingChallengesList.some(x => x.roomId === ch.roomId && x.fromUid === ch.fromUid);
                 if (!already) {
@@ -5516,7 +5551,18 @@
         const prevCount = Number(document.getElementById("friendReqBadge").innerText || "0");
         renderFriendRequests(reqs);
         if (reqs.length > prevCount && reqs.length > 0) {
-          showToast(`🔔 New friend request from ${reqs[reqs.length - 1].fromName}!`);
+          const latestReq = reqs[reqs.length - 1];
+          const rKey = `freq_${latestReq.fromUid}_${latestReq.ts || reqs.length}`;
+          if (!gwNotifiedEventKeys.has(rKey)) {
+            gwNotifiedEventKeys.add(rKey);
+            gwDispatchNotification({
+              type: "request",
+              title: "New Friend Request",
+              body: `${latestReq.fromName || "A player"} sent you a friend request!`,
+              tag: `gw-freq-${latestReq.fromUid}`,
+              onTap: () => { window.switchTab("chats"); if (typeof window.openChatsRequestsScreen === "function") window.openChatsRequestsScreen(); }
+            });
+          }
         }
       }, (err) => console.warn("friend_requests read:", err && err.code));
 
@@ -5540,7 +5586,18 @@
         renderIncomingGameChallenges();
         if (list.length > prevLen && list.length > 0) {
           const newest = list[list.length - 1];
-          showToast(`⚔️ ${newest.fromName || "Player"} challenged you to ${newest.gameTitle || "a game"}!`);
+          const cKey = `ch_${newest.roomId || newest.fromUid}`;
+          if (!gwNotifiedEventKeys.has(cKey)) {
+            gwNotifiedEventKeys.add(cKey);
+            const bidTxt = Number(newest.bidCoins || 0) > 0 ? ` • Bid ${Number(newest.bidCoins)} Coins` : "";
+            gwDispatchNotification({
+              type: "challenge",
+              title: `${newest.fromName || "Player"} Challenged You!`,
+              body: `${newest.gameTitle || "1v1 Game"}${bidTxt} (60s to Accept)`,
+              tag: `gw-ch-${newest.fromUid}`,
+              onTap: () => { if (typeof window.acceptGameChallenge === "function") window.acceptGameChallenge(newest.fromUid); }
+            });
+          }
         }
         clearInterval(challengeTickTimer);
         if (list.length) {
@@ -7923,6 +7980,132 @@
         btn.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/35 cursor-pointer shrink-0";
       }
     }
+
+
+
+    // ==================== ZERO-DB-LOAD NOTIFICATION SYSTEM (MESSAGES, FRIEND REQUESTS, CHALLENGES) ====================
+    gwNotificationsEnabled = safeGetStorage("gw_notifs_enabled_v1") !== "0";
+
+    function updateNotifToggleUI() {
+      const pill = document.getElementById("menuNotifStatusPill");
+      const bellIcon = document.getElementById("chatsNotifBellIcon");
+      const perm = (typeof Notification !== "undefined") ? Notification.permission : "default";
+      const isOn = gwNotificationsEnabled && perm !== "denied";
+      if (pill) {
+        pill.innerText = isOn ? (perm === "granted" ? "● ON (OS)" : "● ON") : "OFF";
+        pill.className = isOn
+          ? "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold"
+          : "text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-bold";
+      }
+      if (bellIcon) {
+        bellIcon.textContent = isOn ? "notifications_active" : "notifications_off";
+      }
+    }
+
+    function playNotificationChime(kind) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const now = ctx.currentTime;
+        if (kind === "challenge") {
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.11);
+        } else {
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(783.99, now + 0.09);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } catch (e) {}
+    }
+
+    window.gwHideLiveNotifBanner = function() {
+      const b = document.getElementById("gwLiveNotifBanner");
+      if (b) b.classList.add("hidden");
+      if (gwLiveNotifTimer) { clearTimeout(gwLiveNotifTimer); gwLiveNotifTimer = null; }
+    };
+
+    window.gwHandleLiveNotifTap = function() {
+      const fn = gwLiveNotifAction;
+      window.gwHideLiveNotifBanner();
+      if (typeof fn === "function") {
+        try { fn(); } catch (e) {}
+      }
+    };
+
+    window.toggleGameWiseNotifications = async function() {
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            gwNotificationsEnabled = true;
+            safeSetStorage("gw_notifs_enabled_v1", "1");
+            updateNotifToggleUI();
+            showToast("🔔 Notifications enabled! Messages, Requests & Challenges alerts ON.");
+            return;
+          }
+        } catch (e) {}
+      }
+      gwNotificationsEnabled = !gwNotificationsEnabled;
+      safeSetStorage("gw_notifs_enabled_v1", gwNotificationsEnabled ? "1" : "0");
+      updateNotifToggleUI();
+      showToast(gwNotificationsEnabled ? "🔔 Notifications ON!" : "🔕 Notifications Muted.");
+    };
+
+    async function gwDispatchNotification({ type, title, body, tag, onTap }) {
+      if (!gwNotificationsEnabled) return;
+      playNotificationChime(type);
+
+      // 1. Show sleek In-App Liquid Glass Notification Banner (1-tap action!)
+      const b = document.getElementById("gwLiveNotifBanner");
+      const ic = document.getElementById("gwLiveNotifIcon");
+      const tEl = document.getElementById("gwLiveNotifTitle");
+      const bEl = document.getElementById("gwLiveNotifBody");
+      if (b && tEl && bEl) {
+        if (ic) {
+          ic.textContent = type === "challenge" ? "swords" : (type === "request" ? "person_add" : "chat_bubble");
+        }
+        tEl.innerText = title || "GameWise";
+        bEl.innerText = body || "";
+        gwLiveNotifAction = onTap || null;
+        b.classList.remove("hidden");
+        if (gwLiveNotifTimer) clearTimeout(gwLiveNotifTimer);
+        gwLiveNotifTimer = setTimeout(() => { window.gwHideLiveNotifBanner(); }, 5000);
+      }
+
+      // 2. Fire Real Android / Browser OS System Notification (when permission granted)
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const notifOpts = {
+          body: body || "",
+          icon: "./icons/icon-192.png",
+          badge: "./icons/icon-192.png",
+          tag: tag || `gw-${type || "info"}`,
+          renotify: true,
+          vibrate: type === "challenge" ? [140, 60, 140] : [90]
+        };
+        try {
+          if (navigator.serviceWorker) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg && typeof reg.showNotification === "function") {
+              await reg.showNotification(title || "GameWise", notifOpts);
+              return;
+            }
+          }
+          new Notification(title || "GameWise", notifOpts);
+        } catch (e) {}
+      }
+    }
+
+    updateNotifToggleUI();
 
 
     // Initialize coin display & live network/ad availability listeners
@@ -11774,6 +11957,19 @@
     <div class="relative flex-1 bg-black overflow-hidden">
       <iframe id="gwRewardedAdFrame" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox" class="w-full h-full border-0 bg-white" title="Rewarded Advertisement"></iframe>
     </div>
+  </div>
+
+
+  <!-- ==================== INTERACTIVE LIQUID GLASS NOTIFICATION BANNER (ZERO-DB-LOAD) ==================== -->
+  <div id="gwLiveNotifBanner" onclick="gwHandleLiveNotifTap()" class="hidden fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-[116] glass rounded-2xl p-3 border border-sky-400/45 shadow-2xl flex items-center gap-3 cursor-pointer no-select transition-all duration-200">
+    <div id="gwLiveNotifIconWrap" class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+      <span id="gwLiveNotifIcon" class="gw-ico gw-ico-lg">notifications_active</span>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p id="gwLiveNotifTitle" class="text-xs font-extrabold text-white truncate">New Notification</p>
+      <p id="gwLiveNotifBody" class="text-[11px] text-slate-300 truncate">Tap to open</p>
+    </div>
+    <button type="button" onclick="event.stopPropagation(); gwHideLiveNotifBanner();" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 py-1 cursor-pointer shrink-0">✕</button>
   </div>
 
   <!-- ==================== POLICY VIOLATION STRIKE / MUTE NOTICE MODAL ==================== -->
