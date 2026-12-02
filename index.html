@@ -153,20 +153,21 @@
     .smooth-scroll {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-      scrollbar-color: #4f46e5 #0f172a;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
     .smooth-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      display: none;
+      width: 0;
+      height: 0;
     }
-    .smooth-scroll::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.6);
-      border-radius: 8px;
+    @keyframes gwDpZoomIn {
+      0% { opacity: 0; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1); }
     }
-    .smooth-scroll::-webkit-scrollbar-thumb {
-      background: #4f46e5;
-      border-radius: 8px;
+    .gw-dp-zoom-pop {
+      animation: gwDpZoomIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
     }
 
     @keyframes profilePopIn {
@@ -2115,7 +2116,7 @@
                 <span class="gw-ico gw-ico-sm text-sky-300">visibility_off</span>
                 <span class="truncate">Hide Profile from Stranger</span>
               </span>
-              <span id="hideStrangerMenuStatePill" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">ON</span>
+              <span id="hideStrangerMenuStatePill" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">OFF</span>
             </button>
           </div>
         </div>
@@ -2323,7 +2324,7 @@
     var gwPlayerAvatarUrl = "";
     var gwPlayerBio = "";
     var gwPrivacyBlockFriendReqs = false;
-    var gwPrivacyHideProfileFromStrangers = true;
+    var gwPrivacyHideProfileFromStrangers = false;
     var gwNotifBootTs = Date.now();
     var gwNotifiedEventKeys = new Set();
     var gwLiveNotifTimer = null;
@@ -5438,7 +5439,7 @@
             roleBadge: p.roleBadge || "player",
             isVerifiedBadge: Boolean(p.isVerifiedBadge),
             avatarUrl: sanitizeSafeAvatarUrl(p.avatarUrl || ""),
-            hideProfileFromStrangers: p.hideProfileFromStrangers !== false,
+            hideProfileFromStrangers: p.hideProfileFromStrangers === true,
             activeGameId: (!p.isAI && p.activeGameId) ? String(p.activeGameId) : "",
             lang: isSelfDevice ? currentLang : (p.lang || "en")
           });
@@ -8051,7 +8052,7 @@
     gwPlayerAvatarUrl = safeGetStorage("gw_player_avatar_v1") || "";
     gwPlayerBio = safeGetStorage("gw_player_bio_v1") || "";
     gwPrivacyBlockFriendReqs = safeGetStorage("gw_privacy_block_reqs_v1") === "1";
-    gwPrivacyHideProfileFromStrangers = safeGetStorage("gw_privacy_hide_strangers_v1") !== "0"; // Default ON!
+    gwPrivacyHideProfileFromStrangers = safeGetStorage("gw_privacy_hide_strangers_v2") === "1"; // Default OFF (visible to everyone)
 
     // 60-Day Inactive DP Auto-Reset (Zero server load)
     (function checkSixtyDayInactiveDpReset() {
@@ -8405,14 +8406,21 @@
       const safe = sanitizeSafeAvatarUrl(imgUrl);
       if (!safe) return;
       const modal = document.getElementById("gwDpLightboxModal");
+      const card = document.getElementById("gwDpLightboxCard");
       const img = document.getElementById("gwDpLightboxImg");
       const nameEl = document.getElementById("gwDpLightboxName");
       if (img) img.src = safe;
       if (nameEl) nameEl.innerText = displayName || "Profile Photo";
+      if (card) {
+        card.classList.remove("gw-dp-zoom-pop");
+        void card.offsetWidth;
+        card.classList.add("gw-dp-zoom-pop");
+      }
       if (modal) modal.classList.remove("hidden");
     };
 
-    window.closeDpLightbox = function() {
+    window.closeDpLightbox = function(ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
       const modal = document.getElementById("gwDpLightboxModal");
       if (modal) modal.classList.add("hidden");
     };
@@ -8447,7 +8455,7 @@
 
     window.toggleHideProfileFromStrangers = function() {
       gwPrivacyHideProfileFromStrangers = !gwPrivacyHideProfileFromStrangers;
-      safeSetStorage("gw_privacy_hide_strangers_v1", gwPrivacyHideProfileFromStrangers ? "1" : "0");
+      safeSetStorage("gw_privacy_hide_strangers_v2", gwPrivacyHideProfileFromStrangers ? "1" : "0");
       updateHideStrangerMenuUI();
       if (deviceId && currentUserUid) {
         update(ref(db, `presence/${deviceId}`), {
@@ -8508,7 +8516,7 @@
       if (!p) return;
 
       const isFriend = Boolean(myFriendsMap[targetUid]);
-      const isHiddenFromStrangers = (p.hideProfileFromStrangers !== false);
+      const isHiddenFromStrangers = (p.hideProfileFromStrangers === true);
       if (!isFriend && isHiddenFromStrangers) {
         showStrangerPrivacyFrozenBox();
         return;
@@ -8927,7 +8935,7 @@
           <div class="bg-slate-900/80 border border-slate-800 hover:border-sky-500/35 rounded-xl p-2 flex items-center justify-between gap-2 transition">
             <button type="button" onclick="openPublicPlayerProfile('${escapeHTML(p.uid)}')" class="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer">
               <div class="w-7 h-7 rounded-full bg-slate-800 border border-white/15 text-sky-300 font-extrabold text-[11px] flex items-center justify-center overflow-hidden shrink-0">
-                ${p.avatarUrl && (isFriend || p.hideProfileFromStrangers === false)
+                ${p.avatarUrl && (isFriend || p.hideProfileFromStrangers !== true)
                   ? `<img src="${escapeHTML(p.avatarUrl)}" alt="" class="w-full h-full object-cover" />`
                   : escapeHTML(String(p.name || "P").trim().charAt(0).toUpperCase() || "P")}
               </div>
@@ -12453,11 +12461,11 @@
 
 
   <!-- ==================== INSTAGRAM-STYLE FULL-SCREEN DP LIGHTBOX ==================== -->
-  <div id="gwDpLightboxModal" onclick="closeDpLightbox()" class="hidden fixed inset-0 z-[125] bg-black/90 backdrop-blur-2xl flex flex-col items-center justify-center p-5 no-select">
-    <button type="button" onclick="closeDpLightbox()" aria-label="Close" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-lg font-bold flex items-center justify-center cursor-pointer">✕</button>
-    <div onclick="event.stopPropagation()" class="relative flex flex-col items-center gap-3 max-w-xs w-full">
-      <div class="gw-avatar-glow-wrap p-1.5">
-        <img id="gwDpLightboxImg" src="" alt="Profile DP" class="gw-avatar-glow-inner w-64 h-64 sm:w-72 sm:h-72 rounded-full object-cover shadow-2xl" />
+  <div id="gwDpLightboxModal" onclick="closeDpLightbox(event)" class="hidden fixed inset-0 z-[125] bg-black/95 flex flex-col items-center justify-center p-5 no-select touch-manipulation" style="will-change: opacity;">
+    <button type="button" onclick="closeDpLightbox(event)" aria-label="Close" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-lg font-bold flex items-center justify-center cursor-pointer active:scale-95 transition-transform">✕</button>
+    <div id="gwDpLightboxCard" onclick="event.stopPropagation()" class="gw-dp-zoom-pop relative flex flex-col items-center gap-3 max-w-xs w-full">
+      <div class="p-1 rounded-full bg-gradient-to-tr from-indigo-500 via-sky-400 to-fuchsia-500 shadow-[0_0_32px_rgba(99,102,241,0.45)]">
+        <img id="gwDpLightboxImg" src="" alt="Profile DP" class="w-64 h-64 sm:w-72 sm:h-72 rounded-full object-cover bg-slate-950 border-2 border-slate-950 block" />
       </div>
       <p id="gwDpLightboxName" class="text-sm font-extrabold text-white tracking-tight"></p>
     </div>
