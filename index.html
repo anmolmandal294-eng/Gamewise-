@@ -53,7 +53,7 @@
   <link rel="icon" type="image/png" sizes="512x512" href="https://anmolmandal294-eng.github.io/Gamewise-/icons/icon-512.png" />
   <link rel="shortcut icon" href="https://anmolmandal294-eng.github.io/favicon.ico" />
   <style id="gw-critical-boot-css">
-    html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: hidden; }
+    html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: clip; }
     .hidden { display: none !important; }
     body.gw-booting > *:not(#gwBootCurtain) { opacity: 0 !important; pointer-events: none !important; }
     #gwBootCurtain {
@@ -1324,7 +1324,7 @@
     </section>
 
     <!-- ==================== TAB 3: LIVE LOUNGE ==================== -->
-    <section id="view-lounge" class="hidden space-y-5 mt-2">
+    <section id="view-lounge" class="hidden space-y-4 mt-2 pb-24">
       <div class="glass rounded-2xl p-4">
         <div class="flex items-center justify-between mb-3">
           <div>
@@ -1338,7 +1338,7 @@
         <div id="statusList" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <div class="glass rounded-2xl overflow-hidden flex flex-col h-[62dvh] min-h-[390px] max-h-[520px]">
+      <div class="glass rounded-2xl overflow-hidden flex flex-col h-[360px] sm:h-[430px]">
         <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 no-select">
           <div class="flex gap-2">
             <button type="button" onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer">
@@ -7745,10 +7745,25 @@
       let startY = 0;
       let pulling = false;
       let pullDist = 0;
+      let holdReady = false;
+      let holdTimer = null;
       const THRESHOLD = 82;
+      const HOLD_MS = 1500;
 
-      function isPullAllowed() {
+      function clearHold() {
+        holdReady = false;
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+
+      function isPullAllowed(target) {
         if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return false;
+        if (target && target.closest) {
+          const innerScroll = target.closest(".gw-chat-scroll, .smooth-scroll");
+          if (innerScroll && innerScroll.scrollTop > 2) return false;
+        }
         const gm = document.getElementById("gameModal");
         if (gm && !gm.classList.contains("hidden")) return false;
         const ct = document.getElementById("chatsThreadScreen");
@@ -7774,7 +7789,7 @@
         if (releasing) {
           if (icon) icon.innerText = "🔄";
           if (txt) txt.innerText = "Refreshing...";
-        } else if (dist >= THRESHOLD) {
+        } else if (dist >= THRESHOLD && holdReady) {
           if (icon) icon.innerText = "↻";
           if (txt) txt.innerText = "Release to refresh";
         } else {
@@ -7784,7 +7799,8 @@
       }
 
       window.addEventListener("touchstart", (e) => {
-        if (!e.touches || e.touches.length !== 1 || !isPullAllowed()) return;
+        clearHold();
+        if (!e.touches || e.touches.length !== 1 || !isPullAllowed(e.target)) return;
         startY = e.touches[0].clientY;
         pulling = true;
         pullDist = 0;
@@ -7792,13 +7808,27 @@
 
       window.addEventListener("touchmove", (e) => {
         if (!pulling || !e.touches || e.touches.length !== 1) return;
-        if ((window.scrollY || 0) > 2) { pulling = false; updatePill(0); return; }
+        if ((window.scrollY || 0) > 2) { pulling = false; clearHold(); updatePill(0); return; }
         const dy = e.touches[0].clientY - startY;
         if (dy > 14) {
           pullDist = Math.min(120, dy * 0.6);
+          if (pullDist >= THRESHOLD) {
+            if (!holdTimer && !holdReady) {
+              holdTimer = setTimeout(() => {
+                holdTimer = null;
+                if (pulling && pullDist >= THRESHOLD) {
+                  holdReady = true;
+                  updatePill(pullDist, false);
+                }
+              }, HOLD_MS);
+            }
+          } else {
+            clearHold();
+          }
           updatePill(pullDist, false);
         } else {
           pullDist = 0;
+          clearHold();
           updatePill(0, false);
         }
       }, { passive: true });
@@ -7806,7 +7836,9 @@
       window.addEventListener("touchend", () => {
         if (!pulling) return;
         pulling = false;
-        if (pullDist >= THRESHOLD) {
+        const canRefresh = (pullDist >= THRESHOLD && holdReady);
+        clearHold();
+        if (canRefresh) {
           updatePill(70, true);
           setTimeout(() => window.location.reload(), 260);
         } else {
