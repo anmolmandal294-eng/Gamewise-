@@ -587,6 +587,76 @@
     .gw-ico-sm { font-size: 13px; }
     .gw-ico-lg { font-size: 20px; }
 
+    /* ==================== v33 FROZEN LIQUID GLASS NOTIFICATIONS, NAV & PROFILE RING ==================== */
+    @keyframes gwNotifDropIn {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gw-frozen-glass-notif {
+      background: linear-gradient(135deg, rgba(224, 242, 254, 0.22) 0%, rgba(15, 23, 42, 0.72) 52%, rgba(30, 41, 59, 0.80) 100%) !important;
+      -webkit-backdrop-filter: blur(34px) saturate(215%) !important;
+      backdrop-filter: blur(34px) saturate(215%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.30) !important;
+      box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.52),
+        0 0 24px rgba(56, 189, 248, 0.22),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10) !important;
+      animation: gwNotifDropIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Nav Bar Smooth Hover & Scale Animation */
+    .gw-nav-btn {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+    }
+    .gw-nav-btn:hover {
+      transform: translateY(-1px) scale(1.03);
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .gw-nav-btn:active {
+      transform: scale(0.94) !important;
+    }
+
+    /* Animated Glowing Ring for Player Profile Avatar */
+    @keyframes gwSpinGlowRing {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .gw-avatar-glow-wrap {
+      position: relative;
+      padding: 3px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.38);
+    }
+    .gw-avatar-glow-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, #38bdf8, #818cf8, #f472b6, #34d399, #38bdf8);
+      animation: gwSpinGlowRing 4s linear infinite;
+      z-index: 0;
+    }
+    .gw-avatar-glow-inner {
+      position: relative;
+      z-index: 1;
+      border-radius: 9999px;
+      background: #0b1120;
+    }
+
+    /* Shiny Liquid Glass Achievement Badge */
+    .gw-shiny-badge {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.65) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
+
     /* Bespoke Liquid Glass Per-Game Player Counter Pill */
     .gw-live-count-pill {
       display: inline-flex;
@@ -973,6 +1043,9 @@
     </div>
 
     <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink">
+      <button type="button" id="headerSoundMuteBtn" onclick="toggleGlobalSoundMute()" title="Sound / Mute Toggle" aria-label="Toggle Sound" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-sky-300 flex items-center justify-center shrink-0 cursor-pointer transition">
+        <span id="headerSoundMuteIcon" class="gw-ico gw-ico-sm">volume_up</span>
+      </button>
       <span class="text-[10px] sm:text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full font-semibold flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap" title="Online Players">
         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span id="onlineCountText">1</span> <span class="hidden sm:inline" data-i18n="onlineLabel">Online</span>
@@ -989,25 +1062,30 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs -->
-  <nav class="px-3 sm:px-4 pt-3 pb-2 max-w-5xl w-full mx-auto no-select">
-    <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold bg-indigo-600 text-white shadow transition cursor-pointer truncate">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">sports_esports</span> <span data-i18n="tabArcade">Arcade</span>
+  <!-- Navigation Tabs (Liquid Glass Icon + Label Bar with Smooth Hover & Scale) -->
+  <nav class="px-3 sm:px-4 pt-2.5 pb-2 max-w-5xl w-full mx-auto no-select">
+    <div class="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-slate-900/90 border border-white/10">
+      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="gw-nav-btn py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-bold bg-indigo-600 text-white shadow cursor-pointer">
+        <span class="gw-ico" aria-hidden="true">sports_esports</span>
+        <span data-i18n="tabArcade" class="leading-none truncate max-w-full">Arcade</span>
       </button>
-      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">group</span> <span data-i18n="tabFriends">Friends</span>
-        <span id="friendReqBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
+      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="gw-nav-btn py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-bold text-slate-400 hover:text-white relative cursor-pointer">
+        <span class="gw-ico" aria-hidden="true">group</span>
+        <span data-i18n="tabFriends" class="leading-none truncate max-w-full">Friends</span>
+        <span id="friendReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
       </button>
-      <button type="button" onclick="switchTab('chats')" id="tab-chats" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">chat_bubble</span> <span>Chats</span>
-        <span id="chatsTabReqBadge" class="hidden absolute -top-1 -right-0.5 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
+      <button type="button" onclick="switchTab('chats')" id="tab-chats" class="gw-nav-btn py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-bold text-slate-400 hover:text-white relative cursor-pointer">
+        <span class="gw-ico" aria-hidden="true">chat_bubble</span>
+        <span class="leading-none truncate max-w-full">Chats</span>
+        <span id="chatsTabReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
       </button>
-      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition cursor-pointer truncate">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">public</span> <span data-i18n="tabLounge">Global</span>
+      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="gw-nav-btn py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-bold text-slate-400 hover:text-white cursor-pointer">
+        <span class="gw-ico" aria-hidden="true">public</span>
+        <span data-i18n="tabLounge" class="leading-none truncate max-w-full">Global</span>
       </button>
-      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="py-2.5 px-1 rounded-lg text-[10px] sm:text-sm font-bold text-slate-400 hover:text-white transition relative cursor-pointer truncate">
-        <span id="studioTabIcon"><span class="gw-ico gw-ico-sm" aria-hidden="true">lock</span></span> <span data-i18n="tabStudio">Studio</span>
+      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="gw-nav-btn py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-bold text-slate-400 hover:text-white relative cursor-pointer">
+        <span id="studioTabIcon"><span class="gw-ico" aria-hidden="true">lock</span></span>
+        <span data-i18n="tabStudio" class="leading-none truncate max-w-full">Studio</span>
       </button>
     </div>
   </nav>
@@ -2002,22 +2080,44 @@
         <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
       </div>
 
-      <!-- Cloudinary Profile Avatar + Live Stats Strip -->
-      <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3 flex items-center gap-3">
-        <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo (Cloudinary CDN)">
-          <div id="playerProfileAvatarPreview" class="w-14 h-14 rounded-full bg-indigo-600/80 border-2 border-sky-400/50 text-white font-black text-xl flex items-center justify-center overflow-hidden shadow-lg">
-            P
+      <!-- Modern Liquid Glass Player Profile Card (Animated Glowing Ring + Stat Cards + Shiny Badges) -->
+      <div class="space-y-2.5">
+        <div class="bg-white/5 border border-white/15 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-inner">
+          <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo (Cloudinary CDN)">
+            <div class="gw-avatar-glow-wrap">
+              <div id="playerProfileAvatarPreview" class="gw-avatar-glow-inner w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center overflow-hidden">
+                P
+              </div>
+            </div>
+            <span class="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center shadow-lg ring-2 ring-slate-950">
+              <span class="gw-ico gw-ico-sm">photo_camera</span>
+            </span>
+            <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
+          </label>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to upload avatar (Cloudinary)</p>
+            <!-- Shiny Achievement Badges -->
+            <div id="profileAchievementBadges" class="flex flex-wrap items-center gap-1">
+              <span class="gw-shiny-badge text-[9px] font-extrabold text-amber-300 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><span class="gw-ico" style="font-size:11px">workspace_premium</span> Player</span>
+              <span class="gw-shiny-badge text-[9px] font-extrabold text-emerald-300 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><span class="gw-ico" style="font-size:11px">verified_user</span> Safe</span>
+              <span class="gw-shiny-badge text-[9px] font-extrabold text-sky-300 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><span class="gw-ico" style="font-size:11px">bolt</span> Arena</span>
+            </div>
           </div>
-          <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center shadow ring-2 ring-slate-950">
-            <span class="gw-ico gw-ico-sm">photo_camera</span>
-          </span>
-          <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
-        </label>
-        <div class="min-w-0 flex-1 space-y-1">
-          <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to upload avatar (Cloudinary)</p>
-          <div class="flex items-center gap-2 text-[10px] font-extrabold">
-            <span class="bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">🪙 <span id="profileModalCoins">100</span></span>
-            <span class="bg-orange-500/15 text-orange-300 border border-orange-400/30 px-2 py-0.5 rounded-full">🔥 <span id="profileModalStreak">1</span>d</span>
+        </div>
+
+        <!-- 3-Column Liquid Glass Stat Cards -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="gw-shiny-badge rounded-xl py-2 px-1">
+            <p class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Coins</p>
+            <p class="text-xs font-black text-amber-300 mt-0.5"><span class="gw-ico gw-ico-sm">monetization_on</span> <span id="profileModalCoins">100</span></p>
+          </div>
+          <div class="gw-shiny-badge rounded-xl py-2 px-1">
+            <p class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Streak</p>
+            <p class="text-xs font-black text-orange-300 mt-0.5"><span class="gw-ico gw-ico-sm">local_fire_department</span> <span id="profileModalStreak">1</span>d</p>
+          </div>
+          <div class="gw-shiny-badge rounded-xl py-2 px-1">
+            <p class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Status</p>
+            <p id="profileModalStatusStat" class="text-xs font-black text-emerald-300 mt-0.5">Active</p>
           </div>
         </div>
       </div>
@@ -2187,6 +2287,8 @@
     var gwLiveNotifTimer = null;
     var gwLiveNotifAction = null;
     var gwNotificationsEnabled = true;
+    var gwSoundMuted = safeGetStorage("gw_global_sound_muted_v1") === "1";
+    var gwSharedAudioCtx = null;
 
     // ==================== CLOUDINARY CDN & HYBRID CLOUD CONFIG (v29) ====================
     let gwCloudConfig = {
@@ -8002,29 +8104,70 @@
       }
     }
 
-    function playNotificationChime(kind) {
+    function unlockSharedAudioContext() {
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = new AC();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        const now = ctx.currentTime;
-        if (kind === "challenge") {
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.setValueAtTime(880, now + 0.11);
-        } else {
-          osc.frequency.setValueAtTime(587.33, now);
-          osc.frequency.setValueAtTime(783.99, now + 0.09);
+        if (!AC) return null;
+        if (!gwSharedAudioCtx) gwSharedAudioCtx = new AC();
+        if (gwSharedAudioCtx.state === "suspended") {
+          gwSharedAudioCtx.resume().catch(() => {});
         }
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.3);
+        return gwSharedAudioCtx;
+      } catch (e) { return null; }
+    }
+    window.addEventListener("pointerdown", unlockSharedAudioContext, { once: true, passive: true });
+    window.addEventListener("touchstart", unlockSharedAudioContext, { once: true, passive: true });
+
+    function updateGlobalSoundMuteUI() {
+      const btn = document.getElementById("headerSoundMuteBtn");
+      const icon = document.getElementById("headerSoundMuteIcon");
+      if (icon) icon.textContent = gwSoundMuted ? "volume_off" : "volume_up";
+      if (btn) {
+        btn.className = gwSoundMuted
+          ? "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 flex items-center justify-center shrink-0 cursor-pointer transition"
+          : "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-sky-300 flex items-center justify-center shrink-0 cursor-pointer transition";
+      }
+    }
+
+    window.toggleGlobalSoundMute = function() {
+      gwSoundMuted = !gwSoundMuted;
+      safeSetStorage("gw_global_sound_muted_v1", gwSoundMuted ? "1" : "0");
+      updateGlobalSoundMuteUI();
+      if (!gwSoundMuted) {
+        unlockSharedAudioContext();
+        playNotificationChime("message");
+        showToast("🔊 Sound ON");
+      } else {
+        showToast("🔇 Sound Muted");
+      }
+    };
+    updateGlobalSoundMuteUI();
+
+    function playNotificationChime(kind) {
+      if (gwSoundMuted) return;
+      try {
+        const ctx = unlockSharedAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = kind === "challenge"
+          ? [659.25, 880, 1046.5]   // E5 -> A5 -> C6 energetic challenge chime
+          : (kind === "request"
+              ? [523.25, 659.25, 783.99] // C5 -> E5 -> G5 pleasant friend request chime
+              : [587.33, 880]);          // D5 -> A5 crisp message chime
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const t0 = now + idx * 0.085;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.14, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.24);
+        });
       } catch (e) {}
     }
 
@@ -8106,6 +8249,96 @@
     }
 
     updateNotifToggleUI();
+
+
+
+    // ==================== SINGLE-STEP PHONE BACK BUTTON NAVIGATION (popstate STACK) ====================
+    (function initSingleStepBackNavigation() {
+      let currentTabName = "arcade";
+      let handlingPop = false;
+
+      function pushBackStep(label) {
+        if (handlingPop) return;
+        try {
+          window.history.pushState({ gwStep: label, ts: Date.now() }, "");
+        } catch (e) {}
+      }
+
+      // Wrap key navigation & modal openers so every screen pushes a single back step
+      const origSwitchTab = window.switchTab;
+      if (typeof origSwitchTab === "function") {
+        window.switchTab = function(tab) {
+          if (!handlingPop && tab && tab !== currentTabName && tab !== "arcade") {
+            pushBackStep("tab_" + tab);
+          }
+          currentTabName = tab || "arcade";
+          return origSwitchTab.apply(this, arguments);
+        };
+      }
+
+      const hookTargets = [
+        "openPrivateChat", "openChatsRequestsScreen", "openCoinWalletModal",
+        "openWeeklyLeaderboardModal", "openNameEditModal", "openChallengeGamePicker",
+        "openReportFriendModal", "openAdminWindowModal", "openDeveloperProfileWindow",
+        "openRoomCodeModal", "startMatchmaking"
+      ];
+      hookTargets.forEach(fnName => {
+        const orig = window[fnName];
+        if (typeof orig === "function") {
+          window[fnName] = function() {
+            pushBackStep(fnName);
+            return orig.apply(this, arguments);
+          };
+        }
+      });
+
+      function isVisible(id) {
+        const el = document.getElementById(id);
+        return Boolean(el && !el.classList.contains("hidden"));
+      }
+
+      window.addEventListener("popstate", () => {
+        handlingPop = true;
+        try {
+          // Close topmost visible screen/modal one step at a time!
+          if (isVisible("gwModerationNoticeModal")) {
+            document.getElementById("gwModerationNoticeModal").classList.add("hidden");
+          } else if (isVisible("gwRewardedAdOverlay")) {
+            if (typeof window.closeRewardedAdOverlayAndReturn === "function") window.closeRewardedAdOverlayAndReturn();
+            else document.getElementById("gwRewardedAdOverlay").classList.add("hidden");
+          } else if (isVisible("challengeGamePickerModal")) {
+            if (typeof window.closeChallengePickerModal === "function") window.closeChallengePickerModal();
+          } else if (isVisible("reportFriendModal")) {
+            if (typeof window.closeReportFriendModal === "function") window.closeReportFriendModal();
+          } else if (isVisible("devIconEditModal")) {
+            if (typeof window.closeDevIconEditModal === "function") window.closeDevIconEditModal();
+          } else if (isVisible("ownerDevRenameModal")) {
+            if (typeof window.closeOwnerDevRenameModal === "function") window.closeOwnerDevRenameModal();
+          } else if (isVisible("coinWalletModal")) {
+            if (typeof window.closeCoinWalletModal === "function") window.closeCoinWalletModal();
+          } else if (isVisible("weeklyLeaderboardModal")) {
+            if (typeof window.closeWeeklyLeaderboardModal === "function") window.closeWeeklyLeaderboardModal();
+          } else if (isVisible("playerNameModal")) {
+            if (typeof window.closeNameEditModal === "function") window.closeNameEditModal();
+          } else if (isVisible("roomCodeModal")) {
+            if (typeof window.closeRoomCodeModal === "function") window.closeRoomCodeModal();
+          } else if (isVisible("chatsThreadScreen")) {
+            if (typeof window.backToChatsInbox === "function") window.backToChatsInbox();
+          } else if (isVisible("chatsRequestsScreen")) {
+            if (typeof window.backToChatsInbox === "function") window.backToChatsInbox();
+          } else if (isVisible("gameModal")) {
+            if (typeof window.closeGameModal === "function") window.closeGameModal();
+          } else if (isVisible("adminFullScreenWindow")) {
+            if (typeof window.closeAdminWindow === "function") window.closeAdminWindow();
+          } else if (isVisible("developerProfileWindow")) {
+            if (typeof window.closeDeveloperProfileWindow === "function") window.closeDeveloperProfileWindow();
+          } else if (currentTabName !== "arcade") {
+            window.switchTab("arcade");
+          }
+        } catch (e) {}
+        setTimeout(() => { handlingPop = false; }, 50);
+      });
+    })();
 
 
     // Initialize coin display & live network/ad availability listeners
@@ -11961,7 +12194,7 @@
 
 
   <!-- ==================== INTERACTIVE LIQUID GLASS NOTIFICATION BANNER (ZERO-DB-LOAD) ==================== -->
-  <div id="gwLiveNotifBanner" onclick="gwHandleLiveNotifTap()" class="hidden fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-[116] glass rounded-2xl p-3 border border-sky-400/45 shadow-2xl flex items-center gap-3 cursor-pointer no-select transition-all duration-200">
+  <div id="gwLiveNotifBanner" onclick="gwHandleLiveNotifTap()" class="hidden fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-[116] gw-frozen-glass-notif rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer no-select">
     <div id="gwLiveNotifIconWrap" class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
       <span id="gwLiveNotifIcon" class="gw-ico gw-ico-lg">notifications_active</span>
     </div>
