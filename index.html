@@ -1798,6 +1798,30 @@
             </button>
           </div>
           <p class="text-[10px] text-slate-400">🛡️ Sabhi banner ads strict sandboxed frame mein chalte hain taaki koi bhi full-screen zabardasti popup na khule. <strong>Revoke</strong> dabate hi saare ads turant hat jayenge.</p>
+
+          <!-- 3-Way Cloud & Storage Control (Realtime DB + Cloud Firestore + Cloudinary CDN) -->
+          <div class="pt-3 mt-2 border-t border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-sky-300">☁️ 3-Way Cloud Engine (RTDB + Firestore + Cloudinary)</h4>
+                <p class="text-[10px] text-slate-400">Game icons Cloudinary CDN par aur Wallets/Profiles/Leaderboard Cloud Firestore par chalte hain (auto-fallback active).</p>
+              </div>
+              <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">● 3-Way Active</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-300 mb-1">Cloudinary Cloud Name</label>
+                <input id="adminCloudNameInput" type="text" value="grakii2a" placeholder="e.g. grakii2a" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-sky-300 font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-300 mb-1">Unsigned Upload Preset Name</label>
+                <input id="adminCloudPresetInput" type="text" value="gamewise_icons" placeholder="e.g. gamewise_icons" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-sky-300 font-mono" />
+              </div>
+            </div>
+            <button type="button" onclick="saveAdminCloudConfig()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+              ☁️ Save Cloud &amp; Cloudinary Settings
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1956,40 +1980,81 @@
     </div>
   </div>
 
-  <!-- Player Name & Official Registered Player Login Modal -->
-  <div id="playerNameModal" class="hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-sky-500/35">
+  <!-- Full Player Profile, Cloudinary Avatar & User Safety Privacy Modal -->
+  <div id="playerNameModal" class="hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-5 max-w-sm w-full space-y-3.5 border border-sky-500/35 max-h-[90vh] overflow-y-auto smooth-scroll">
       <div class="flex items-center justify-between">
         <div>
-          <h3 id="playerModalTitle" class="text-sm font-extrabold text-sky-300"><span class="gw-ico text-sky-300" aria-hidden="true">person</span> Player Profile</h3>
+          <h3 id="playerModalTitle" class="text-sm sm:text-base font-extrabold text-sky-300 flex items-center gap-1.5"><span class="gw-ico text-sky-300" aria-hidden="true">person</span> Player Profile</h3>
           <p id="playerModalRoleBadge" class="text-[10px] font-bold text-slate-400">Guest Player (Random)</p>
         </div>
-        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">×</button>
+        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+
+      <!-- Cloudinary Profile Avatar + Live Stats Strip -->
+      <div class="bg-slate-900/80 border border-white/10 rounded-2xl p-3 flex items-center gap-3">
+        <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo (Cloudinary CDN)">
+          <div id="playerProfileAvatarPreview" class="w-14 h-14 rounded-full bg-indigo-600/80 border-2 border-sky-400/50 text-white font-black text-xl flex items-center justify-center overflow-hidden shadow-lg">
+            P
+          </div>
+          <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-sky-500 text-slate-950 flex items-center justify-center shadow ring-2 ring-slate-950">
+            <span class="gw-ico gw-ico-sm">photo_camera</span>
+          </span>
+          <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
+        </label>
+        <div class="min-w-0 flex-1 space-y-1">
+          <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to upload avatar (Cloudinary)</p>
+          <div class="flex items-center gap-2 text-[10px] font-extrabold">
+            <span class="bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full">🪙 <span id="profileModalCoins">100</span></span>
+            <span class="bg-orange-500/15 text-orange-300 border border-orange-400/30 px-2 py-0.5 rounded-full">🔥 <span id="profileModalStreak">1</span>d</span>
+          </div>
+        </div>
       </div>
 
       <form onsubmit="submitPlayerNameForm(event)" class="space-y-2.5">
-        <label class="block text-[11px] font-bold text-slate-300">Display Name (Rename anytime)</label>
-        <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+        <div>
+          <label class="block text-[10px] font-bold text-slate-300 mb-1">Display Name (Rename anytime)</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-300 mb-1">Short Bio / Tagline (Optional, saved to Firestore)</label>
+          <input id="playerBioInput" type="text" maxlength="60" placeholder="e.g. Pro Chess & Arcade Player" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+        </div>
         <div class="flex justify-end gap-2 pt-0.5 no-select">
           <button type="button" onclick="closeNameEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5 cursor-pointer">Cancel</button>
-          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Save Name</button>
+          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Save Profile</button>
         </div>
       </form>
 
-      <!-- Official Registered Player Google Sign-In Section (Strictly Player Role — Not Dev/Admin) -->
-      <div class="pt-3 border-t border-white/10 space-y-2">
+      <!-- Official Registered Player Google Sign-In Section -->
+      <div class="pt-2.5 border-t border-white/10 space-y-2">
         <div id="playerGuestLoginBox" class="space-y-2">
-          <p class="text-[10px] text-slate-400 leading-snug">Official <strong>Registered Player</strong> banne ke liye Google se sign in karein (rename option hamesha rahega):</p>
+          <p class="text-[10px] text-slate-400 leading-snug">Official <strong>Registered Player</strong> banne ke liye Google se sign in karein (profile &amp; coins cloud par safe rahenge):</p>
           <button type="button" id="playerGoogleLoginBtn" onclick="signInRegisteredPlayerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow cursor-pointer">
             <span class="gw-ico gw-ico-sm text-slate-900" aria-hidden="true">login</span><span>Sign in as Official Player</span>
           </button>
         </div>
-        <div id="playerRegisteredInfoBox" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1.5">
+        <div id="playerRegisteredInfoBox" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-extrabold text-emerald-300">✅ Official Registered Player</span>
             <button type="button" onclick="signOutRegisteredPlayer()" class="text-[10px] font-bold text-rose-300 hover:text-rose-200 underline cursor-pointer">Sign Out</button>
           </div>
           <p id="playerRegisteredEmailText" class="text-[10px] text-slate-300 truncate"></p>
+        </div>
+      </div>
+
+      <!-- User Safety & Privacy Center -->
+      <div class="pt-2.5 border-t border-white/10 space-y-2">
+        <p class="text-[11px] font-extrabold text-emerald-300 flex items-center gap-1"><span class="gw-ico gw-ico-sm">verified_user</span> User Safety &amp; Privacy</p>
+        <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-white">Friend Requests Privacy</p>
+            <p class="text-[10px] text-slate-400">On karne par naye friend requests block ho jayenge</p>
+          </div>
+          <button type="button" id="privacyBlockReqsBtn" onclick="togglePrivacyBlockRequests()" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer shrink-0">Allow All</button>
+        </div>
+        <div class="text-[10px] text-slate-400 bg-slate-950/60 border border-white/5 rounded-xl p-2.5 leading-relaxed space-y-1">
+          <p><strong class="text-slate-200">🔒 Privacy Guarantee:</strong> Aapka Gmail kabhi public presence mein nahi dikhta. Private chats 24h mein auto-delete hote hain, scam links blocked hain, aur 20-language safety filter active hai.</p>
         </div>
       </div>
     </div>
@@ -2083,6 +2148,9 @@
     import {
       getDatabase, ref, push, set, get, update, remove, onValue, off, onDisconnect, query, limitToLast, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, getDocs, query as fsQuery, orderBy as fsOrderBy, limit as fsLimit, increment as fsIncrement
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBgs7Zju9Cf5RVtxFmam00FlpMKZ7yLEpU",
@@ -2098,6 +2166,40 @@
     const auth = getAuth(app);
     setPersistence(auth, browserLocalPersistence).catch(() => {});
     const db = getDatabase(app);
+    let fsDb = null;
+    try { fsDb = getFirestore(app); } catch (e) { fsDb = null; }
+
+    // ==================== CLOUDINARY CDN & HYBRID CLOUD CONFIG (v29) ====================
+    let gwCloudConfig = {
+      cloudName: "grakii2a",
+      uploadPreset: "gamewise_icons",
+      firestoreEnabled: true,
+      cloudinaryEnabled: true
+    };
+
+    async function uploadCompressedIconToCloudinary(compressedDataUrl) {
+      if (!gwCloudConfig.cloudinaryEnabled || !gwCloudConfig.cloudName || !gwCloudConfig.uploadPreset) {
+        return { url: compressedDataUrl, viaCloudinary: false };
+      }
+      try {
+        const formData = new FormData();
+        formData.append("file", compressedDataUrl);
+        formData.append("upload_preset", gwCloudConfig.uploadPreset.trim());
+        formData.append("folder", "gamewise_icons");
+        const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(gwCloudConfig.cloudName.trim())}/image/upload`;
+        const resp = await fetch(endpoint, { method: "POST", body: formData });
+        if (!resp.ok) throw new Error("Cloudinary status " + resp.status);
+        const data = await resp.json();
+        if (data && data.secure_url) {
+          // Optimize CDN delivery automatically (WebP/AVIF auto format, auto quality, 256px square)
+          const optUrl = String(data.secure_url).replace("/upload/", "/upload/f_auto,q_auto,w_256,c_limit/");
+          return { url: optUrl, viaCloudinary: true };
+        }
+      } catch (err) {
+        console.warn("Cloudinary fallback to compressed local data:", err && err.message);
+      }
+      return { url: compressedDataUrl, viaCloudinary: false };
+    }
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: "select_account" });
 
@@ -2572,10 +2674,12 @@
         }
       } else if (registeredPlayerProfile && registeredPlayerProfile.email) {
         tagBtn.className = "text-[10px] sm:text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-extrabold text-emerald-300 transition flex items-center gap-1 max-w-[110px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        tagBtn.innerHTML = `<span class="gw-ico gw-ico-sm text-emerald-400">verified</span><span class="truncate">${escapeHTML(playerName)}</span>`;
+        const safeAv1 = typeof sanitizeSafeAvatarUrl === "function" ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
+        tagBtn.innerHTML = `${safeAv1 ? `<img src="${escapeHTML(safeAv1)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="gw-ico gw-ico-sm text-emerald-400">verified</span>`}<span class="truncate">${escapeHTML(playerName)}</span>`;
       } else {
         tagBtn.className = "text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[95px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        tagBtn.innerHTML = `<span class="gw-ico gw-ico-sm">person</span><span class="truncate">${escapeHTML(playerName)}</span>`;
+        const safeAv2 = typeof sanitizeSafeAvatarUrl === "function" ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
+        tagBtn.innerHTML = `${safeAv2 ? `<img src="${escapeHTML(safeAv2)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="gw-ico gw-ico-sm">person</span>`}<span class="truncate">${escapeHTML(playerName)}</span>`;
       }
     }
 
@@ -2976,18 +3080,25 @@
             roleBadge: "registered",
             loginSource: "player",
             isVerifiedBadge: false,
-            email: cleanEmail,
+            avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
             ts: Date.now()
           }).catch(() => {});
         }
-        set(ref(db, `registered_players/${userObj.uid}`), {
+        const regPayload = {
           uid: userObj.uid,
           name: playerName,
           email: cleanEmail,
           role: "registered_player",
           loginSource: "player",
           updatedAt: Date.now()
-        }).catch(() => {});
+        };
+        if (fsDb && gwCloudConfig.firestoreEnabled) {
+          setDoc(doc(fsDb, "registered_players", userObj.uid), regPayload, { merge: true }).catch(() => {
+            set(ref(db, `registered_players/${userObj.uid}`), regPayload).catch(() => {});
+          });
+        } else {
+          set(ref(db, `registered_players/${userObj.uid}`), regPayload).catch(() => {});
+        }
         return true;
       }
 
@@ -3028,7 +3139,7 @@
           name: playerName,
           roleBadge: isOwnerVerified ? "admin" : "dev",
           isVerifiedBadge: isOwnerVerified || isEmailVerifiedDeveloper(cleanEmail),
-          email: cleanEmail,
+          avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
           ts: Date.now()
         }).catch(() => {});
       }
@@ -6084,8 +6195,15 @@
         if (guestBox) guestBox.classList.remove("hidden");
         if (regBox) regBox.classList.add("hidden");
       }
+      const bioIn = document.getElementById("playerBioInput");
+      if (bioIn) bioIn.value = gwPlayerBio || "";
+      const cEl = document.getElementById("profileModalCoins");
+      if (cEl) cEl.innerText = String(gwPlayerCoins || 0);
+      const sEl = document.getElementById("profileModalStreak");
+      if (sEl && typeof loadDailyPlayStreak === "function") sEl.innerText = String(Math.max(1, loadDailyPlayStreak().streak || 1));
+      renderProfileAvatarIntoEl(document.getElementById("playerProfileAvatarPreview"), gwPlayerAvatarUrl, playerName);
+      updatePrivacyControlsUI();
       document.getElementById("playerNameModal").classList.remove("hidden");
-      setTimeout(() => document.getElementById("playerNameInput").focus(), 50);
     };
 
     window.closeNameEditModal = function() {
@@ -6095,6 +6213,25 @@
     window.submitPlayerNameForm = function(e) {
       e.preventDefault();
       const name = document.getElementById("playerNameInput").value.trim();
+      const rawBio = (document.getElementById("playerBioInput")?.value || "").trim().slice(0, 60);
+      if (rawBio) {
+        const bioMod = (window.GameWiseModeration && typeof window.GameWiseModeration.checkAndCensor === "function")
+          ? window.GameWiseModeration.checkAndCensor(rawBio)
+          : { censoredText: rawBio };
+        gwPlayerBio = bioMod.censoredText;
+      } else {
+        gwPlayerBio = "";
+      }
+      safeSetStorage("gw_player_bio_v1", gwPlayerBio);
+      if (currentUserUid && fsDb && gwCloudConfig.firestoreEnabled) {
+        setDoc(doc(fsDb, "registered_players", currentUserUid), {
+          uid: currentUserUid,
+          name: name ? name.slice(0, 16) : playerName,
+          bio: gwPlayerBio,
+          avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      }
       if (name) {
         playerName = name.slice(0, 16);
         if (registeredPlayerProfile && registeredPlayerProfile.uid) {
@@ -6598,13 +6735,20 @@
 
     async function syncWalletToFirebase(uid, state) {
       if (!uid) return;
+      const payload = {
+        coins: state.coins,
+        adDate: state.adDate,
+        adsToday: state.adsToday,
+        updatedAt: Date.now()
+      };
+      if (fsDb && gwCloudConfig.firestoreEnabled) {
+        try {
+          await setDoc(doc(fsDb, "player_wallets", uid), payload, { merge: true });
+          return;
+        } catch (e) {}
+      }
       try {
-        await set(ref(db, `player_wallets/${uid}`), {
-          coins: state.coins,
-          adDate: state.adDate,
-          adsToday: state.adsToday,
-          updatedAt: Date.now()
-        });
+        await set(ref(db, `player_wallets/${uid}`), payload);
       } catch (e) {}
     }
 
@@ -6614,9 +6758,18 @@
       updateCoinWalletUI();
       if (!uid) return;
       try {
-        const snap = await get(ref(db, `player_wallets/${uid}`));
-        if (snap && snap.exists()) {
-          const remote = snap.val();
+        let remote = null;
+        if (fsDb && gwCloudConfig.firestoreEnabled) {
+          try {
+            const fsSnap = await getDoc(doc(fsDb, "player_wallets", uid));
+            if (fsSnap && fsSnap.exists()) remote = fsSnap.data();
+          } catch (e) {}
+        }
+        if (!remote) {
+          const snap = await get(ref(db, `player_wallets/${uid}`));
+          if (snap && snap.exists()) remote = snap.val();
+        }
+        if (remote) {
           const today = getTodayDateKey();
           const merged = {
             coins: Number.isFinite(Number(remote.coins)) ? Math.max(0, Math.floor(Number(remote.coins))) : localState.coins,
@@ -7199,19 +7352,28 @@
       if (!currentUserUid) return;
       const weekKey = getCurrentWeekKey();
       const st = loadDailyPlayStreak();
+      const safeName = String(playerName || "Player").slice(0, 24);
+      const streakNum = Math.max(1, st.streak || 1);
+      if (fsDb && gwCloudConfig.firestoreEnabled) {
+        try {
+          await setDoc(doc(fsDb, "weekly_leaderboard", weekKey, "players", currentUserUid), {
+            uid: currentUserUid,
+            name: safeName,
+            wins: fsIncrement(1),
+            streak: streakNum,
+            ts: Date.now()
+          }, { merge: true });
+          gwWeeklyLbCache.ts = 0;
+          return;
+        } catch (e) {}
+      }
       const entryRef = ref(db, `weekly_leaderboard/${weekKey}/${currentUserUid}`);
       try {
         await runTransaction(entryRef, (cur) => {
           const prevWins = (cur && Number(cur.wins)) ? Number(cur.wins) : 0;
-          return {
-            uid: currentUserUid,
-            name: String(playerName || "Player").slice(0, 24),
-            wins: prevWins + 1,
-            streak: Math.max(1, st.streak || 1),
-            ts: Date.now()
-          };
+          return { uid: currentUserUid, name: safeName, wins: prevWins + 1, streak: streakNum, ts: Date.now() };
         });
-        gwWeeklyLbCache.ts = 0; // invalidate local 2-min cache
+        gwWeeklyLbCache.ts = 0;
       } catch (e) {}
     }
 
@@ -7262,13 +7424,29 @@
 
       if (listEl) listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Loading Top 10...</p>`;
       try {
-        const snap = await get(query(ref(db, `weekly_leaderboard/${weekKey}`), limitToLast(50)));
-        const arr = [];
-        if (snap && snap.exists()) {
-          snap.forEach(c => {
-            const v = c.val();
-            if (v && v.wins) arr.push(v);
-          });
+        let arr = [];
+        let loadedFromFs = false;
+        if (fsDb && gwCloudConfig.firestoreEnabled) {
+          try {
+            const q = fsQuery(collection(fsDb, "weekly_leaderboard", weekKey, "players"), fsOrderBy("wins", "desc"), fsLimit(10));
+            const fsSnap = await getDocs(q);
+            if (fsSnap && !fsSnap.empty) {
+              fsSnap.forEach(d => {
+                const v = d.data();
+                if (v && v.wins) arr.push(v);
+              });
+              loadedFromFs = true;
+            }
+          } catch (e) {}
+        }
+        if (!loadedFromFs) {
+          const snap = await get(query(ref(db, `weekly_leaderboard/${weekKey}`), limitToLast(50)));
+          if (snap && snap.exists()) {
+            snap.forEach(c => {
+              const v = c.val();
+              if (v && v.wins) arr.push(v);
+            });
+          }
         }
         arr.sort((a, b) => (Number(b.wins) - Number(a.wins)) || (Number(b.streak) - Number(a.streak)));
         const top10 = arr.slice(0, 10);
@@ -7459,6 +7637,12 @@
         saveLocalModState(st);
       }
 
+      // 2.5 Anti-Scam & Phishing Shield: block external links & phone numbers to protect player safety
+      if (/(https?:\/\/|www\.|bit\.ly\/|t\.me\/|wa\.me\/|tinyurl\.com\/)/i.test(rawText) || /[6-9]\d{9}/.test(rawText.replace(/[\s\-]/g, ""))) {
+        showToast("🛡️ Safety Shield: External links aur phone numbers share karna allowed nahi hai.");
+        return { allowed: false, text: "" };
+      }
+
       // 3. Scan text locally using 20-language GameWiseModeration engine (<1ms, 0 Firebase reads!)
       const mod = window.GameWiseModeration;
       if (!mod || typeof mod.checkAndCensor !== "function") {
@@ -7631,6 +7815,112 @@
       }
       renderAdminModerationLists();
     }, () => {});
+
+
+    window.saveAdminCloudConfig = async function() {
+      if (!isOwnerVerified) return;
+      const cn = (document.getElementById("adminCloudNameInput")?.value || "").trim() || "grakii2a";
+      const pr = (document.getElementById("adminCloudPresetInput")?.value || "").trim() || "gamewise_icons";
+      gwCloudConfig.cloudName = cn;
+      gwCloudConfig.uploadPreset = pr;
+      await set(ref(db, "admin_settings/cloudConfig"), { cloudName: cn, uploadPreset: pr, updatedAt: Date.now() }).catch(() => {});
+      showToast(`☁️ Cloudinary (${cn} / ${pr}) saved live!`);
+    };
+
+    onValue(ref(db, "admin_settings/cloudConfig"), (snap) => {
+      if (snap && snap.exists()) {
+        const c = snap.val();
+        if (c && c.cloudName) gwCloudConfig.cloudName = String(c.cloudName).trim();
+        if (c && c.uploadPreset) gwCloudConfig.uploadPreset = String(c.uploadPreset).trim();
+        const cnEl = document.getElementById("adminCloudNameInput");
+        const prEl = document.getElementById("adminCloudPresetInput");
+        if (cnEl && document.activeElement !== cnEl) cnEl.value = gwCloudConfig.cloudName;
+        if (prEl && document.activeElement !== prEl) prEl.value = gwCloudConfig.uploadPreset;
+      }
+    }, () => {});
+
+
+    // ==================== PLAYER PROFILE (CLOUDINARY AVATAR + FIRESTORE BIO) & USER SAFETY ====================
+    let gwPlayerAvatarUrl = safeGetStorage("gw_player_avatar_v1") || "";
+    let gwPlayerBio = safeGetStorage("gw_player_bio_v1") || "";
+    let gwPrivacyBlockFriendReqs = safeGetStorage("gw_privacy_block_reqs_v1") === "1";
+
+    function sanitizeSafeAvatarUrl(url) {
+      const s = String(url || "").trim();
+      if (!s) return "";
+      if (/^https:\/\/(res\.cloudinary\.com|lh3\.googleusercontent\.com)\//i.test(s)) return s;
+      if (/^data:image\/(png|jpeg|webp);base64,/i.test(s) && s.length < 48000) return s;
+      return "";
+    }
+
+    function renderProfileAvatarIntoEl(el, avatarUrl, fallbackName) {
+      if (!el) return;
+      const safe = sanitizeSafeAvatarUrl(avatarUrl);
+      if (safe) {
+        el.innerHTML = `<img src="${escapeHTML(safe)}" alt="Avatar" class="w-full h-full object-cover rounded-full" />`;
+      } else {
+        const init = String(fallbackName || "P").trim().charAt(0).toUpperCase() || "P";
+        el.textContent = init;
+      }
+    }
+
+    window.handlePlayerAvatarUpload = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("playerAvatarUploadStatus");
+      if (statusEl) statusEl.innerText = "☁️ Uploading safe avatar to Cloudinary...";
+      try {
+        const compressed = await compressIconFileToDataUrl(file);
+        const uploaded = await uploadCompressedIconToCloudinary(compressed);
+        const finalUrl = uploaded.viaCloudinary
+          ? uploaded.url.replace("w_256,c_limit", "w_160,h_160,c_fill,g_face")
+          : uploaded.url;
+        gwPlayerAvatarUrl = sanitizeSafeAvatarUrl(finalUrl);
+        safeSetStorage("gw_player_avatar_v1", gwPlayerAvatarUrl);
+        renderProfileAvatarIntoEl(document.getElementById("playerProfileAvatarPreview"), gwPlayerAvatarUrl, playerName);
+        updateHeaderPlayerTagUI();
+        if (currentUserUid && fsDb && gwCloudConfig.firestoreEnabled) {
+          setDoc(doc(fsDb, "registered_players", currentUserUid), {
+            uid: currentUserUid,
+            name: playerName,
+            avatarUrl: gwPlayerAvatarUrl,
+            bio: gwPlayerBio,
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        }
+        if (deviceId && currentUserUid) {
+          update(ref(db, `presence/${deviceId}`), { avatarUrl: gwPlayerAvatarUrl, ts: Date.now() }).catch(() => {});
+        }
+        if (statusEl) statusEl.innerText = uploaded.viaCloudinary ? "☁️ Avatar live on Cloudinary CDN!" : "✅ Avatar updated!";
+        showToast("🖼️ Profile photo updated!");
+      } catch (err) {
+        if (statusEl) statusEl.innerText = "⚠️ Upload failed — try a smaller image";
+        showToast("⚠️ Could not upload photo.");
+      }
+    };
+
+    window.togglePrivacyBlockRequests = function() {
+      gwPrivacyBlockFriendReqs = !gwPrivacyBlockFriendReqs;
+      safeSetStorage("gw_privacy_block_reqs_v1", gwPrivacyBlockFriendReqs ? "1" : "0");
+      updatePrivacyControlsUI();
+      if (currentUserUid) {
+        set(ref(db, `user_privacy/${currentUserUid}/blockFriendReqs`), gwPrivacyBlockFriendReqs).catch(() => {});
+      }
+      showToast(gwPrivacyBlockFriendReqs ? "🔒 New friend requests blocked for your safety." : "✅ Friend requests allowed.");
+    };
+
+    function updatePrivacyControlsUI() {
+      const btn = document.getElementById("privacyBlockReqsBtn");
+      if (!btn) return;
+      if (gwPrivacyBlockFriendReqs) {
+        btn.innerText = "🔒 Blocked";
+        btn.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-600/25 text-rose-300 border border-rose-500/40 cursor-pointer shrink-0";
+      } else {
+        btn.innerText = "Allow All";
+        btn.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/35 cursor-pointer shrink-0";
+      }
+    }
+
 
     // Initialize coin display & live network/ad availability listeners
     updateCoinWalletUI();
@@ -11098,12 +11388,16 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
+        document.getElementById("devIconStatusText").innerText = "Uploading icon to Cloudinary CDN...";
         const compressed = await compressIconFileToDataUrl(file);
-        selectedStudioIconData = compressed;
+        const uploaded = await uploadCompressedIconToCloudinary(compressed);
+        selectedStudioIconData = uploaded.url;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
-        document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(compressed)}" alt="Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
-        document.getElementById("devIconStatusText").innerText = `Icon ready (${kb} KB stored • Max 500 KB allowed)`;
-        showToast(`🖼️ Icon ready (${kb} KB)`);
+        document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(uploaded.url)}" alt="Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
+        document.getElementById("devIconStatusText").innerText = uploaded.viaCloudinary
+          ? `☁️ Cloudinary CDN ready (${kb} KB • 0 KB Firebase DB load!)`
+          : `Icon ready (${kb} KB compressed fallback)`;
+        showToast(uploaded.viaCloudinary ? "☁️ Icon uploaded to Cloudinary CDN!" : `🖼️ Icon ready (${kb} KB)`);
       } catch (err) {
         event.target.value = "";
         showToast(`⚠️ ${err.message}`);
@@ -11148,11 +11442,15 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
+        document.getElementById("editModalIconMeta").innerText = "☁️ Uploading to Cloudinary CDN...";
         const compressed = await compressIconFileToDataUrl(file);
-        editingIconContext.newIconData = compressed;
+        const uploaded = await uploadCompressedIconToCloudinary(compressed);
+        editingIconContext.newIconData = uploaded.url;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
-        document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(compressed)}" alt="New Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
-        document.getElementById("editModalIconMeta").innerText = `New icon ready (${kb} KB • Save Icon dabayein)`;
+        document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(uploaded.url)}" alt="New Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
+        document.getElementById("editModalIconMeta").innerText = uploaded.viaCloudinary
+          ? `☁️ Cloudinary CDN ready — Save Icon dabayein!`
+          : `New icon ready (${kb} KB • Save Icon dabayein)`;
       } catch (err) {
         event.target.value = "";
         showToast(`⚠️ ${err.message}`);
