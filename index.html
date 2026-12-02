@@ -647,6 +647,30 @@
       background: #0b1120;
     }
 
+
+    /* Distinct Notification Mute vs Unmute Animations */
+    @keyframes gwNotifBellRing {
+      0% { transform: scale(1) rotate(0deg); }
+      18% { transform: scale(1.22) rotate(16deg); }
+      36% { transform: scale(1.22) rotate(-15deg); }
+      54% { transform: scale(1.15) rotate(10deg); }
+      72% { transform: scale(1.08) rotate(-6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes gwNotifBellMute {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      35% { transform: scale(0.84) rotate(-14deg); opacity: 0.7; }
+      70% { transform: scale(1.06) rotate(4deg); opacity: 0.9; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .gw-notif-anim-unmute {
+      animation: gwNotifBellRing 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55) !important;
+    }
+    .gw-notif-anim-mute {
+      animation: gwNotifBellMute 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     /* Shiny Liquid Glass Achievement Badge */
     .gw-shiny-badge {
       position: relative;
@@ -1043,9 +1067,6 @@
     </div>
 
     <div class="flex items-center gap-1 sm:gap-2 min-w-0 shrink">
-      <button type="button" id="headerSoundMuteBtn" onclick="toggleGlobalSoundMute()" title="Sound / Mute Toggle" aria-label="Toggle Sound" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-sky-300 flex items-center justify-center shrink-0 cursor-pointer transition">
-        <span id="headerSoundMuteIcon" class="gw-ico gw-ico-sm">volume_up</span>
-      </button>
       <span class="text-[10px] sm:text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-full font-semibold flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap" title="Online Players">
         <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span id="onlineCountText">1</span> <span class="hidden sm:inline" data-i18n="onlineLabel">Online</span>
@@ -1469,7 +1490,7 @@
           </div>
 
           <div id="devUrlBox" class="hidden space-y-1.5">
-            <label class="block text-xs font-bold text-slate-300">Playable HTTPS Game URL (GitHub Pages / Hosted) *</label>
+            <label class="block text-xs font-bold text-slate-300">Playable HTTPS Game URL (Hosted Link) *</label>
             <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
             <p class="text-[11px] text-sky-300">
               💡 Tip: GitHub host URL ke saath upar <strong>Choose Icon</strong> se apna icon zaroor match karein taaki Arcade aur Profile mein aapka hi icon dikhe.
@@ -2083,7 +2104,7 @@
       <!-- Modern Liquid Glass Player Profile Card (Animated Glowing Ring + Stat Cards + Shiny Badges) -->
       <div class="space-y-2.5">
         <div class="bg-white/5 border border-white/15 rounded-2xl p-3.5 flex items-center gap-3.5 shadow-inner">
-          <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo (Cloudinary CDN)">
+          <label class="relative cursor-pointer group shrink-0" title="Upload Profile Photo">
             <div class="gw-avatar-glow-wrap">
               <div id="playerProfileAvatarPreview" class="gw-avatar-glow-inner w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center overflow-hidden">
                 P
@@ -2095,7 +2116,7 @@
             <input id="playerAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handlePlayerAvatarUpload(event)" class="hidden" />
           </label>
           <div class="min-w-0 flex-1 space-y-1.5">
-            <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to upload avatar (Cloudinary)</p>
+            <p id="playerAvatarUploadStatus" class="text-[10px] text-sky-300 font-bold truncate">Tap photo to update profile avatar</p>
             <!-- Shiny Achievement Badges -->
             <div id="profileAchievementBadges" class="flex flex-wrap items-center gap-1">
               <span class="gw-shiny-badge text-[9px] font-extrabold text-amber-300 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5"><span class="gw-ico" style="font-size:11px">workspace_premium</span> Player</span>
@@ -2128,7 +2149,7 @@
           <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div>
-          <label class="block text-[10px] font-bold text-slate-300 mb-1">Short Bio / Tagline (Optional, saved to Firestore)</label>
+          <label class="block text-[10px] font-bold text-slate-300 mb-1">Short Bio / Tagline (Optional)</label>
           <input id="playerBioInput" type="text" maxlength="60" placeholder="e.g. Pro Chess & Arcade Player" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
         </div>
         <div class="flex justify-end gap-2 pt-0.5 no-select">
@@ -2287,7 +2308,6 @@
     var gwLiveNotifTimer = null;
     var gwLiveNotifAction = null;
     var gwNotificationsEnabled = true;
-    var gwSoundMuted = safeGetStorage("gw_global_sound_muted_v1") === "1";
     var gwSharedAudioCtx = null;
 
     // ==================== CLOUDINARY CDN & HYBRID CLOUD CONFIG (v29) ====================
@@ -3414,9 +3434,9 @@
         }
 
         if (err.code === "auth/operation-not-allowed") {
-          showToast("⚠️ Enable Google sign-in in Firebase Console.");
+          showToast("⚠️ Google sign-in is temporarily unavailable.");
         } else if (err.code === "auth/unauthorized-domain") {
-          showToast("⚠️ Add your domain to Firebase Authorized domains.");
+          showToast("⚠️ Sign-in could not be verified on this domain.");
         } else if (err.code !== "auth/popup-closed-by-user") {
           showToast(`⚠️ Sign-in error: ${err.message}`);
         }
@@ -5441,7 +5461,7 @@
           anonSignInAttempted = true;
           signInAnonymously(auth).catch(err => {
             const statusEl = document.getElementById("dbConnectionStatus");
-            statusEl.innerText = "● Check Firebase Auth";
+            statusEl.innerText = "● Reconnecting...";
             statusEl.className = "text-[10px] text-rose-400 font-semibold";
             console.error(err);
           });
@@ -6248,7 +6268,7 @@
       } catch (err) {
         console.error("approvePendingGame error:", err);
         processedPendingKeys.delete(key);
-        showToast(`⚠️ Approve sync error: ${err.message || "Check Firebase Rules"}`);
+        showToast("⚠️ Could not approve right now. Please try again.");
       }
     };
 
@@ -6299,7 +6319,7 @@
       } catch (err) {
         console.error("rejectPendingPart error:", err);
         processedPendingKeys.delete(key);
-        showToast(`⚠️ Reject sync error: ${err.message || "Check Firebase Rules"}`);
+        showToast("⚠️ Could not reject right now. Please try again.");
       }
     };
 
@@ -6437,7 +6457,7 @@
         return true;
       } catch (err) {
         console.error("Friend request write failed:", err);
-        showToast(`⚠️ Friend request blocked (${err.code || "error"}): Check Firebase Rules`);
+        showToast("⚠️ Could not send friend request right now.");
         return false;
       }
     };
@@ -6791,7 +6811,7 @@
         }
       } catch (err) {
         console.error("Report submit failed:", err);
-        showToast(`⚠️ Report error: ${err.message || "Check Firebase Rules"}`);
+        showToast("⚠️ Could not submit report right now.");
       }
       closeReportFriendModal();
     };
@@ -8030,7 +8050,7 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const statusEl = document.getElementById("playerAvatarUploadStatus");
-      if (statusEl) statusEl.innerText = "☁️ Uploading safe avatar to Cloudinary...";
+      if (statusEl) statusEl.innerText = "Uploading profile photo...";
       try {
         const compressed = await compressIconFileToDataUrl(file);
         const uploaded = await uploadCompressedIconToCloudinary(compressed);
@@ -8053,7 +8073,7 @@
         if (deviceId && currentUserUid) {
           update(ref(db, `presence/${deviceId}`), { avatarUrl: gwPlayerAvatarUrl, ts: Date.now() }).catch(() => {});
         }
-        if (statusEl) statusEl.innerText = uploaded.viaCloudinary ? "☁️ Avatar live on Cloudinary CDN!" : "✅ Avatar updated!";
+        if (statusEl) statusEl.innerText = "✅ Profile photo updated!";
         showToast("🖼️ Profile photo updated!");
       } catch (err) {
         if (statusEl) statusEl.innerText = "⚠️ Upload failed — try a smaller image";
@@ -8088,19 +8108,30 @@
     // ==================== ZERO-DB-LOAD NOTIFICATION SYSTEM (MESSAGES, FRIEND REQUESTS, CHALLENGES) ====================
     gwNotificationsEnabled = safeGetStorage("gw_notifs_enabled_v1") !== "0";
 
-    function updateNotifToggleUI() {
+    function updateNotifToggleUI(animateChange = false) {
       const pill = document.getElementById("menuNotifStatusPill");
+      const bellBtn = document.getElementById("chatsNotifBellBtn");
       const bellIcon = document.getElementById("chatsNotifBellIcon");
       const perm = (typeof Notification !== "undefined") ? Notification.permission : "default";
       const isOn = gwNotificationsEnabled && perm !== "denied";
       if (pill) {
-        pill.innerText = isOn ? (perm === "granted" ? "● ON (OS)" : "● ON") : "OFF";
+        pill.innerText = isOn ? (perm === "granted" ? "● ON (OS)" : "● ON") : "🔇 MUTED";
         pill.className = isOn
-          ? "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold"
-          : "text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-bold";
+          ? "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold transition-all duration-200"
+          : "text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded font-bold transition-all duration-200";
       }
       if (bellIcon) {
         bellIcon.textContent = isOn ? "notifications_active" : "notifications_off";
+      }
+      if (bellBtn) {
+        bellBtn.className = isOn
+          ? "w-8 h-8 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-300 flex items-center justify-center cursor-pointer transition-all"
+          : "w-8 h-8 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 flex items-center justify-center cursor-pointer transition-all";
+        if (animateChange) {
+          bellBtn.classList.remove("gw-notif-anim-unmute", "gw-notif-anim-mute");
+          void bellBtn.offsetWidth;
+          bellBtn.classList.add(isOn ? "gw-notif-anim-unmute" : "gw-notif-anim-mute");
+        }
       }
     }
 
@@ -8118,33 +8149,7 @@
     window.addEventListener("pointerdown", unlockSharedAudioContext, { once: true, passive: true });
     window.addEventListener("touchstart", unlockSharedAudioContext, { once: true, passive: true });
 
-    function updateGlobalSoundMuteUI() {
-      const btn = document.getElementById("headerSoundMuteBtn");
-      const icon = document.getElementById("headerSoundMuteIcon");
-      if (icon) icon.textContent = gwSoundMuted ? "volume_off" : "volume_up";
-      if (btn) {
-        btn.className = gwSoundMuted
-          ? "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 flex items-center justify-center shrink-0 cursor-pointer transition"
-          : "w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-sky-300 flex items-center justify-center shrink-0 cursor-pointer transition";
-      }
-    }
-
-    window.toggleGlobalSoundMute = function() {
-      gwSoundMuted = !gwSoundMuted;
-      safeSetStorage("gw_global_sound_muted_v1", gwSoundMuted ? "1" : "0");
-      updateGlobalSoundMuteUI();
-      if (!gwSoundMuted) {
-        unlockSharedAudioContext();
-        playNotificationChime("message");
-        showToast("🔊 Sound ON");
-      } else {
-        showToast("🔇 Sound Muted");
-      }
-    };
-    updateGlobalSoundMuteUI();
-
     function playNotificationChime(kind) {
-      if (gwSoundMuted) return;
       try {
         const ctx = unlockSharedAudioContext();
         if (!ctx) return;
@@ -8192,7 +8197,8 @@
           if (perm === "granted") {
             gwNotificationsEnabled = true;
             safeSetStorage("gw_notifs_enabled_v1", "1");
-            updateNotifToggleUI();
+            updateNotifToggleUI(true);
+            playNotificationChime("message");
             showToast("🔔 Notifications enabled! Messages, Requests & Challenges alerts ON.");
             return;
           }
@@ -8200,8 +8206,14 @@
       }
       gwNotificationsEnabled = !gwNotificationsEnabled;
       safeSetStorage("gw_notifs_enabled_v1", gwNotificationsEnabled ? "1" : "0");
-      updateNotifToggleUI();
-      showToast(gwNotificationsEnabled ? "🔔 Notifications ON!" : "🔕 Notifications Muted.");
+      updateNotifToggleUI(true);
+      if (gwNotificationsEnabled) {
+        unlockSharedAudioContext();
+        playNotificationChime("message");
+        showToast("🔔 Notifications Unmuted & Active!");
+      } else {
+        showToast("🔕 Notifications Muted.");
+      }
     };
 
     async function gwDispatchNotification({ type, title, body, tag, onTap }) {
@@ -11724,7 +11736,7 @@
       }, (err) => {
         console.error("pending_games read error:", err);
         if (isOwnerVerified) {
-          showToast("⚠️ Enable read/write on pending_games in Firebase Rules.");
+          showToast("⚠️ Could not submit game right now. Please try again.");
         }
       });
     }
@@ -11807,16 +11819,16 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
-        document.getElementById("devIconStatusText").innerText = "Uploading icon to Cloudinary CDN...";
+        document.getElementById("devIconStatusText").innerText = "Processing & optimizing icon...";
         const compressed = await compressIconFileToDataUrl(file);
         const uploaded = await uploadCompressedIconToCloudinary(compressed);
         selectedStudioIconData = uploaded.url;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
         document.getElementById("devIconPreviewBox").innerHTML = `<img src="${escapeHTML(uploaded.url)}" alt="Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
         document.getElementById("devIconStatusText").innerText = uploaded.viaCloudinary
-          ? `☁️ Cloudinary CDN ready (${kb} KB • 0 KB Firebase DB load!)`
+          ? `✅ Icon optimized & ready (${kb} KB)`
           : `Icon ready (${kb} KB compressed fallback)`;
-        showToast(uploaded.viaCloudinary ? "☁️ Icon uploaded to Cloudinary CDN!" : `🖼️ Icon ready (${kb} KB)`);
+        showToast(`🖼️ Icon ready (${kb} KB)`);
       } catch (err) {
         event.target.value = "";
         showToast(`⚠️ ${err.message}`);
@@ -11861,14 +11873,14 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       try {
-        document.getElementById("editModalIconMeta").innerText = "☁️ Uploading to Cloudinary CDN...";
+        document.getElementById("editModalIconMeta").innerText = "Optimizing icon...";
         const compressed = await compressIconFileToDataUrl(file);
         const uploaded = await uploadCompressedIconToCloudinary(compressed);
         editingIconContext.newIconData = uploaded.url;
         const kb = (new Blob([compressed]).size / 1024).toFixed(1);
         document.getElementById("editModalIconPreview").innerHTML = `<img src="${escapeHTML(uploaded.url)}" alt="New Icon" class="w-full h-full object-contain bg-slate-950 p-0.5 rounded-xl" />`;
         document.getElementById("editModalIconMeta").innerText = uploaded.viaCloudinary
-          ? `☁️ Cloudinary CDN ready — Save Icon dabayein!`
+          ? `✅ Icon ready — Save Icon dabayein!`
           : `New icon ready (${kb} KB • Save Icon dabayein)`;
       } catch (err) {
         event.target.value = "";
