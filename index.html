@@ -53,7 +53,9 @@
   <link rel="icon" type="image/png" sizes="512x512" href="https://anmolmandal294-eng.github.io/Gamewise-/icons/icon-512.png" />
   <link rel="shortcut icon" href="https://anmolmandal294-eng.github.io/favicon.ico" />
   <style id="gw-critical-boot-css">
-    html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: clip; }
+    html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button, a, input, select, textarea, [onclick], [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:active:not(:disabled), [role="button"]:active { transform: scale(0.97); transition: transform 0.06s ease-out; }
     .hidden { display: none !important; }
     body.gw-booting > *:not(#gwBootCurtain) { opacity: 0 !important; pointer-events: none !important; }
     #gwBootCurtain {
@@ -1198,6 +1200,9 @@
           <button type="button" onclick="openRoomCodeModal()" class="flex-1 md:flex-initial bg-slate-800/95 hover:bg-slate-700 border border-slate-600/80 text-amber-300 font-bold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
             <span class="gw-ico text-amber-300" aria-hidden="true">vpn_key</span> <span data-i18n="btnRoomCode">Room Code</span>
           </button>
+          <button type="button" onclick="openCustomRoomModal()" class="flex-1 md:flex-initial bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/45 text-emerald-300 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl transition cursor-pointer">
+            <span class="gw-ico text-emerald-300" aria-hidden="true">groups</span> <span>Custom Room</span>
+          </button>
           <button type="button" onclick="openWeeklyLeaderboardModal()" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 font-extrabold text-xs px-3 py-3 rounded-xl transition cursor-pointer flex items-center gap-1.5">
             <span class="inline-flex items-center gap-1"><span class="gw-ico gw-ico-sm text-amber-300" aria-hidden="true">emoji_events</span> Top 10</span>
             <span id="heroDailyStreakPill" class="text-[10px] bg-orange-500/25 text-orange-300 border border-orange-400/35 px-1.5 py-0.5 rounded-full font-black"><span class="gw-ico gw-ico-sm text-orange-400" aria-hidden="true">local_fire_department</span> 1d</span>
@@ -1889,6 +1894,15 @@
               </div>
             </div>
 
+            <div class="space-y-1.5 pt-1 border-t border-slate-800/80">
+              <label class="block text-[10px] font-bold text-emerald-300">Remove / Allow Clean Word from Moderation (Fix False Positives)</label>
+              <div class="flex gap-2">
+                <input id="adminRemoveModWordInput" type="text" placeholder="e.g. कूल, कुछूत (comma separated)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-white" />
+                <button type="button" onclick="removeWordFromAdminModeration()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">Remove</button>
+              </div>
+              <div id="adminWhitelistedWordsList" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <h5 class="text-[11px] font-extrabold text-amber-300">🔇 24-Hour Muted Players (Strike 5/5)</h5>
@@ -1965,6 +1979,24 @@
             <div>
               <label class="block text-[11px] font-bold text-amber-300 mb-1">🎯 Daily Rewarded Ads Limit per Player</label>
               <input id="ownerDailyAdLimitInput" type="number" min="1" max="50" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-bold text-sky-300 mb-1">📴 Offline Games Ad URL / Script (15–20s Pre-Game Ad)</label>
+              <input id="ownerOfflineAdUrlInput" type="text" placeholder="https://... or Ad HTML (Blank = No Offline Ad)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-sky-200" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-sky-300 mb-1">⏱️ Ad Secs</label>
+                <input id="ownerOfflineAdDurationInput" type="number" min="5" max="30" value="15" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
+              </div>
+              <div class="flex flex-col justify-end">
+                <button type="button" id="ownerOfflineAdsToggleBtn" onclick="toggleOwnerOfflineAdsFlag()" class="w-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer">
+                  Offline Ads: ON
+                </button>
+              </div>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -2095,6 +2127,143 @@
             🏠 Home
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== CUSTOM ROOM CREATE / JOIN MODAL (ZERO AI, 2/3/4 PLAYERS) ==================== -->
+  <div id="customRoomCreateModal" class="hidden fixed inset-0 z-[97] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="gw-solid-modal-card rounded-3xl p-5 max-w-md w-full space-y-4 border border-emerald-500/35 max-h-[90dvh] overflow-y-auto smooth-scroll">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-emerald-300 flex items-center gap-1.5">
+            <span class="gw-ico text-emerald-300" aria-hidden="true">groups</span> Custom Room
+          </h3>
+          <p class="text-[10px] text-slate-400">100% Real Players Only • Zero AI Bots</p>
+        </div>
+        <button type="button" onclick="closeCustomRoomCreateModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold text-slate-300">Select Players Count:</label>
+        <div class="grid grid-cols-3 gap-2 no-select">
+          <button type="button" onclick="selectCustomRoomPlayerCount(2)" id="crCountBtn2" class="py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white border border-emerald-400/60 cursor-pointer">2 Players</button>
+          <button type="button" onclick="selectCustomRoomPlayerCount(3)" id="crCountBtn3" class="py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer">3 Players</button>
+          <button type="button" onclick="selectCustomRoomPlayerCount(4)" id="crCountBtn4" class="py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer">4 Players</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold text-slate-300">Game Category:</label>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
+          <button type="button" onclick="selectCustomRoomCategory('all')" id="crCatBtn_all" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-indigo-600 text-white shrink-0 cursor-pointer">All</button>
+          <button type="button" onclick="selectCustomRoomCategory('Board')" id="crCatBtn_Board" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 cursor-pointer">Board</button>
+          <button type="button" onclick="selectCustomRoomCategory('Puzzle')" id="crCatBtn_Puzzle" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 cursor-pointer">Puzzle</button>
+          <button type="button" onclick="selectCustomRoomCategory('Action')" id="crCatBtn_Action" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 cursor-pointer">Action</button>
+          <button type="button" onclick="selectCustomRoomCategory('Arcade')" id="crCatBtn_Arcade" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 cursor-pointer">Arcade</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-bold text-slate-300">Select Matching Game:</label>
+        <select id="customRoomGameSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-semibold"></select>
+      </div>
+
+      <button type="button" onclick="createCustomNoAiRoom()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl shadow-lg cursor-pointer">
+        ➕ Create Custom Room (No AI)
+      </button>
+
+      <div class="pt-3 border-t border-slate-800 space-y-2">
+        <label class="block text-[11px] font-bold text-amber-300">Already have a Custom Room Code?</label>
+        <div class="flex gap-2">
+          <input id="customRoomJoinCodeInput" type="text" maxlength="10" placeholder="Enter Code (e.g. CR4829)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-center font-extrabold text-amber-300 uppercase" />
+          <button type="button" onclick="joinCustomRoomFromInput()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM ROOM LIVE LOBBY MODAL ==================== -->
+  <div id="customRoomLobbyModal" class="hidden fixed inset-0 z-[98] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="gw-solid-modal-card rounded-3xl p-5 max-w-md w-full space-y-3.5 border border-emerald-500/40 max-h-[92dvh] overflow-y-auto smooth-scroll">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="crLobbyTitle" class="text-base font-extrabold text-emerald-300">🏠 Custom Room</h3>
+          <p id="crLobbySubtitle" class="text-[10px] text-slate-400 font-bold">Real Players Only • Zero AI</p>
+        </div>
+        <button type="button" onclick="leaveCustomRoomLobby()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">Leave</button>
+      </div>
+
+      <!-- Room Code + Share Link + Send to Friend Button -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] text-slate-400 font-bold uppercase">Room Code</p>
+            <p id="crLobbyCodeText" class="text-base font-black text-amber-300 tracking-wider">CR0000</p>
+          </div>
+          <span id="crLobbyStatusPill" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">OPEN</span>
+        </div>
+        <p id="crLobbyShareLinkText" class="text-[10px] text-sky-300 truncate bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1.5"></p>
+        <div id="crLobbyShareActions" class="grid grid-cols-2 gap-2 pt-0.5 no-select">
+          <button type="button" onclick="copyCustomRoomInvite()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-[11px] font-bold py-2 rounded-xl cursor-pointer flex items-center justify-center gap-1">
+            <span class="gw-ico gw-ico-sm">content_copy</span> Copy Link &amp; Code
+          </button>
+          <button type="button" onclick="toggleCustomRoomFriendPicker()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold py-2 rounded-xl cursor-pointer flex items-center justify-center gap-1">
+            <span class="gw-ico gw-ico-sm">send</span> Send to Friend
+          </button>
+        </div>
+        <div id="crFriendSharePicker" class="hidden pt-2 border-t border-slate-800 space-y-1.5 max-h-40 overflow-y-auto smooth-scroll"></div>
+      </div>
+
+      <!-- Pre-Game Category & Game Selector Inside Room (Host) -->
+      <div id="crLobbyHostGameBox" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-sky-300">🎮 Room Game (Filtered for <span id="crLobbyCapLabel">2P</span>)</span>
+        </div>
+        <div id="crLobbyCatRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
+          <button type="button" onclick="changeCustomRoomLobbyCategory('all')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">All</button>
+          <button type="button" onclick="changeCustomRoomLobbyCategory('Board')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">Board</button>
+          <button type="button" onclick="changeCustomRoomLobbyCategory('Puzzle')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">Puzzle</button>
+          <button type="button" onclick="changeCustomRoomLobbyCategory('Action')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">Action</button>
+          <button type="button" onclick="changeCustomRoomLobbyCategory('Arcade')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">Arcade</button>
+        </div>
+        <select id="crLobbyGameSelect" onchange="hostUpdateCustomRoomGame()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold"></select>
+        <p id="crLobbyGuestGameText" class="hidden text-xs font-extrabold text-white"></p>
+      </div>
+
+      <!-- Live Real Players Roster (Zero AI) -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-slate-300">👥 Joined Players</span>
+          <span id="crLobbyCountBadge" class="text-[10px] font-extrabold text-emerald-300">1 / 2</span>
+        </div>
+        <div id="crLobbyPlayersList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- In-Room Live Chat Box -->
+      <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold text-sky-300">💬 Room Chat</span>
+          <span class="text-[9px] text-slate-400">Live</span>
+        </div>
+        <div id="crLobbyChatMessages" class="h-28 overflow-y-auto gw-chat-scroll space-y-1.5 text-[11px] pr-1">
+          <p class="text-center text-[10px] text-slate-500 py-4">Say Hi to room players! 👋</p>
+        </div>
+        <form onsubmit="sendCustomRoomLobbyChat(event)" class="flex gap-1.5">
+          <input id="crLobbyChatInput" type="text" maxlength="120" placeholder="Type message..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-indigo-500" />
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">Send</button>
+        </form>
+      </div>
+
+      <!-- Host-Only Start Button OR Player-Only Ready Button (Manual Start) -->
+      <div class="pt-1 no-select">
+        <button type="button" id="crHostStartBtn" onclick="hostStartCustomRoomGame()" class="hidden w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl shadow-lg cursor-pointer">
+          ▶ Start Game
+        </button>
+        <button type="button" id="crPlayerReadyBtn" onclick="toggleCustomRoomPlayerReady()" class="hidden w-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs py-3 rounded-xl cursor-pointer">
+          ✅ Ready
+        </button>
       </div>
     </div>
   </div>
@@ -2389,6 +2558,14 @@
     let fsDb = null;
     try { fsDb = getFirestore(app); } catch (e) { fsDb = null; }
     var gwPlayerAvatarUrl = "";
+    var gwPlayerLevelsMap = {};
+    try {
+      const rawLvls = safeGetStorage("gw_player_levels_v1");
+      if (rawLvls) {
+        const parsedLvls = JSON.parse(rawLvls);
+        if (parsedLvls && typeof parsedLvls === "object") gwPlayerLevelsMap = parsedLvls;
+      }
+    } catch (e) {}
     var gwPlayerBio = "";
     var gwPrivacyBlockFriendReqs = false;
     var gwPrivacyHideProfileFromStrangers = false;
@@ -3323,6 +3500,16 @@
           updatedAt: Date.now()
         };
         if (fsDb && gwCloudConfig.firestoreEnabled) {
+          getDoc(doc(fsDb, "registered_players", userObj.uid)).then((snap) => {
+            if (snap && snap.exists() && snap.data().levels && typeof snap.data().levels === "object") {
+              const cloudLvls = snap.data().levels;
+              Object.keys(cloudLvls).forEach((k) => {
+                const cv = Math.max(1, parseInt(cloudLvls[k], 10) || 1);
+                gwPlayerLevelsMap[k] = Math.max(parseInt(gwPlayerLevelsMap[k], 10) || 1, cv);
+              });
+              safeSetStorage("gw_player_levels_v1", JSON.stringify(gwPlayerLevelsMap));
+            }
+          }).catch(() => {});
           setDoc(doc(fsDb, "registered_players", userObj.uid), regPayload, { merge: true }).catch(() => {
             set(ref(db, `registered_players/${userObj.uid}`), regPayload).catch(() => {});
           });
@@ -5273,10 +5460,33 @@
         updateStudioSdkBadge();
         const cf = document.getElementById("customPlayFrame");
         if (cf && cf.contentWindow && event.source === cf.contentWindow) {
+          const ctxPayload = GameWiseMasterAI.buildContextPayload(Boolean(isBotMatch), currentOpponentUid, currentOpponentName || "Opponent");
+          const curGid = (activeGameObj && activeGameObj.id) ? String(activeGameObj.id) : "";
+          if (curGid) {
+            ctxPayload.gameId = curGid;
+            ctxPayload.savedLevel = Math.max(1, parseInt(gwPlayerLevelsMap[curGid], 10) || 1);
+          }
           cf.contentWindow.postMessage({
             gwType: "GW_SDK_CONTEXT",
-            context: GameWiseMasterAI.buildContextPayload(Boolean(isBotMatch), currentOpponentUid, currentOpponentName || "Opponent")
+            context: ctxPayload
           }, "*");
+        }
+        return;
+      }
+      if (event.data.gwType === "GW_LEVEL_SAVE") {
+        const gid = String(event.data.gameId || (activeGameObj && activeGameObj.id) || "").trim();
+        const lvl = Math.max(1, Math.min(9999, Math.round(Number(event.data.level) || 1)));
+        if (!gid) return;
+        const prev = Math.max(1, parseInt(gwPlayerLevelsMap[gid], 10) || 1);
+        if (lvl > prev || !gwPlayerLevelsMap[gid]) {
+          gwPlayerLevelsMap[gid] = Math.max(prev, lvl);
+          safeSetStorage("gw_player_levels_v1", JSON.stringify(gwPlayerLevelsMap));
+          if (lvl > prev && auth.currentUser && isVerifiedGmailAccount(auth.currentUser) && fsDb && gwCloudConfig.firestoreEnabled) {
+            setDoc(doc(fsDb, "registered_players", auth.currentUser.uid), {
+              levels: { [gid]: gwPlayerLevelsMap[gid] },
+              updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
         }
         return;
       }
@@ -5902,18 +6112,104 @@
         updateAdminPopupBlockerUI();
       }, () => {});
 
+      window.gwOfflineAdUrl = "";
+      window.gwOfflineAdDuration = 15;
+      window.gwOfflineAdsEnabled = true;
+      let gwOfflineAdTimer = null;
+
+      function updateOfflineAdsToggleBtnUI() {
+        const btn = document.getElementById("ownerOfflineAdsToggleBtn");
+        if (!btn) return;
+        btn.innerText = window.gwOfflineAdsEnabled ? "Offline Ads: ON" : "Offline Ads: OFF";
+        btn.className = window.gwOfflineAdsEnabled
+          ? "w-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer"
+          : "w-full bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer";
+      }
+
+      window.toggleOwnerOfflineAdsFlag = function() {
+        if (!isOwnerVerified) return;
+        window.gwOfflineAdsEnabled = !window.gwOfflineAdsEnabled;
+        updateOfflineAdsToggleBtnUI();
+      };
+
+      window.closeOfflineGameAdOverlay = function() {
+        const btn = document.getElementById("gwOfflineAdCloseBtn");
+        if (btn && btn.disabled) return;
+        if (gwOfflineAdTimer) { clearInterval(gwOfflineAdTimer); gwOfflineAdTimer = null; }
+        const wrap = document.getElementById("gwOfflineAdFrameWrap");
+        if (wrap) wrap.innerHTML = "";
+        const ov = document.getElementById("gwOfflineGameAdOverlay");
+        if (ov) ov.classList.add("hidden");
+      };
+
+      window.showOfflineGameAdIfConfigured = function() {
+        const rawAd = String(window.gwOfflineAdUrl || "").trim();
+        if (!window.gwOfflineAdsEnabled || !rawAd) return;
+        const ov = document.getElementById("gwOfflineGameAdOverlay");
+        const wrap = document.getElementById("gwOfflineAdFrameWrap");
+        const btn = document.getElementById("gwOfflineAdCloseBtn");
+        if (!ov || !wrap || !btn) return;
+
+        let secs = Math.min(30, Math.max(5, parseInt(window.gwOfflineAdDuration, 10) || 15));
+        wrap.innerHTML = "";
+        if (/^https?:\/\//i.test(rawAd) && rawAd.indexOf("<") === -1) {
+          const fr = document.createElement("iframe");
+          fr.src = rawAd;
+          fr.sandbox = "allow-scripts allow-forms allow-popups";
+          fr.className = "w-full h-full border-0 bg-black";
+          wrap.appendChild(fr);
+        } else {
+          const fr = document.createElement("iframe");
+          fr.sandbox = "allow-scripts allow-forms allow-popups";
+          fr.className = "w-full h-full border-0 bg-black";
+          fr.srcdoc = `<!DOCTYPE html><html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden;">${rawAd}</body></html>`;
+          wrap.appendChild(fr);
+        }
+
+        btn.disabled = true;
+        btn.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed";
+        btn.innerText = `${secs}s...`;
+        ov.classList.remove("hidden");
+
+        if (gwOfflineAdTimer) clearInterval(gwOfflineAdTimer);
+        gwOfflineAdTimer = setInterval(() => {
+          secs--;
+          if (secs > 0) {
+            btn.innerText = `${secs}s...`;
+          } else {
+            clearInterval(gwOfflineAdTimer);
+            gwOfflineAdTimer = null;
+            btn.disabled = false;
+            btn.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer";
+            btn.innerText = "▶ Play Game";
+          }
+        }, 1000);
+      };
+
       function applyOwnerAdsState(ads) {
         const safeAds = (ads && typeof ads === "object") ? ads : {};
         const dAd = (safeAds.desktopAd || "").trim();
         const mAd = (safeAds.mobileAd || "").trim();
         const rUrl = (safeAds.rewardedAdUrl || "").trim();
+        const offAd = (safeAds.offlineAdUrl || "").trim();
+        const offDur = Math.min(30, Math.max(5, parseInt(safeAds.offlineAdDuration, 10) || 15));
+        const offOn = safeAds.offlineAdsEnabled !== false;
+
+        window.gwOfflineAdUrl = offAd;
+        window.gwOfflineAdDuration = offDur;
+        window.gwOfflineAdsEnabled = offOn;
 
         const dIn = document.getElementById("ownerDesktopAdInput");
         const mIn = document.getElementById("ownerMobileAdInput");
         const rIn = document.getElementById("ownerRewardedAdUrlInput");
+        const offIn = document.getElementById("ownerOfflineAdUrlInput");
+        const offDurIn = document.getElementById("ownerOfflineAdDurationInput");
         if (dIn) dIn.value = dAd;
         if (mIn) mIn.value = mAd;
         if (rIn) rIn.value = rUrl;
+        if (offIn) offIn.value = offAd;
+        if (offDurIn) offDurIn.value = offDur;
+        updateOfflineAdsToggleBtnUI();
 
         const leftAside = document.getElementById("leftEdgeAd");
         const rightAside = document.getElementById("rightEdgeAd");
@@ -6065,9 +6361,18 @@
       const mobileAd = document.getElementById("ownerMobileAdInput").value.trim();
       const rUrlEl = document.getElementById("ownerRewardedAdUrlInput");
       const dLimEl = document.getElementById("ownerDailyAdLimitInput");
+      const offUrlEl = document.getElementById("ownerOfflineAdUrlInput");
+      const offDurEl = document.getElementById("ownerOfflineAdDurationInput");
       const rewardedAdUrl = rUrlEl ? rUrlEl.value.trim() : "";
       const dailyAdLimit = dLimEl ? Math.min(50, Math.max(1, parseInt(dLimEl.value, 10) || 10)) : 10;
-      const payload = { desktopAd, mobileAd, rewardedAdUrl, dailyAdLimit, updatedAt: Date.now() };
+      const offlineAdUrl = offUrlEl ? offUrlEl.value.trim() : "";
+      const offlineAdDuration = offDurEl ? Math.min(30, Math.max(5, parseInt(offDurEl.value, 10) || 15)) : 15;
+      const offlineAdsEnabled = Boolean(window.gwOfflineAdsEnabled);
+      const payload = {
+        desktopAd, mobileAd, rewardedAdUrl, dailyAdLimit,
+        offlineAdUrl, offlineAdDuration, offlineAdsEnabled,
+        updatedAt: Date.now()
+      };
       set(ref(db, "owner_ads"), payload).catch(() => {});
       applyOwnerAdsState(payload);
       showToast("✅ Ads saved & published safely!");
@@ -6079,6 +6384,9 @@
         desktopAd: "",
         mobileAd: "",
         rewardedAdUrl: "",
+        offlineAdUrl: "",
+        offlineAdDuration: 15,
+        offlineAdsEnabled: false,
         dailyAdLimit: gwDailyAdLimit || 10,
         revokedAt: Date.now(),
         updatedAt: Date.now()
@@ -8058,6 +8366,23 @@
       showToast(gwAutoModerationEnabled ? "🛡️ Auto-Moderation ON!" : "⚠️ Auto-Moderation OFF.");
     };
 
+    let gwAdminWhitelistedWords = [];
+
+    function renderAdminWhitelistedWordsUI() {
+      const box = document.getElementById("adminWhitelistedWordsList");
+      if (!box) return;
+      if (!gwAdminWhitelistedWords.length) {
+        box.innerHTML = `<span class="text-[10px] text-slate-500">No removed/allowed words yet.</span>`;
+        return;
+      }
+      box.innerHTML = gwAdminWhitelistedWords.map((w, idx) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 text-[10px] font-bold">
+          <span>${escapeHTML(w)}</span>
+          <button type="button" onclick="restoreAdminModerationWord(${idx})" title="Undo" class="text-rose-300 hover:text-white font-black cursor-pointer leading-none">×</button>
+        </span>
+      `).join("");
+    }
+
     window.saveAdminCustomBadWords = async function() {
       if (!isOwnerVerified) return;
       const inp = document.getElementById("adminCustomBadWordsInput");
@@ -8065,6 +8390,53 @@
       if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(val);
       await set(ref(db, "admin_settings/customBlockedWords"), val).catch(() => {});
       showToast("✅ Custom blocked words saved live!");
+    };
+
+    window.removeWordFromAdminModeration = async function() {
+      if (!isOwnerVerified) return;
+      const inp = document.getElementById("adminRemoveModWordInput");
+      const raw = inp ? inp.value.trim() : "";
+      if (!raw) {
+        showToast("Enter a word to remove from moderation.");
+        return;
+      }
+      const incoming = raw.split(/[,\n]+/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 2);
+      if (!incoming.length) return;
+
+      // 1. Strip from customBlockedWords if present
+      const badInp = document.getElementById("adminCustomBadWordsInput");
+      if (badInp && badInp.value.trim()) {
+        const filteredBad = badInp.value
+          .split(/[,\n]+/)
+          .map(x => x.trim())
+          .filter(x => x && !incoming.includes(x.toLowerCase()));
+        const nextBadStr = filteredBad.join(", ");
+        badInp.value = nextBadStr;
+        if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(nextBadStr);
+        await set(ref(db, "admin_settings/customBlockedWords"), nextBadStr).catch(() => {});
+      }
+
+      // 2. Add to moderation whitelist so even built-in matches (e.g. compound false positives) are skipped
+      const merged = Array.from(new Set(gwAdminWhitelistedWords.concat(incoming)));
+      gwAdminWhitelistedWords = merged;
+      if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
+        window.GameWiseModeration.setWhitelistWords(merged);
+      }
+      if (inp) inp.value = "";
+      renderAdminWhitelistedWordsUI();
+      await set(ref(db, "admin_settings/whitelistedWords"), merged.join(", ")).catch(() => {});
+      showToast("✅ Word removed from moderation & allowed!");
+    };
+
+    window.restoreAdminModerationWord = async function(idx) {
+      if (!isOwnerVerified) return;
+      gwAdminWhitelistedWords = gwAdminWhitelistedWords.filter((_, i) => i !== idx);
+      if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
+        window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
+      }
+      renderAdminWhitelistedWordsUI();
+      await set(ref(db, "admin_settings/whitelistedWords"), gwAdminWhitelistedWords.join(", ")).catch(() => {});
+      showToast("🔄 Word restored to moderation filter.");
     };
 
     window.adminUnmutePlayer = async function(uid) {
@@ -8091,6 +8463,15 @@
       if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(v);
       const inp = document.getElementById("adminCustomBadWordsInput");
       if (inp && document.activeElement !== inp) inp.value = v;
+    }, () => {});
+
+    onValue(ref(db, "admin_settings/whitelistedWords"), (snap) => {
+      const v = (snap && snap.exists()) ? String(snap.val() || "") : "";
+      gwAdminWhitelistedWords = v.split(/[,\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 2);
+      if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
+        window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
+      }
+      renderAdminWhitelistedWordsUI();
     }, () => {});
 
     onValue(ref(db, "chat_mutes"), (snap) => {
@@ -8604,18 +8985,52 @@
       gwStrangerBoxTimer = setTimeout(() => { box.classList.add("hidden"); }, 2800);
     }
 
-    window.openPublicPlayerProfile = async function(targetUid) {
+    window.openPublicPlayerProfile = async function(targetUid, fallbackMeta) {
       if (!targetUid) return;
       if (targetUid === currentUserUid) {
         window.openNameEditModal();
         return;
       }
-      const p = (latestOnlineList || []).find(x => x && x.uid === targetUid)
-        || (gwLatestOnlinePlayersList || []).find(x => x && x.uid === targetUid);
-      if (!p) return;
-
       const isFriend = Boolean(myFriendsMap[targetUid]);
-      const isHiddenFromStrangers = (p.hideProfileFromStrangers === true);
+      let p = (latestOnlineList || []).find(x => x && x.uid === targetUid)
+        || (gwLatestOnlinePlayersList || []).find(x => x && x.uid === targetUid)
+        || null;
+
+      if (!p) {
+        const fRec = myFriendsMap[targetUid] || {};
+        const fb = (fallbackMeta && typeof fallbackMeta === "object") ? fallbackMeta : {};
+        p = {
+          uid: targetUid,
+          name: fb.name || fRec.name || "Player",
+          avatarUrl: sanitizeSafeAvatarUrl(fb.avatarUrl || fRec.avatarUrl || ""),
+          roleBadge: fb.roleBadge || fRec.roleBadge || "player",
+          isVerifiedBadge: Boolean(fb.isVerifiedBadge || fRec.isVerifiedBadge),
+          hideProfileFromStrangers: false
+        };
+      }
+
+      // If not currently in live online presence, check cached/Firestore privacy setting before opening for strangers
+      let isHiddenFromStrangers = (p.hideProfileFromStrangers === true);
+      if (!isFriend && fsDb && gwCloudConfig.firestoreEnabled && !((latestOnlineList || []).some(x => x && x.uid === targetUid))) {
+        try {
+          const cached = gwPublicBioCache[targetUid];
+          if (cached && typeof cached.hideProfileFromStrangers === "boolean" && (Date.now() - cached.ts < 300000)) {
+            isHiddenFromStrangers = cached.hideProfileFromStrangers;
+          } else {
+            const pSnap = await getDoc(doc(fsDb, "registered_players", targetUid));
+            const pData = (pSnap && pSnap.exists()) ? pSnap.data() : {};
+            isHiddenFromStrangers = (pData.hideProfileFromStrangers === true);
+            if (!p.avatarUrl && pData.avatarUrl) p.avatarUrl = sanitizeSafeAvatarUrl(pData.avatarUrl);
+            if (pData.name && (!p.name || p.name === "Player")) p.name = String(pData.name);
+            gwPublicBioCache[targetUid] = {
+              bio: String(pData.bio || "").trim(),
+              hideProfileFromStrangers: isHiddenFromStrangers,
+              ts: Date.now()
+            };
+          }
+        } catch (e) {}
+      }
+
       if (!isFriend && isHiddenFromStrangers) {
         showStrangerPrivacyFrozenBox();
         return;
@@ -8660,7 +9075,7 @@
           const dSnap = await getDoc(doc(fsDb, "registered_players", targetUid));
           const d = (dSnap && dSnap.exists()) ? dSnap.data() : {};
           const bioTxt = String(d.bio || "").trim();
-          gwPublicBioCache[targetUid] = { bio: bioTxt, ts: Date.now() };
+          gwPublicBioCache[targetUid] = { bio: bioTxt, hideProfileFromStrangers: (d.hideProfileFromStrangers === true), ts: Date.now() };
           if (bioEl && gwActivePublicProfileTarget && gwActivePublicProfileTarget.uid === targetUid) {
             bioEl.innerText = bioTxt ? `"${bioTxt}"` : "";
           }
@@ -9342,7 +9757,10 @@
 
       const isBlockedNow = Boolean(blockedUsersMap[friendUid] || (myFriendsMap[friendUid] && myFriendsMap[friendUid].blocked));
       const avEl = document.getElementById("chatRoomAvatar");
-      if (avEl) avEl.innerText = String(friendName || "P").trim().charAt(0).toUpperCase() || "P";
+      if (avEl) {
+        const liveF = (latestOnlineList || []).find(x => x && x.uid === friendUid) || myFriendsMap[friendUid] || {};
+        renderProfileAvatarIntoEl(avEl, liveF.avatarUrl || "", friendName || "P");
+      }
       const blkBtn = document.getElementById("chatActionBlockBtn");
       if (blkBtn) blkBtn.innerText = isBlockedNow ? "🔓 Unblock" : "🚫 Block";
       document.getElementById("privateChatHeader").innerText = friendName;
@@ -9408,7 +9826,7 @@
           const row = document.createElement("div");
           row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}${isFirstLoad ? '' : ' gw-msg-pop'}`;
           row.setAttribute("data-msg-key", key);
-          row.innerHTML = `<div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug ${isMe ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">${cleanText(m.text)}</div>`;
+          row.innerHTML = `<div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug ${isMe ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">${cleanText(m.text)}${m.customRoomCode ? `<div class="mt-1.5"><button type="button" onclick="joinCustomRoomByCode('${escapeHTML(m.customRoomCode)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">🏠 Join Room (${escapeHTML(m.customRoomCode)})</button></div>` : ''}</div>`;
           inner.appendChild(row);
         });
 
@@ -9715,6 +10133,581 @@
       lastRandomGameId = chosenId;
       startMatchmaking(chosenId);
     };
+
+
+    // ==================== CUSTOM ROOMS (ZERO AI, 2/3/4 PLAYERS, IN-ROOM GAME FILTER & FRIEND CHAT SHARE) ====================
+    let crSelectedPlayerCount = 2;
+    let crSelectedCategory = "all";
+    let crLobbyCategory = "all";
+    let activeCustomRoomId = "";
+    let activeCustomRoomRef = null;
+    let activeCustomRoomData = null;
+    let crAutoLaunching = false;
+
+    function getGamesForCustomRoomCapacity(cap, catFilter) {
+      const targetCap = Math.max(2, Math.min(4, Number(cap) || 2));
+      return (allLiveGames || []).filter(g => {
+        if (!g) return false;
+        const gCap = getGameCapacity(g);
+        // Only multiplayer games (never 1P Solo); for 2P show 2P/multiplayer games, for 3/4P show >=3P or multiplayer games
+        if (gCap <= 1) return false;
+        if (targetCap === 2 && gCap > 2) return false;
+        if (targetCap >= 3 && gCap < 3 && gCap !== 2) return false;
+        if (catFilter && catFilter !== "all") {
+          const gCat = String(g.category || "Arcade").toLowerCase();
+          if (gCat.indexOf(String(catFilter).toLowerCase()) === -1) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateCustomRoomGameSelect(selectElId, cap, catFilter, preferGameId = "") {
+      const sel = document.getElementById(selectElId);
+      if (!sel) return;
+      let list = getGamesForCustomRoomCapacity(cap, catFilter);
+      if (!list.length) {
+        // Fallback to any multiplayer game matching category if strict cap has 0
+        list = (allLiveGames || []).filter(g => getGameCapacity(g) >= 2);
+      }
+      if (!list.length) list = allLiveGames || [];
+      sel.innerHTML = list.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.title)} (${getGameCapacity(g)}P • ${escapeHTML(g.category || "Arcade")})</option>`).join("");
+      if (preferGameId && list.some(g => g.id === preferGameId)) {
+        sel.value = preferGameId;
+      }
+    }
+
+    window.selectCustomRoomPlayerCount = function(n) {
+      crSelectedPlayerCount = Math.max(2, Math.min(4, Number(n) || 2));
+      [2, 3, 4].forEach(k => {
+        const b = document.getElementById(`crCountBtn${k}`);
+        if (!b) return;
+        b.className = (k === crSelectedPlayerCount)
+          ? "py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white border border-emerald-400/60 cursor-pointer"
+          : "py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer";
+      });
+      populateCustomRoomGameSelect("customRoomGameSelect", crSelectedPlayerCount, crSelectedCategory);
+    };
+
+    window.selectCustomRoomCategory = function(cat) {
+      crSelectedCategory = cat || "all";
+      ["all", "Board", "Puzzle", "Action", "Arcade"].forEach(c => {
+        const b = document.getElementById(`crCatBtn_${c}`);
+        if (!b) return;
+        b.className = (c === crSelectedCategory)
+          ? "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-indigo-600 text-white shrink-0 cursor-pointer"
+          : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 cursor-pointer";
+      });
+      populateCustomRoomGameSelect("customRoomGameSelect", crSelectedPlayerCount, crSelectedCategory);
+    };
+
+    window.openCustomRoomModal = function() {
+      if (!allLiveGames.length) return;
+      window.selectCustomRoomPlayerCount(2);
+      window.selectCustomRoomCategory("all");
+      const m = document.getElementById("customRoomCreateModal");
+      if (m) m.classList.remove("hidden");
+    };
+
+    window.closeCustomRoomCreateModal = function() {
+      const m = document.getElementById("customRoomCreateModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    function getCustomRoomShareUrl(code) {
+      const base = (window.location.origin + window.location.pathname).split("?")[0];
+      return `${base}?croom=${encodeURIComponent(code)}`;
+    }
+
+    window.createCustomNoAiRoom = async function() {
+      if (!currentUserUid) {
+        showToast("⏳ Connecting to server... Try again in 2 seconds.");
+        return;
+      }
+      const sel = document.getElementById("customRoomGameSelect");
+      const gid = sel ? sel.value : "";
+      const chosenGame = allLiveGames.find(g => g.id === gid) || allLiveGames[0];
+      if (!chosenGame) return;
+
+      const code = "CR" + String(Math.floor(1000 + Math.random() * 9000));
+      const cap = crSelectedPlayerCount;
+      crAutoLaunching = false;
+      activeCustomRoomId = code;
+
+      const payload = {
+        roomId: code,
+        maxPlayers: cap,
+        zeroAI: true,
+        status: "waiting",
+        hostUid: currentUserUid,
+        hostName: playerName,
+        gameId: chosenGame.id,
+        gameTitle: chosenGame.title,
+        gameCategory: chosenGame.category || "Arcade",
+        gameOrientation: chosenGame.orientation || "auto",
+        gameType: chosenGame.type || "builtin",
+        gameUrl: chosenGame.url || "",
+        gameCode: chosenGame.code || "",
+        gameIconData: chosenGame.iconData || "",
+        gameAuthor: chosenGame.author || "GameWise",
+        createdAt: Date.now(),
+        players: {
+          [currentUserUid]: {
+            uid: currentUserUid,
+            deviceId: deviceId,
+            name: playerName,
+            avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+            role: "p1",
+            ready: true,
+            isAI: false,
+            ts: Date.now()
+          }
+        }
+      };
+
+      await set(ref(db, `custom_rooms/${code}`), payload);
+      onDisconnect(ref(db, `custom_rooms/${code}/players/${currentUserUid}`)).remove().catch(() => {});
+      window.closeCustomRoomCreateModal();
+      openCustomRoomLobbyWatcher(code);
+    };
+
+    window.joinCustomRoomFromInput = function() {
+      const inp = document.getElementById("customRoomJoinCodeInput");
+      const code = inp ? inp.value.replace(/[^0-9A-Za-z]/g, "").trim().toUpperCase() : "";
+      if (!code || code.length < 4) {
+        showToast("⚠️ Enter valid Custom Room Code!");
+        return;
+      }
+      window.joinCustomRoomByCode(code);
+    };
+
+    window.joinCustomRoomByCode = async function(rawCode) {
+      const code = String(rawCode || "").replace(/[^0-9A-Za-z]/g, "").trim().toUpperCase();
+      if (!code) return;
+      const myUid = (auth.currentUser && auth.currentUser.uid) || currentUserUid;
+      if (!myUid) {
+        showToast("⏳ Connecting to server... Try again in 2 seconds.");
+        return;
+      }
+      currentUserUid = myUid;
+
+      const snap = await get(ref(db, `custom_rooms/${code}`)).catch(() => null);
+      if (!snap || !snap.exists()) {
+        showToast("❌ Custom Room not found or expired!");
+        return;
+      }
+      const rData = snap.val();
+      const maxP = Math.max(2, Math.min(4, Number(rData.maxPlayers) || 2));
+      const playersObj = (rData.players && typeof rData.players === "object") ? rData.players : {};
+      const existingList = Object.values(playersObj).filter(p => p && p.uid && !p.isAI);
+
+      const alreadyIn = existingList.some(p => p.uid === myUid);
+      if (!alreadyIn) {
+        // Strict Full-Room Lock: Once room is full/started, link & code become completely useless!
+        if (rData.status !== "waiting" || existingList.length >= maxP) {
+          showToast("🔒 This room is full! The invite link & code are no longer active.");
+          return;
+        }
+        const takenRoles = new Set(existingList.map(p => p.role).filter(Boolean));
+        let assignedRole = "";
+        for (let s = 1; s <= maxP; s++) {
+          if (!takenRoles.has(`p${s}`)) {
+            assignedRole = `p${s}`;
+            break;
+          }
+        }
+        if (!assignedRole) {
+          showToast("🔒 This room is full! The invite link & code are no longer active.");
+          return;
+        }
+
+        const myEntry = {
+          uid: myUid,
+          deviceId: deviceId,
+          name: playerName,
+          avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+          role: assignedRole,
+          ready: false,
+          isAI: false,
+          ts: Date.now()
+        };
+        const newCount = existingList.length + 1;
+        const updates = { [`players/${myUid}`]: myEntry };
+        if (newCount >= maxP) {
+          updates.status = "full";
+        }
+        await update(ref(db, `custom_rooms/${code}`), updates);
+        onDisconnect(ref(db, `custom_rooms/${code}/players/${myUid}`)).remove().catch(() => {});
+      }
+
+      window.closeCustomRoomCreateModal();
+      openCustomRoomLobbyWatcher(code);
+    };
+
+    function openCustomRoomLobbyWatcher(code) {
+      activeCustomRoomId = code;
+      crAutoLaunching = false;
+      crLobbyCategory = "all";
+      const modal = document.getElementById("customRoomLobbyModal");
+      if (modal) modal.classList.remove("hidden");
+      const picker = document.getElementById("crFriendSharePicker");
+      if (picker) picker.classList.add("hidden");
+
+      if (activeCustomRoomRef) off(activeCustomRoomRef);
+      activeCustomRoomRef = ref(db, `custom_rooms/${code}`);
+      onValue(activeCustomRoomRef, async (snap) => {
+        if (!snap || !snap.exists()) {
+          window.leaveCustomRoomLobby(true);
+          showToast("Custom Room closed by host.");
+          return;
+        }
+        const r = snap.val();
+        activeCustomRoomData = r;
+        const maxP = Math.max(2, Math.min(4, Number(r.maxPlayers) || 2));
+        const isHost = (r.hostUid === currentUserUid);
+        const players = Object.values((r.players && typeof r.players === "object") ? r.players : {})
+          .filter(p => p && p.uid && !p.isAI)
+          .sort((a, b) => String(a.role || "").localeCompare(String(b.role || "")));
+
+        const codeEl = document.getElementById("crLobbyCodeText");
+        const linkEl = document.getElementById("crLobbyShareLinkText");
+        const pillEl = document.getElementById("crLobbyStatusPill");
+        const cntEl = document.getElementById("crLobbyCountBadge");
+        const capEl = document.getElementById("crLobbyCapLabel");
+        const shareAct = document.getElementById("crLobbyShareActions");
+        if (codeEl) codeEl.innerText = code;
+        if (linkEl) linkEl.innerText = getCustomRoomShareUrl(code);
+        if (cntEl) cntEl.innerText = `${players.length} / ${maxP} Real Players`;
+        if (capEl) capEl.innerText = `${maxP}P`;
+
+        const isFull = (players.length >= maxP) || (r.status === "full") || (r.status === "started");
+        if (pillEl) {
+          pillEl.innerText = isFull ? "FULL • LINK EXPIRED" : "OPEN";
+          pillEl.className = isFull
+            ? "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35"
+            : "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35";
+        }
+        if (shareAct) shareAct.classList.toggle("hidden", isFull);
+
+        const hostCatRow = document.getElementById("crLobbyCatRow");
+        const hostSel = document.getElementById("crLobbyGameSelect");
+        const guestTxt = document.getElementById("crLobbyGuestGameText");
+        if (isHost) {
+          if (hostCatRow) hostCatRow.classList.remove("hidden");
+          if (hostSel) {
+            hostSel.classList.remove("hidden");
+            populateCustomRoomGameSelect("crLobbyGameSelect", maxP, crLobbyCategory, r.gameId);
+          }
+          if (guestTxt) guestTxt.classList.add("hidden");
+        } else {
+          if (hostCatRow) hostCatRow.classList.add("hidden");
+          if (hostSel) hostSel.classList.add("hidden");
+          if (guestTxt) {
+            guestTxt.classList.remove("hidden");
+            guestTxt.innerText = `Selected Game: ${r.gameTitle || "Game"} (${maxP}P)`;
+          }
+        }
+
+        const listEl = document.getElementById("crLobbyPlayersList");
+        if (listEl) {
+          const rows = [];
+          for (let i = 0; i < maxP; i++) {
+            const p = players[i];
+            if (p) {
+              const isPlayerReady = (p.uid === r.hostUid) || (p.ready === true);
+              rows.push(`
+                <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-3 py-2">
+                  <span class="text-xs font-extrabold text-emerald-200">P${i + 1}: ${escapeHTML(p.name || "Player")} ${p.uid === r.hostUid ? "👑" : ""}</span>
+                  <span class="text-[10px] font-black ${isPlayerReady ? 'text-emerald-300' : 'text-amber-300'}">${p.uid === r.hostUid ? 'HOST' : (isPlayerReady ? '✅ READY' : '⏳ WAIT')}</span>
+                </div>
+              `);
+            } else {
+              rows.push(`
+                <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2">
+                  <span class="text-xs font-semibold text-slate-500">P${i + 1}: Waiting for real player...</span>
+                  <span class="text-[10px] font-bold text-slate-600">OPEN</span>
+                </div>
+              `);
+            }
+          }
+          listEl.innerHTML = rows.join("");
+        }
+
+        // Render in-room chat messages
+        const chatBox = document.getElementById("crLobbyChatMessages");
+        if (chatBox) {
+          const cObj = (r.chat && typeof r.chat === "object") ? r.chat : {};
+          const cArr = Object.values(cObj).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-40);
+          if (!cArr.length) {
+            chatBox.innerHTML = `<p class="text-center text-[10px] text-slate-500 py-4">Say Hi to room players! 👋</p>`;
+          } else {
+            chatBox.innerHTML = cArr.map(cm => {
+              const mine = cm.uid === currentUserUid;
+              return `<div class="${mine ? 'bg-indigo-600/80 text-white ml-auto' : 'bg-slate-800 text-slate-100'} px-2.5 py-1.5 rounded-xl w-fit max-w-[85%] break-words">${mine ? '' : `<b class="text-sky-300">${escapeHTML(cm.user || "Player")}:</b> `}${cleanText(cm.text || "")}</div>`;
+            }).join("");
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        }
+
+        // Host gets ONLY Start button; Other players get ONLY Ready button (NO auto-start!)
+        const hostStartBtn = document.getElementById("crHostStartBtn");
+        const playerReadyBtn = document.getElementById("crPlayerReadyBtn");
+        const myRec = players.find(p => p.uid === currentUserUid) || {};
+        if (isHost) {
+          if (hostStartBtn) {
+            hostStartBtn.classList.remove("hidden");
+            hostStartBtn.innerText = players.length >= 2
+              ? `▶ Start Game (${players.length} Players)`
+              : `▶ Start Game (Waiting for players: ${players.length}/${maxP})`;
+          }
+          if (playerReadyBtn) playerReadyBtn.classList.add("hidden");
+        } else {
+          if (hostStartBtn) hostStartBtn.classList.add("hidden");
+          if (playerReadyBtn) {
+            playerReadyBtn.classList.remove("hidden");
+            const amReady = (myRec.ready === true);
+            playerReadyBtn.innerText = amReady ? "✅ Ready! (Tap to Cancel)" : "⚡ Tap When Ready";
+            playerReadyBtn.className = amReady
+              ? "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl shadow cursor-pointer"
+              : "w-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs py-3 rounded-xl cursor-pointer";
+          }
+        }
+
+        // Launch match ONLY when Host explicitly clicks Start Game (status === "started")!
+        if (!crAutoLaunching && r.status === "started") {
+          crAutoLaunching = true;
+          activeGameObj = resolveGameObjectFromRoomData({
+            gameId: r.gameId,
+            gameTitle: r.gameTitle,
+            gameCategory: r.gameCategory,
+            gameOrientation: r.gameOrientation,
+            gameMaxPlayers: maxP,
+            gameType: r.gameType,
+            gameUrl: r.gameUrl,
+            gameCode: r.gameCode,
+            gameIconData: r.gameIconData,
+            gameAuthor: r.gameAuthor
+          });
+          const mySeat = players.find(p => p.uid === currentUserUid);
+          myRole = (mySeat && mySeat.role) || "p1";
+          isBotMatch = false;
+
+          // Build 100% Real-Player roster (Zero AI!)
+          const realRoster = players.map((p, idx) => ({
+            slot: p.role || `p${idx + 1}`,
+            uid: p.uid,
+            deviceId: p.deviceId || "",
+            name: p.name || `Player ${idx + 1}`,
+            isAI: false
+          }));
+          GameWiseMasterAI.setActiveRoster(realRoster);
+
+          if (activeCustomRoomRef) { off(activeCustomRoomRef); activeCustomRoomRef = null; }
+          if (modal) modal.classList.add("hidden");
+          const others = realRoster.filter(x => x.uid !== currentUserUid);
+          const opp = others[0] || {};
+          document.getElementById("gameModal").classList.remove("hidden");
+          enterGameRoom(code, opp.uid || "", realRoster.length > 2 ? `${realRoster.length} Real Players` : (opp.name || "Player"), false);
+        }
+      });
+    }
+
+    window.toggleCustomRoomPlayerReady = function() {
+      if (!activeCustomRoomId || !activeCustomRoomData || !currentUserUid) return;
+      if (activeCustomRoomData.hostUid === currentUserUid) return;
+      const myP = activeCustomRoomData.players && activeCustomRoomData.players[currentUserUid];
+      const nextReady = !(myP && myP.ready === true);
+      if (myP) myP.ready = nextReady;
+      const btn = document.getElementById("crPlayerReadyBtn");
+      if (btn) {
+        btn.innerText = nextReady ? "✅ Ready! (Tap to Cancel)" : "⚡ Tap When Ready";
+        btn.className = nextReady
+          ? "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl shadow cursor-pointer"
+          : "w-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs py-3 rounded-xl cursor-pointer";
+      }
+      update(ref(db, `custom_rooms/${activeCustomRoomId}/players/${currentUserUid}`), {
+        ready: nextReady
+      }).catch(() => {});
+    };
+
+    window.hostStartCustomRoomGame = async function() {
+      if (!activeCustomRoomId || !activeCustomRoomData || activeCustomRoomData.hostUid !== currentUserUid) return;
+      const r = activeCustomRoomData;
+      const maxP = Math.max(2, Math.min(4, Number(r.maxPlayers) || 2));
+      const players = Object.values((r.players && typeof r.players === "object") ? r.players : {})
+        .filter(p => p && p.uid && !p.isAI)
+        .sort((a, b) => String(a.role || "").localeCompare(String(b.role || "")));
+      if (players.length < 2) {
+        showToast("⏳ Wait for at least 1 more real player to join!");
+        return;
+      }
+      const unready = players.filter(p => p.uid !== r.hostUid && p.ready !== true);
+      if (unready.length) {
+        showToast(`⏳ Waiting for ${unready[0].name || "player"} to tap Ready!`);
+        return;
+      }
+      const hostBtn = document.getElementById("crHostStartBtn");
+      if (hostBtn) {
+        hostBtn.disabled = true;
+        hostBtn.innerText = "🚀 Starting...";
+      }
+      const realRoster = players.map((p, idx) => ({
+        slot: p.role || `p${idx + 1}`,
+        uid: p.uid,
+        deviceId: p.deviceId || "",
+        name: p.name || `Player ${idx + 1}`,
+        isAI: false
+      }));
+      await set(ref(db, `game_rooms/${activeCustomRoomId}`), {
+        gameId: r.gameId,
+        gameTitle: r.gameTitle,
+        gameMaxPlayers: maxP,
+        player1Uid: r.hostUid,
+        player1: r.hostName,
+        players: r.players,
+        roster: realRoster,
+        humanCount: realRoster.length,
+        aiCount: 0,
+        status: "matched",
+        state: {
+          board: ["", "", "", "", "", "", "", "", ""],
+          turn: "p1",
+          turnRole: "p1",
+          turnSeq: 1,
+          turnUid: r.hostUid,
+          winner: "",
+          p1Score: 0, p2Score: 0, p3Score: 0, p4Score: 0
+        }
+      }).catch(() => {});
+      await update(ref(db, `custom_rooms/${activeCustomRoomId}`), { status: "started" }).catch(() => {});
+    };
+
+    window.sendCustomRoomLobbyChat = async function(ev) {
+      if (ev) ev.preventDefault();
+      if (!activeCustomRoomId || !currentUserUid) return;
+      const inp = document.getElementById("crLobbyChatInput");
+      const raw = inp ? inp.value.trim() : "";
+      if (!raw) return;
+      const modRes = moderateOutgoingChatText(raw);
+      if (!modRes.allowed) { if (inp) inp.value = ""; return; }
+      if (inp) inp.value = "";
+      await push(ref(db, `custom_rooms/${activeCustomRoomId}/chat`), {
+        uid: currentUserUid,
+        user: playerName,
+        text: modRes.text,
+        ts: Date.now()
+      }).catch(() => {});
+    };
+
+    window.changeCustomRoomLobbyCategory = function(cat) {
+      crLobbyCategory = cat || "all";
+      if (!activeCustomRoomData) return;
+      const maxP = Math.max(2, Math.min(4, Number(activeCustomRoomData.maxPlayers) || 2));
+      populateCustomRoomGameSelect("crLobbyGameSelect", maxP, crLobbyCategory, activeCustomRoomData.gameId);
+    };
+
+    window.hostUpdateCustomRoomGame = async function() {
+      if (!activeCustomRoomId || !activeCustomRoomData || activeCustomRoomData.hostUid !== currentUserUid) return;
+      const sel = document.getElementById("crLobbyGameSelect");
+      const gid = sel ? sel.value : "";
+      const g = allLiveGames.find(x => x.id === gid);
+      if (!g) return;
+      await update(ref(db, `custom_rooms/${activeCustomRoomId}`), {
+        gameId: g.id,
+        gameTitle: g.title,
+        gameCategory: g.category || "Arcade",
+        gameOrientation: g.orientation || "auto",
+        gameType: g.type || "builtin",
+        gameUrl: g.url || "",
+        gameCode: g.code || "",
+        gameIconData: g.iconData || "",
+        gameAuthor: g.author || "GameWise"
+      }).catch(() => {});
+      showToast(`🎮 Room game changed to ${g.title}!`);
+    };
+
+    window.copyCustomRoomInvite = function() {
+      if (!activeCustomRoomId) return;
+      const link = getCustomRoomShareUrl(activeCustomRoomId);
+      const txt = `Join my GameWise Custom Room! Code: ${activeCustomRoomId} | Link: ${link}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("📋 Room Link & Code copied!")).catch(() => showToast(`Code: ${activeCustomRoomId}`));
+      } else {
+        showToast(`Code: ${activeCustomRoomId}`);
+      }
+    };
+
+    window.toggleCustomRoomFriendPicker = function() {
+      const box = document.getElementById("crFriendSharePicker");
+      if (!box) return;
+      if (!box.classList.contains("hidden")) {
+        box.classList.add("hidden");
+        return;
+      }
+      const friends = Object.values(myFriendsMap || {});
+      if (!friends.length) {
+        box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">No friends added yet. Copy the link & code above!</p>`;
+      } else {
+        box.innerHTML = friends.map(f => `
+          <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <span class="text-xs font-bold text-white truncate">${escapeHTML(f.name || "Friend")}</span>
+            <button type="button" onclick="sendCustomRoomInviteToFriend('${escapeHTML(f.uid)}', '${escapeHTML(f.name || "Friend")}', '${escapeHTML(f.chatId || "")}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shrink-0">Send</button>
+          </div>
+        `).join("");
+      }
+      box.classList.remove("hidden");
+    };
+
+    window.sendCustomRoomInviteToFriend = async function(friendUid, friendName, chatId) {
+      if (!activeCustomRoomId || !friendUid || !currentUserUid) return;
+      const cid = chatId || [currentUserUid, friendUid].sort().join("_");
+      const link = getCustomRoomShareUrl(activeCustomRoomId);
+      const gTitle = (activeCustomRoomData && activeCustomRoomData.gameTitle) || "Multiplayer Game";
+      const maxP = (activeCustomRoomData && activeCustomRoomData.maxPlayers) || 2;
+      const msgText = `🏠 Custom Room Invite (${maxP}P • ${gTitle})! Code: ${activeCustomRoomId} | Link: ${link}`;
+      await push(ref(db, `private_chats/${cid}`), {
+        uid: currentUserUid,
+        sender: playerName,
+        text: msgText,
+        customRoomCode: activeCustomRoomId,
+        ts: Date.now()
+      }).catch(() => {});
+      showToast(`✅ Room Code & Link sent to ${friendName} in Chat!`);
+    };
+
+    window.leaveCustomRoomLobby = function(silent = false) {
+      const code = activeCustomRoomId;
+      if (activeCustomRoomRef) { off(activeCustomRoomRef); activeCustomRoomRef = null; }
+      const modal = document.getElementById("customRoomLobbyModal");
+      if (modal) modal.classList.add("hidden");
+      if (!silent && code && currentUserUid) {
+        if (activeCustomRoomData && activeCustomRoomData.hostUid === currentUserUid && activeCustomRoomData.status === "waiting") {
+          remove(ref(db, `custom_rooms/${code}`)).catch(() => {});
+        } else {
+          remove(ref(db, `custom_rooms/${code}/players/${currentUserUid}`)).catch(() => {});
+        }
+      }
+      activeCustomRoomId = "";
+      activeCustomRoomData = null;
+    };
+
+    // Deep-link handler: ?croom=CRXXXX auto-joins when user taps shared link
+    (function checkCustomRoomDeepLink() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const cr = (params.get("croom") || "").trim().toUpperCase();
+        if (!cr) return;
+        let attempts = 0;
+        const t = setInterval(() => {
+          attempts++;
+          if (currentUserUid && allLiveGames.length) {
+            clearInterval(t);
+            window.joinCustomRoomByCode(cr);
+          } else if (attempts > 30) {
+            clearInterval(t);
+          }
+        }, 400);
+      } catch (e) {}
+    })();
 
     window.openRoomCodeModal = function() {
       if (!allLiveGames.length) return;
@@ -10130,10 +11123,11 @@
         }
       }, 1000);
 
-      // Live lobby player count watcher (supports 4R+0AI instant start & live 2/4, 3/4 roster preview)
+      // Live lobby player count watcher: Instant start (<=5s) as soon as 2 real players join in Duo or Room Code!
+      let hostAutoLaunching = false;
       if (activeLobbyPlayersWatchRef) off(activeLobbyPlayersWatchRef);
       activeLobbyPlayersWatchRef = ref(db, `game_rooms/${roomId}/players`);
-      onValue(activeLobbyPlayersWatchRef, (pSnap) => {
+      onValue(activeLobbyPlayersWatchRef, async (pSnap) => {
         const list = [];
         if (pSnap && pSnap.exists()) {
           pSnap.forEach(c => {
@@ -10143,6 +11137,32 @@
         }
         renderLobbyWaitingRoster(list, capLimit);
         document.getElementById("opponentBadge").innerText = `Waiting (${list.length}/${capLimit})...`;
+
+        if (!hostAutoLaunching && list.length >= capLimit) {
+          hostAutoLaunching = true;
+          clearTimeout(matchTimeout);
+          clearInterval(countdownInterval);
+          const built = GameWiseMasterAI.buildHybridRoster(list, capLimit);
+          await update(ref(db, `game_rooms/${roomId}`), {
+            roster: built.roster,
+            humanCount: built.humanCount,
+            aiCount: built.aiCount,
+            status: "matched"
+          }).catch(() => {});
+          const fullSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+          await launchMatchedRoomWithRoster(roomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : { players: list, roster: built.roster });
+          return;
+        }
+
+        // For 3P/4P Room Code games: once 2nd real player joins, start within 3 seconds (<=5s total)!
+        if (isPrivateCode && !hostAutoLaunching && list.length >= 2 && secondsLeft > 3) {
+          secondsLeft = 3;
+          clearTimeout(matchTimeout);
+          document.getElementById("waitCountdownText").innerText = `Player joined! Starting match in 3s...`;
+          matchTimeout = setTimeout(() => {
+            window.playWithSmartBotNow();
+          }, 3000);
+        }
       });
 
       const roomStatusRef = ref(db, `game_rooms/${roomId}/status`);
@@ -10222,7 +11242,8 @@
         ts: Date.now()
       };
       const allHumansNow = [...existingHumans.filter(h => h.uid !== currentUserUid), myEntry];
-      const shouldStartImmediately = (allHumansNow.length >= capLimit) || (roomData.status === "matched");
+      const isDuoOrFull = (capLimit <= 2 && allHumansNow.length >= 2) || (allHumansNow.length >= capLimit);
+      const shouldStartImmediately = isDuoOrFull || (roomData.status === "matched");
 
       const multiUpdates = {
         [`players/${currentUserUid}`]: myEntry
@@ -10670,6 +11691,9 @@
         document.getElementById("activeGameTitle").innerText = activeGameObj.title;
       }
       const isSoloRun = (getGameCapacity(activeGameObj) === 1);
+      if (isSoloRun && typeof window.showOfflineGameAdIfConfigured === "function") {
+        window.showOfflineGameAdIfConfigured();
+      }
       document.getElementById("opponentBadge").innerText = isSoloRun ? `👤 ${playerName} (Solo)` : `${playerName} vs ${oppName}`;
       document.getElementById("matchStatusText").innerText = isSoloRun
         ? "⚡ Solo Mode (1 Player)"
@@ -11739,15 +12763,38 @@
           }
           const isMe = m.uid === currentUserUid;
           const badgeHtml = getPublicRoleBadgeHtml("", m.roleBadge || "", Boolean(m.isVerifiedBadge), true);
+          const liveP = (latestOnlineList || []).find(x => x && x.uid === m.uid);
+          const isFr = Boolean(myFriendsMap[m.uid]);
+          const senderAv = sanitizeSafeAvatarUrl((liveP && liveP.avatarUrl) || m.avatarUrl || "");
+          const hideAv = Boolean(liveP && liveP.hideProfileFromStrangers === true && !isFr && !isMe);
+          const showAv = Boolean(senderAv && !hideAv);
+          const initChar = escapeHTML((String(m.user || "P").trim().charAt(0) || "P").toUpperCase());
+          const safeMetaJson = escapeHTML(JSON.stringify({
+            name: m.user || "Player",
+            avatarUrl: senderAv,
+            roleBadge: m.roleBadge || "player",
+            isVerifiedBadge: Boolean(m.isVerifiedBadge)
+          }));
+          const avatarCircleBtn = m.uid ? `
+            <button type="button" onclick="openPublicPlayerProfile('${escapeHTML(m.uid)}', JSON.parse(this.dataset.meta || '{}'))" data-meta="${safeMetaJson}" title="View Profile" class="w-7 h-7 rounded-full p-[1.5px] bg-gradient-to-tr from-sky-400/80 via-indigo-400/80 to-fuchsia-400/80 shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform">
+              <div class="w-full h-full rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center overflow-hidden">
+                ${showAv ? `<img src="${escapeHTML(senderAv)}" alt="" class="w-full h-full object-cover" />` : initChar}
+              </div>
+            </button>
+          ` : '';
           html.push(`
-            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-              <div class="flex items-center gap-1.5 mb-0.5">
-                <span class="text-[10px] ${m.roleBadge === 'admin' ? 'text-amber-300 font-bold' : 'text-slate-400'} flex items-center gap-0.5">${escapeHTML(m.user)} ${badgeHtml}</span>
-                ${!isMe && m.uid && !myFriendsMap[m.uid] ? `<button type="button" onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
+            <div class="flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}">
+              ${!isMe ? avatarCircleBtn : ''}
+              <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[78%]">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="text-[10px] ${m.roleBadge === 'admin' ? 'text-amber-300 font-bold' : 'text-slate-400'} flex items-center gap-0.5">${escapeHTML(m.user)} ${badgeHtml}</span>
+                  ${!isMe && m.uid && !isFr ? `<button type="button" onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
+                </div>
+                <div class="px-3 py-2 rounded-2xl w-fit max-w-full text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
+                  ${cleanText(m.text)}
+                </div>
               </div>
-              <div class="px-3 py-2 rounded-2xl max-w-[80%] text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
-                ${cleanText(m.text)}
-              </div>
+              ${isMe ? avatarCircleBtn : ''}
             </div>
           `);
         });
@@ -11784,6 +12831,7 @@
       push(ref(db, `lounge_chat/${currentChatRoom}`), {
         uid: currentUserUid,
         user: playerName,
+        avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
         roleBadge: myRoleB,
         isVerifiedBadge: myVerB,
         text: text,
@@ -11799,6 +12847,7 @@
       push(ref(db, `lounge_chat/${currentChatRoom}`), {
         uid: currentUserUid,
         user: playerName,
+        avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
         roleBadge: myRoleB,
         isVerifiedBadge: myVerB,
         text: txt,
@@ -12471,7 +13520,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
-          <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20">P</div>
+          <button type="button" id="chatRoomAvatar" onclick="if(activePrivateFriend && activePrivateFriend.uid) openPublicPlayerProfile(activePrivateFriend.uid)" title="View Profile" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20 overflow-hidden cursor-pointer hover:ring-2 hover:ring-sky-400 transition">P</button>
           <div class="min-w-0">
             <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
             <p id="privateChatSub" class="text-[10px] text-emerald-400 truncate">● Private Chat</p>
@@ -12567,6 +13616,21 @@
         <img id="gwDpLightboxImg" src="" alt="Profile DP" class="w-64 h-64 sm:w-72 sm:h-72 rounded-full object-cover bg-slate-950 border-2 border-slate-950 block" />
       </div>
       <p id="gwDpLightboxName" class="text-sm font-extrabold text-white tracking-tight"></p>
+    </div>
+  </div>
+
+  
+  <!-- ==================== OFFLINE GAMES 15-20s PRE-ROLL AD OVERLAY ==================== -->
+  <div id="gwOfflineGameAdOverlay" class="hidden fixed inset-0 z-[126] bg-slate-950 flex flex-col items-center justify-center p-4 no-select">
+    <div class="gw-solid-modal-card rounded-3xl p-4 max-w-md w-full border border-sky-500/35 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-sky-300">📢 Sponsored Break</span>
+        <button type="button" id="gwOfflineAdCloseBtn" onclick="closeOfflineGameAdOverlay()" disabled class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed">
+          15s...
+        </button>
+      </div>
+      <div id="gwOfflineAdFrameWrap" class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-black border border-slate-800 flex items-center justify-center"></div>
+      <p id="gwOfflineAdHintText" class="text-[11px] text-center text-slate-400">Your offline game will start right after this ad.</p>
     </div>
   </div>
 
