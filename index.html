@@ -978,6 +978,20 @@
             <button type="button" onclick="setArcadeCategoryFilter('arcade')" id="cat-filter-arcade" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🕹️ Arcade</button>
           </div>
         </div>
+        <!-- Smart Auto-Classified Mode (Online/Offline) & Player Size (Solo/2P/Squad) Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 no-select">
+          <div id="arcadeModeFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setArcadeModeFilter('all')" id="mode-filter-all" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white gw-force-white transition cursor-pointer shrink-0">All Modes</button>
+            <button type="button" onclick="setArcadeModeFilter('online')" id="mode-filter-online" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🌐 Online Multiplayer</button>
+            <button type="button" onclick="setArcadeModeFilter('offline')" id="mode-filter-offline" class="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">📴 Offline Games</button>
+          </div>
+          <div id="arcadeSizeFilters" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setArcadeSizeFilter('all')" id="size-filter-all" class="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-600 text-white gw-force-white transition cursor-pointer shrink-0">Any</button>
+            <button type="button" onclick="setArcadeSizeFilter('solo')" id="size-filter-solo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">👤 Solo</button>
+            <button type="button" onclick="setArcadeSizeFilter('duo')" id="size-filter-duo" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">👥 2P</button>
+            <button type="button" onclick="setArcadeSizeFilter('squad')" id="size-filter-squad" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0">🛡️ Squad</button>
+          </div>
+        </div>
         <div id="gamesGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3"></div>
       </div>
     </section>
@@ -1686,7 +1700,7 @@
   </div>
 
   <!-- ==================== GAMEPLAY + ZERO-LAG REAL-TIME SYNC MODAL ==================== -->
-  <div id="gameModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
+  <div id="gameModal" class="hidden fixed inset-0 z-[95] bg-slate-950/95 backdrop-blur-md flex flex-col">
     <div class="px-3 sm:px-4 pb-2.5 safe-top-pad border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select gap-2">
       <div class="flex items-center gap-2">
         <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-2 rounded-lg cursor-pointer">
@@ -1838,19 +1852,43 @@
     </div>
   </div>
 
-  <!-- Player Name Modal -->
-  <div id="playerNameModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="submitPlayerNameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-sky-500/30">
+  <!-- Player Name & Official Registered Player Login Modal -->
+  <div id="playerNameModal" class="hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-sky-500/35">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-sky-300">👤 Edit Player Name</h3>
-        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
+        <div>
+          <h3 id="playerModalTitle" class="text-sm font-extrabold text-sky-300">👤 Player Profile</h3>
+          <p id="playerModalRoleBadge" class="text-[10px] font-bold text-slate-400">Guest Player (Random)</p>
+        </div>
+        <button type="button" onclick="closeNameEditModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">×</button>
       </div>
-      <input id="playerNameInput" type="text" maxlength="12" placeholder="Max 12 characters" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
-      <div class="flex justify-end gap-2 pt-1 no-select">
-        <button type="button" onclick="closeNameEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
-        <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl">Save Name</button>
+
+      <form onsubmit="submitPlayerNameForm(event)" class="space-y-2.5">
+        <label class="block text-[11px] font-bold text-slate-300">Display Name (Rename anytime)</label>
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+        <div class="flex justify-end gap-2 pt-0.5 no-select">
+          <button type="button" onclick="closeNameEditModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5 cursor-pointer">Cancel</button>
+          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-xl cursor-pointer">Save Name</button>
+        </div>
+      </form>
+
+      <!-- Official Registered Player Google Sign-In Section (Strictly Player Role — Not Dev/Admin) -->
+      <div class="pt-3 border-t border-white/10 space-y-2">
+        <div id="playerGuestLoginBox" class="space-y-2">
+          <p class="text-[10px] text-slate-400 leading-snug">Official <strong>Registered Player</strong> banne ke liye Google se sign in karein (rename option hamesha rahega):</p>
+          <button type="button" id="playerGoogleLoginBtn" onclick="signInRegisteredPlayerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow cursor-pointer">
+            <span>🔐</span><span>Sign in as Official Player</span>
+          </button>
+        </div>
+        <div id="playerRegisteredInfoBox" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold text-emerald-300">✅ Official Registered Player</span>
+            <button type="button" onclick="signOutRegisteredPlayer()" class="text-[10px] font-bold text-rose-300 hover:text-rose-200 underline cursor-pointer">Sign Out</button>
+          </div>
+          <p id="playerRegisteredEmailText" class="text-[10px] text-slate-300 truncate"></p>
+        </div>
       </div>
-    </form>
+    </div>
   </div>
 
   <!-- Admin-Only Developer Profile Rename Modal -->
@@ -1898,7 +1936,7 @@
   </div>
 
     <!-- Global Floating Incoming Game Challenge Popup (Visible on ALL tabs!) -->
-  <div id="globalChallengePopup" class="hidden fixed top-16 right-3 left-3 sm:left-auto sm:w-80 z-[82] glass rounded-2xl p-3.5 border border-amber-500/50 shadow-2xl space-y-2.5 animate-profile-in">
+  <div id="globalChallengePopup" class="hidden fixed top-16 right-3 left-3 sm:left-auto sm:w-80 z-[96] glass rounded-2xl p-3.5 border border-amber-500/50 shadow-2xl space-y-2.5 animate-profile-in">
     <div class="flex items-center justify-between gap-2">
       <span class="text-xs font-extrabold text-amber-300">⚔️ Incoming Game Challenge!</span>
       <span id="globalChallengeTimerPill" class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">60s</span>
@@ -1929,7 +1967,7 @@
   </div>
 
   <!-- Non-blocking Toast Notification Banner -->
-  <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
+  <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- Firebase Modular SDK Integration -->
   <script type="module">
@@ -2428,13 +2466,25 @@
           tagBtn.className = "text-xs gw-badge-dev px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer";
           tagBtn.innerHTML = `<span>🛠️</span><span class="truncate">${display}</span>${devVerified ? '<span class="gw-verified-tick shrink-0">✓</span>' : ''}`;
         }
+      } else if (registeredPlayerProfile && registeredPlayerProfile.email) {
+        tagBtn.className = "text-[10px] sm:text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-extrabold text-emerald-300 transition flex items-center gap-1 max-w-[110px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
+        tagBtn.innerHTML = `<span class="truncate">✅ ${escapeHTML(playerName)}</span>`;
       } else {
-        tagBtn.className = "text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 sm:px-3 py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[140px] sm:max-w-[180px] cursor-pointer";
+        tagBtn.className = "text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[95px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
         tagBtn.innerHTML = `<span class="truncate">👤 ${escapeHTML(playerName)}</span>`;
       }
     }
 
+    let registeredPlayerProfile = null;
+    function getStoredLoginSource() {
+      return safeGetStorage("gw_login_source_v1") || "developer";
+    }
+    function setStoredLoginSource(src) {
+      safeSetStorage("gw_login_source_v1", src);
+    }
+
     window.handleHeaderProfileClick = function() {
+      // Developers & Admin open their profile window; Registered Players & Guests open Rename/Player modal!
       if (devGoogleProfile && devGoogleProfile.email) {
         window.openDeveloperProfileWindow();
       } else {
@@ -2785,16 +2835,61 @@
       await remove(ref(db, `developers/${uidToRemove}`)).catch(() => {});
     }
 
-    async function handleVerifiedGoogleUser(userObj, openProfileWindowAfter = false) {
+    async function handleVerifiedGoogleUser(userObj, openProfileWindowAfter = false, explicitSource = null) {
       if (!isVerifiedGmailAccount(userObj)) {
         devGoogleProfile = null;
+        registeredPlayerProfile = null;
         isOwnerVerified = false;
         updateDeveloperAndOwnerUI();
+        updateHeaderPlayerTagUI();
         return false;
       }
 
+      const loginSource = explicitSource || getStoredLoginSource() || "developer";
       const cleanEmail = String(userObj.email).trim().toLowerCase();
-      isOwnerVerified = isAuthorizedOwnerUser(userObj);
+
+      // CHANNEL 1: Official Registered Player (Logged in from Player Name box — NOT Developer, NOT Admin, CAN Rename!)
+      if (loginSource === "player") {
+        devGoogleProfile = null;
+        isOwnerVerified = false;
+        const savedRegName = safeGetStorage(`gw_reg_player_name_${userObj.uid}`);
+        const resolvedPlayerName = (savedRegName || userObj.displayName || cleanEmail.split("@")[0]).trim().slice(0, 16);
+        registeredPlayerProfile = {
+          uid: userObj.uid,
+          name: resolvedPlayerName,
+          email: cleanEmail,
+          photoURL: userObj.photoURL || "",
+          role: "registered_player",
+          loginSource: "player"
+        };
+        playerName = resolvedPlayerName;
+        safeSetStorage("gw_player_name", playerName);
+        updateDeveloperAndOwnerUI();
+        updateHeaderPlayerTagUI();
+        if (currentUserUid && deviceId) {
+          update(ref(db, `presence/${deviceId}`), {
+            name: playerName,
+            roleBadge: "registered",
+            loginSource: "player",
+            isVerifiedBadge: false,
+            email: cleanEmail,
+            ts: Date.now()
+          }).catch(() => {});
+        }
+        set(ref(db, `registered_players/${userObj.uid}`), {
+          uid: userObj.uid,
+          name: playerName,
+          email: cleanEmail,
+          role: "registered_player",
+          loginSource: "player",
+          updatedAt: Date.now()
+        }).catch(() => {});
+        return true;
+      }
+
+      // CHANNEL 2 & 3: Admin Panel ("admin") OR Developer Studio ("developer")
+      registeredPlayerProfile = null;
+      isOwnerVerified = (loginSource === "admin" || isAuthorizedOwnerUser(userObj)) && isAuthorizedOwnerUser(userObj);
       let resolvedDevName = (userObj.displayName || cleanEmail.split("@")[0]).trim();
       if (isOwnerVerified) {
         const localOwnerName = safeGetStorage("gw_owner_dev_name");
@@ -2845,8 +2940,11 @@
     getRedirectResult(auth).then(async (res) => {
       if (res && res.user) {
         if (isVerifiedGmailAccount(res.user)) {
-          await handleVerifiedGoogleUser(res.user, true);
-          if (isAuthorizedOwnerUser(res.user)) {
+          const rSrc = getStoredLoginSource();
+          await handleVerifiedGoogleUser(res.user, rSrc !== "player", rSrc);
+          if (rSrc === "player") {
+            showToast(`✅ Official Player Registered! Welcome, ${playerName}`);
+          } else if (rSrc === "admin" && isAuthorizedOwnerUser(res.user)) {
             document.getElementById("adminFullScreenWindow").classList.remove("hidden");
             showToast("🛡️ Owner Admin Control Center Unlocked.");
           } else {
@@ -2867,9 +2965,61 @@
       }
     });
 
+    window.signInRegisteredPlayerWithGoogle = async function() {
+      if (authInProgress) return;
+      authInProgress = true;
+      setStoredLoginSource("player");
+      const btn = document.getElementById("playerGoogleLoginBtn");
+      if (btn) btn.disabled = true;
+      const prevUid = currentUserUid;
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        if (result && result.user) {
+          currentUserUid = result.user.uid;
+          if (prevUid && prevUid !== result.user.uid) {
+            remove(ref(db, `presence/${prevUid}`)).catch(() => {});
+          }
+          if (isVerifiedGmailAccount(result.user)) {
+            await handleVerifiedGoogleUser(result.user, false, "player");
+            closeNameEditModal();
+            showToast(`✅ Official Player Registered! Welcome, ${playerName}`);
+          } else {
+            await signOut(auth);
+            registeredPlayerProfile = null;
+            await signInAnonymously(auth);
+            showToast("❌ Only verified @gmail.com Google accounts are supported.");
+          }
+        }
+      } catch (err) {
+        if (err && ["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err.code)) {
+          try { await signInWithRedirect(auth, googleProvider); } catch (e2) {}
+        } else if (err && err.code !== "auth/popup-closed-by-user") {
+          showToast("⚠️ Google sign-in cancelled or failed.");
+        }
+      } finally {
+        authInProgress = false;
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.signOutRegisteredPlayer = async function() {
+      try {
+        setStoredLoginSource("guest");
+        registeredPlayerProfile = null;
+        await signOut(auth);
+        await signInAnonymously(auth);
+        playerName = safeGetStorage("gw_guest_name_backup") || `Player_${Math.floor(100 + Math.random() * 899)}`;
+        safeSetStorage("gw_player_name", playerName);
+        updateHeaderPlayerTagUI();
+        closeNameEditModal();
+        showToast("👋 Signed out — switched back to Guest Player.");
+      } catch (e) {}
+    };
+
     window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
       if (authInProgress) return;
       authInProgress = true;
+      setStoredLoginSource(openAdminAfter ? "admin" : "developer");
       const btn = document.getElementById("devGoogleLoginBtn");
       if (btn) btn.disabled = true;
 
@@ -2887,7 +3037,7 @@
           remove(ref(db, `presence/${result.user.uid}`)).catch(() => {});
 
           if (isVerifiedGmailAccount(result.user)) {
-            await handleVerifiedGoogleUser(result.user, !openAdminAfter);
+            await handleVerifiedGoogleUser(result.user, !openAdminAfter, openAdminAfter ? "admin" : "developer");
             if (openAdminAfter) {
               if (isAuthorizedOwnerUser(result.user)) {
                 closeOwnerAuthModal();
@@ -5811,6 +5961,20 @@
 
     window.openNameEditModal = function() {
       document.getElementById("playerNameInput").value = playerName;
+      const badgeEl = document.getElementById("playerModalRoleBadge");
+      const guestBox = document.getElementById("playerGuestLoginBox");
+      const regBox = document.getElementById("playerRegisteredInfoBox");
+      const emailEl = document.getElementById("playerRegisteredEmailText");
+      if (registeredPlayerProfile && registeredPlayerProfile.email) {
+        if (badgeEl) { badgeEl.innerText = "✅ Official Registered Player"; badgeEl.className = "text-[10px] font-extrabold text-emerald-400"; }
+        if (guestBox) guestBox.classList.add("hidden");
+        if (regBox) regBox.classList.remove("hidden");
+        if (emailEl) emailEl.innerText = registeredPlayerProfile.email;
+      } else {
+        if (badgeEl) { badgeEl.innerText = "Guest Player (Random)"; badgeEl.className = "text-[10px] font-bold text-slate-400"; }
+        if (guestBox) guestBox.classList.remove("hidden");
+        if (regBox) regBox.classList.add("hidden");
+      }
       document.getElementById("playerNameModal").classList.remove("hidden");
       setTimeout(() => document.getElementById("playerNameInput").focus(), 50);
     };
@@ -5823,7 +5987,12 @@
       e.preventDefault();
       const name = document.getElementById("playerNameInput").value.trim();
       if (name) {
-        playerName = name.slice(0, 12);
+        playerName = name.slice(0, 16);
+        if (registeredPlayerProfile && registeredPlayerProfile.uid) {
+          registeredPlayerProfile.name = playerName;
+          safeSetStorage(`gw_reg_player_name_${registeredPlayerProfile.uid}`, playerName);
+          update(ref(db, `registered_players/${registeredPlayerProfile.uid}`), { name: playerName, updatedAt: Date.now() }).catch(() => {});
+        }
         safeSetStorage("gw_player_name", playerName);
         safeSetStorage("gw_guest_name_backup", playerName);
         updateHeaderPlayerTagUI();
@@ -7192,6 +7361,7 @@
 
       activeGameObj = gameObj;
       window.closeChallengePickerModal();
+      if (typeof window.backToChatsInbox === "function") window.backToChatsInbox();
 
       // 1. Setup room first so it is 100% ready the instant the friend taps Accept
       await setupRoomHost(roomId, true);
@@ -7880,19 +8050,61 @@
 
     // ==================== ARCADE & ZERO-LAG SYNCED MATCHMAKING (COMPACT SQUARE TILE GRID) ====================
     let activeArcadeCategory = "all";
+    let activeArcadeMode = "all"; // all | online | offline
+    let activeArcadeSize = "all"; // all | solo | duo | squad
+
+    function classifyGameSmartMeta(g) {
+      const cap = GameWiseMasterAI.classifyPlayerCapacity(g);
+      const sizeKey = cap <= 1 ? "solo" : (cap === 2 ? "duo" : "squad");
+      const textHint = `${g.title || ""} ${g.category || ""} ${g.description || ""}`.toLowerCase();
+      const explicitOffline = /(offline|single\s*player|solo\s*only|practice\s*only)/.test(textHint);
+      const modeKey = (cap <= 1 || explicitOffline) ? "offline" : "online";
+      return { cap, sizeKey, modeKey };
+    }
 
     window.setArcadeCategoryFilter = function(catKey) {
       activeArcadeCategory = String(catKey || "all").toLowerCase();
       ["all", "board", "puzzle", "action", "arcade"].forEach(k => {
         const b = document.getElementById(`cat-filter-${k}`);
         if (!b) return;
-        if (k === activeArcadeCategory) {
-          b.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0";
-        } else {
-          b.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0";
-        }
+        b.className = (k === activeArcadeCategory)
+          ? "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-600 text-white gw-force-white transition cursor-pointer shrink-0"
+          : "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800/90 text-slate-300 hover:text-white transition cursor-pointer shrink-0";
       });
       renderGames();
+    };
+
+    window.setArcadeModeFilter = function(modeKey) {
+      activeArcadeMode = String(modeKey || "all").toLowerCase();
+      ["all", "online", "offline"].forEach(k => {
+        const b = document.getElementById(`mode-filter-${k}`);
+        if (!b) return;
+        b.className = (k === activeArcadeMode)
+          ? "text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white gw-force-white transition cursor-pointer shrink-0"
+          : "text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0";
+      });
+      renderGames();
+    };
+
+    window.setArcadeSizeFilter = function(sizeKey) {
+      activeArcadeSize = String(sizeKey || "all").toLowerCase();
+      ["all", "solo", "duo", "squad"].forEach(k => {
+        const b = document.getElementById(`size-filter-${k}`);
+        if (!b) return;
+        b.className = (k === activeArcadeSize)
+          ? "text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-600 text-white gw-force-white transition cursor-pointer shrink-0"
+          : "text-[10px] font-bold px-2 py-1 rounded-full bg-white/10 border border-white/10 text-slate-300 hover:text-white transition cursor-pointer shrink-0";
+      });
+      renderGames();
+    };
+
+    window.resetAllArcadeFilters = function() {
+      activeArcadeCategory = "all";
+      activeArcadeMode = "all";
+      activeArcadeSize = "all";
+      window.setArcadeCategoryFilter("all");
+      window.setArcadeModeFilter("all");
+      window.setArcadeSizeFilter("all");
     };
 
     function getShortCategoryLabel(catStr) {
@@ -7908,15 +8120,20 @@
       if (!grid) return;
       if (!Array.isArray(allLiveGames)) allLiveGames = [];
 
-      const filteredGames = activeArcadeCategory === "all"
-        ? allLiveGames
-        : allLiveGames.filter(g => String(g.category || "").toLowerCase().includes(activeArcadeCategory));
+      const hasAnyFilter = (activeArcadeCategory !== "all" || activeArcadeMode !== "all" || activeArcadeSize !== "all");
+      const filteredGames = allLiveGames.filter(g => {
+        if (activeArcadeCategory !== "all" && !String(g.category || "").toLowerCase().includes(activeArcadeCategory)) return false;
+        const meta = classifyGameSmartMeta(g);
+        if (activeArcadeMode !== "all" && meta.modeKey !== activeArcadeMode) return false;
+        if (activeArcadeSize !== "all" && meta.sizeKey !== activeArcadeSize) return false;
+        return true;
+      });
 
       const countEl = document.getElementById("gameCountLabel");
       if (countEl) {
         countEl.innerText = !approvedGamesLoaded && !allLiveGames.length
           ? "Syncing..."
-          : (activeArcadeCategory === "all" ? `${allLiveGames.length} Live` : `${filteredGames.length} / ${allLiveGames.length}`);
+          : (!hasAnyFilter ? `${allLiveGames.length} Live` : `${filteredGames.length} / ${allLiveGames.length}`);
       }
 
       if (!filteredGames.length) {
@@ -7930,16 +8147,17 @@
           : `
           <div class="col-span-full glass rounded-2xl p-6 text-center space-y-2">
             <p class="text-2xl">🎮</p>
-            <p class="text-xs font-bold text-slate-300">${activeArcadeCategory === "all" ? "No games live yet. Upload a game from Studio!" : "No games in this category yet."}</p>
-            ${activeArcadeCategory !== "all" ? `<button type="button" onclick="setArcadeCategoryFilter('all')" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>` : ""}
+            <p class="text-xs font-bold text-slate-300">${!hasAnyFilter ? "No games live yet. Upload a game from Studio!" : "Is filter mein abhi koi game nahi hai."}</p>
+            ${hasAnyFilter ? `<button type="button" onclick="resetAllArcadeFilters()" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>` : ""}
           </div>
         `;
       } else {
         grid.innerHTML = filteredGames.map(g => {
           const shortCat = getShortCategoryLabel(g.category);
           const isLand = g.orientation === "landscape";
-          const capNum = GameWiseMasterAI.classifyPlayerCapacity(g);
-          const capPill = capNum === 1 ? "1P" : `${capNum}P`;
+          const smartMeta = classifyGameSmartMeta(g);
+          const capNum = smartMeta.cap;
+          const capPill = `${capNum === 1 ? "1P" : `${capNum}P`} • ${smartMeta.modeKey === "offline" ? "Offline" : "Online"}`;
           return `
             <button type="button" onclick="startMatchmaking('${escapeHTML(g.id)}')" class="gw-game-tile gw-tile-surface rounded-2xl overflow-hidden flex flex-col text-left cursor-pointer no-select p-1.5 sm:p-2 gap-1.5">
               <div class="gw-icon-stage rounded-xl ${g.iconData ? 'bg-slate-950/95 border border-white/10' : `bg-gradient-to-br ${g.color}`} p-1">
@@ -10575,7 +10793,7 @@
 
 
   <!-- ==================== COIN WALLET & REWARDED ADS MODAL ==================== -->
-  <div id="coinWalletModal" class="hidden fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="coinWalletModal" class="hidden fixed inset-0 z-[98] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-md w-full space-y-4 border border-amber-500/40 shadow-2xl max-h-[90vh] overflow-y-auto smooth-scroll">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
@@ -10667,7 +10885,7 @@
   </div>
 
   <!-- ==================== CHALLENGE GAME PICKER MODAL (ALL AVAILABLE GAMES) ==================== -->
-  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="challengeGamePickerModal" class="hidden fixed inset-0 z-[99] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
       <div class="flex items-center justify-between">
         <div>
@@ -10701,7 +10919,7 @@
   </div>
 
   <!-- ==================== REPORT FRIEND MODAL ==================== -->
-  <div id="reportFriendModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="reportFriendModal" class="hidden fixed inset-0 z-[99] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
