@@ -246,7 +246,7 @@
       </div>
 
       <!-- Expanded Settings Panel (Opens cleanly beside Gooey Drops on Tune/Settings tap) -->
-      <div id="cornerMenuDropdown" class="hidden absolute left-12 top-12 w-64 max-w-[calc(100vw-68px)] rounded-2xl bg-slate-900/98 border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
+      <div id="cornerMenuDropdown" class="hidden absolute left-12 top-12 w-64 max-w-[calc(100vw-68px)] rounded-2xl bg-[#0a1020] border border-slate-700 shadow-[0_24px_60px_rgba(0,0,0,0.92)] p-2.5 z-[70] space-y-1.5">
         <button type="button" onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
           <span>🎮</span> <span data-i18n="menuArcade">GameWise Arcade</span>
         </button>
@@ -1375,6 +1375,24 @@
           <button type="button" onclick="joinCustomRoomFromInput()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2 rounded-xl cursor-pointer">Join</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== CUSTOM ROOM MULTI-SEND WINDOW (ONLINE + OFFLINE PLAYERS) ==================== -->
+  <div id="crMultiSendModal" class="hidden fixed inset-0 z-[105] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="gw-solid-modal-card rounded-3xl p-5 max-w-md w-full space-y-3.5 border border-indigo-500/40 max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold text-indigo-300 flex items-center gap-1.5">
+            <span class="gw-ico text-indigo-300" aria-hidden="true">send</span> Send Room Invite
+          </h3>
+          <p id="crMultiSendSub" class="text-[10px] text-slate-400 font-bold">Tap Send on multiple Online or Offline players</p>
+        </div>
+        <button type="button" onclick="closeCustomRoomMultiSendModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">Done</button>
+      </div>
+      <input id="crMultiSendSearch" type="text" oninput="renderCustomRoomMultiSendList()" placeholder="Search online or offline player..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 shrink-0" />
+      <div id="crMultiSendList" class="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-2 pr-0.5"></div>
     </div>
   </div>
 
