@@ -322,11 +322,10 @@
 
     /* Compact Square-Box Game Cards — Ultra-Smooth 60fps Scroll (Zero heavy backdrop-blur per tile!) */
     .gw-tile-surface {
-      background: rgba(15, 23, 42, 0.96);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      contain: layout style paint;
-      content-visibility: auto;
-      contain-intrinsic-size: 150px 185px;
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      contain: layout paint;
     }
     html.light-theme .gw-tile-surface {
       background: #ffffff;
