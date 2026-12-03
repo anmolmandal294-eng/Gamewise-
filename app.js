@@ -1091,9 +1091,9 @@
             remove(ref(db, `presence/${prevUid}`)).catch(() => {});
           }
           if (isVerifiedGmailAccount(result.user)) {
-            await handleVerifiedGoogleUser(result.user, false, "player");
             closeNameEditModal();
-            showToast(`✅ Official Player Registered! Welcome, ${playerName}`);
+            showToast(`✅ Signed in! Welcome, ${result.user.displayName || playerName}`);
+            handleVerifiedGoogleUser(result.user, false, "player").catch(() => {});
           } else {
             await signOut(auth);
             registeredPlayerProfile = null;
@@ -1113,18 +1113,15 @@
       }
     };
 
-    window.signOutRegisteredPlayer = async function() {
-      try {
-        setStoredLoginSource("guest");
-        registeredPlayerProfile = null;
-        await signOut(auth);
-        await signInAnonymously(auth);
-        playerName = safeGetStorage("gw_guest_name_backup") || `Player_${Math.floor(100 + Math.random() * 899)}`;
-        safeSetStorage("gw_player_name", playerName);
-        updateHeaderPlayerTagUI();
-        closeNameEditModal();
-        showToast("👋 Signed out — switched back to Guest Player.");
-      } catch (e) {}
+    window.signOutRegisteredPlayer = function() {
+      setStoredLoginSource("guest");
+      registeredPlayerProfile = null;
+      playerName = safeGetStorage("gw_guest_name_backup") || `Player_${Math.floor(100 + Math.random() * 899)}`;
+      safeSetStorage("gw_player_name", playerName);
+      updateHeaderPlayerTagUI();
+      closeNameEditModal();
+      showToast("👋 Signed out — switched back to Guest Player.");
+      signOut(auth).then(() => signInAnonymously(auth)).catch(() => {});
     };
 
     window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
@@ -1148,7 +1145,7 @@
           remove(ref(db, `presence/${result.user.uid}`)).catch(() => {});
 
           if (isVerifiedGmailAccount(result.user)) {
-            await handleVerifiedGoogleUser(result.user, !openAdminAfter, openAdminAfter ? "admin" : "developer");
+            handleVerifiedGoogleUser(result.user, !openAdminAfter, openAdminAfter ? "admin" : "developer").catch(() => {});
             if (openAdminAfter) {
               if (isAuthorizedOwnerUser(result.user)) {
                 closeOwnerAuthModal();
@@ -1205,33 +1202,24 @@
       window.signInDeveloperWithGoogle(true);
     };
 
-    window.signOutDeveloperGoogle = async function() {
+    window.signOutDeveloperGoogle = function() {
       const devUidToRemove = (devGoogleProfile && devGoogleProfile.uid) || (auth.currentUser && auth.currentUser.uid) || currentUserUid;
       const oldUid = currentUserUid;
-      try {
-        if (devUidToRemove) {
-          await clearDeveloperSessionEntry(devUidToRemove);
-        }
-        if (oldUid) {
-          await remove(ref(db, `presence/${oldUid}`)).catch(() => {});
-        }
-        if (deviceId) {
-          await remove(ref(db, `presence/${deviceId}`)).catch(() => {});
-        }
-        await signOut(auth);
-        devGoogleProfile = null;
-        isOwnerVerified = false;
-        const restoredGuest = safeGetStorage("gw_guest_name_backup");
-        playerName = (restoredGuest && restoredGuest.trim()) ? restoredGuest.trim().slice(0, 12) : ("Player_" + Math.floor(100 + Math.random() * 899));
-        safeSetStorage("gw_player_name", playerName);
-        document.getElementById("adminFullScreenWindow").classList.add("hidden");
-        document.getElementById("developerProfileWindow").classList.add("hidden");
-        updateDeveloperAndOwnerUI();
-        await signInAnonymously(auth);
-        showToast("🚪 Signed out cleanly.");
-      } catch (e) {
-        console.error(e);
-      }
+      devGoogleProfile = null;
+      isOwnerVerified = false;
+      setStoredLoginSource("guest");
+      const restoredGuest = safeGetStorage("gw_guest_name_backup");
+      playerName = (restoredGuest && restoredGuest.trim()) ? restoredGuest.trim().slice(0, 12) : ("Player_" + Math.floor(100 + Math.random() * 899));
+      safeSetStorage("gw_player_name", playerName);
+      document.getElementById("adminFullScreenWindow").classList.add("hidden");
+      document.getElementById("developerProfileWindow").classList.add("hidden");
+      updateDeveloperAndOwnerUI();
+      showToast("🚪 Signed out cleanly.");
+      Promise.all([
+        devUidToRemove ? clearDeveloperSessionEntry(devUidToRemove).catch(() => {}) : Promise.resolve(),
+        oldUid ? remove(ref(db, `presence/${oldUid}`)).catch(() => {}) : Promise.resolve(),
+        deviceId ? remove(ref(db, `presence/${deviceId}`)).catch(() => {}) : Promise.resolve()
+      ]).then(() => signOut(auth)).then(() => signInAnonymously(auth)).catch(() => {});
     };
 
     // ==================== MASTER AI ORCHESTRATOR & HIDDEN ENTITY IDENTITY REGISTRY ====================
@@ -7271,6 +7259,179 @@
       }
     });
 
+
+    // ==================== INSTAGRAM-STYLE CHAT INFO PAGE (THEME, NICKNAME, SEARCH, MUTE, SHARED) ====================
+    let gwChatThemesMap = {};
+    let gwChatNicknamesMap = {};
+    let gwMutedChatUids = {};
+    let gwActiveChatSharedMsgs = [];
+    let gwActiveChatInfoTab = "invites";
+
+    try {
+      gwChatThemesMap = JSON.parse(safeGetStorage("gw_chat_themes_v1") || "{}") || {};
+      gwChatNicknamesMap = JSON.parse(safeGetStorage("gw_chat_nicks_v1") || "{}") || {};
+      gwMutedChatUids = JSON.parse(safeGetStorage("gw_chat_muted_v1") || "{}") || {};
+    } catch (e) {}
+
+    function getBubbleGradientClass(uid) {
+      const t = (uid && gwChatThemesMap[uid]) || "default";
+      if (t === "ocean") return "from-sky-500 to-cyan-500";
+      if (t === "emerald") return "from-emerald-500 to-teal-500";
+      if (t === "sunset") return "from-amber-500 to-rose-500";
+      return "from-indigo-500 via-purple-500 to-fuchsia-500";
+    }
+
+    window.openChatInfoPage = function() {
+      if (!activePrivateFriend || !activePrivateFriend.uid) return;
+      const uid = activePrivateFriend.uid;
+      const fRec = myFriendsMap[uid] || {};
+      const liveP = (latestOnlineList || []).find(x => x && x.uid === uid) || {};
+      const avUrl = sanitizeSafeAvatarUrl(liveP.avatarUrl || fRec.avatarUrl || "");
+      const displayNm = gwChatNicknamesMap[uid] || activePrivateFriend.name || fRec.name || "Player";
+      const isOnlineNow = Boolean(liveP.uid);
+
+      renderProfileAvatarIntoEl(document.getElementById("ciAvatar"), avUrl, displayNm);
+      const nmEl = document.getElementById("ciDisplayName");
+      if (nmEl) nmEl.innerText = displayNm;
+      const stEl = document.getElementById("ciStatusText");
+      if (stEl) {
+        stEl.innerText = isOnlineNow ? "🟢 Active now" : "⚫ Offline";
+        stEl.className = isOnlineNow ? "text-[11px] font-semibold text-emerald-400" : "text-[11px] font-semibold text-slate-400";
+      }
+      const nickSub = document.getElementById("ciNicknameSub");
+      if (nickSub) nickSub.innerText = gwChatNicknamesMap[uid] ? `Current: ${gwChatNicknamesMap[uid]}` : "Set custom nickname";
+
+      updateChatInfoMuteUI(uid);
+      window.switchChatInfoTab(gwActiveChatInfoTab || "invites");
+
+      const m = document.getElementById("gwChatInfoModal");
+      if (m) m.classList.remove("hidden");
+    };
+
+    window.closeChatInfoPage = function() {
+      const m = document.getElementById("gwChatInfoModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.openChatInfoFullProfile = function() {
+      if (!activePrivateFriend || !activePrivateFriend.uid) return;
+      window.openPublicPlayerProfile(activePrivateFriend.uid);
+    };
+
+    window.openChatSearchFromInfo = function() {
+      window.closeChatInfoPage();
+      const bar = document.getElementById("chatThreadSearchBar");
+      const inp = document.getElementById("chatThreadSearchInput");
+      if (bar) bar.classList.remove("hidden");
+      if (inp) { inp.value = ""; inp.focus(); }
+    };
+
+    window.closeChatThreadSearch = function() {
+      const bar = document.getElementById("chatThreadSearchBar");
+      const inp = document.getElementById("chatThreadSearchInput");
+      if (inp) inp.value = "";
+      if (bar) bar.classList.add("hidden");
+      window.filterPrivateChatMessages("");
+    };
+
+    window.filterPrivateChatMessages = function(q) {
+      const query = String(q || "").trim().toLowerCase();
+      const inner = document.getElementById("privateChatMessagesInner");
+      if (!inner) return;
+      inner.querySelectorAll("[data-msg-key]").forEach(row => {
+        const txt = (row.innerText || "").toLowerCase();
+        row.classList.toggle("hidden", Boolean(query && txt.indexOf(query) === -1));
+      });
+    };
+
+    function updateChatInfoMuteUI(uid) {
+      const isMuted = Boolean(gwMutedChatUids[uid]);
+      const ico = document.getElementById("ciMuteIcon");
+      const lbl = document.getElementById("ciMuteLabel");
+      const wrap = document.getElementById("ciMuteIconWrap");
+      if (ico) ico.innerText = isMuted ? "notifications_off" : "notifications";
+      if (lbl) lbl.innerText = isMuted ? "Muted" : "Mute";
+      if (wrap) {
+        wrap.className = isMuted
+          ? "w-11 h-11 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 flex items-center justify-center"
+          : "w-11 h-11 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center";
+      }
+    }
+
+    window.toggleChatInfoMute = function() {
+      if (!activePrivateFriend || !activePrivateFriend.uid) return;
+      const uid = activePrivateFriend.uid;
+      gwMutedChatUids[uid] = !gwMutedChatUids[uid];
+      safeSetStorage("gw_chat_muted_v1", JSON.stringify(gwMutedChatUids));
+      updateChatInfoMuteUI(uid);
+      showToast(gwMutedChatUids[uid] ? "🔕 Notifications muted for this chat" : "🔔 Notifications unmuted");
+    };
+
+    window.setChatBubbleTheme = function(themeKey) {
+      if (!activePrivateFriend || !activePrivateFriend.uid) return;
+      gwChatThemesMap[activePrivateFriend.uid] = themeKey;
+      safeSetStorage("gw_chat_themes_v1", JSON.stringify(gwChatThemesMap));
+      const gradCls = getBubbleGradientClass(activePrivateFriend.uid);
+      const inner = document.getElementById("privateChatMessagesInner");
+      if (inner) {
+        inner.querySelectorAll(".gw-my-chat-bubble").forEach(b => {
+          b.className = `gw-my-chat-bubble px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug bg-gradient-to-r ${gradCls} text-white rounded-br-sm shadow`;
+        });
+      }
+      showToast("🎨 Chat theme updated!");
+    };
+
+    window.promptChatNickname = function() {
+      if (!activePrivateFriend || !activePrivateFriend.uid) return;
+      const uid = activePrivateFriend.uid;
+      const curr = gwChatNicknamesMap[uid] || activePrivateFriend.name || "";
+      const next = window.prompt("Enter nickname for this player (leave blank to reset):", curr);
+      if (next === null) return;
+      const clean = String(next).trim().slice(0, 24);
+      if (clean) {
+        gwChatNicknamesMap[uid] = clean;
+      } else {
+        delete gwChatNicknamesMap[uid];
+      }
+      safeSetStorage("gw_chat_nicks_v1", JSON.stringify(gwChatNicknamesMap));
+      const hdr = document.getElementById("privateChatHeader");
+      const ciNm = document.getElementById("ciDisplayName");
+      const nickSub = document.getElementById("ciNicknameSub");
+      const finalNm = clean || activePrivateFriend.name || "Player";
+      if (hdr) hdr.innerText = finalNm;
+      if (ciNm) ciNm.innerText = finalNm;
+      if (nickSub) nickSub.innerText = clean ? `Current: ${clean}` : "Set custom nickname";
+      showToast(clean ? `✏️ Nickname set to ${clean}` : "✏️ Nickname reset");
+    };
+
+    window.switchChatInfoTab = function(tabKey) {
+      gwActiveChatInfoTab = tabKey || "invites";
+      ["invites", "all", "links"].forEach(k => {
+        const b = document.getElementById(`ciTabBtn_${k}`);
+        if (!b) return;
+        b.className = (k === gwActiveChatInfoTab)
+          ? "py-2 text-center border-b-2 border-white text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+          : "py-2 text-center border-b-2 border-transparent text-slate-400 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer";
+      });
+      const body = document.getElementById("ciSharedTabBody");
+      if (!body) return;
+      const items = (gwActiveChatSharedMsgs || []).filter(m => {
+        if (gwActiveChatInfoTab === "invites") return Boolean(m.customRoomCode);
+        if (gwActiveChatInfoTab === "links") return /https?:\/\/|Code:/i.test(m.text || "");
+        return Boolean(m.customRoomCode || m.challenge);
+      });
+      if (!items.length) {
+        body.innerHTML = `<div class="py-10 text-center text-slate-500 text-xs">Nothing shared here yet.</div>`;
+        return;
+      }
+      body.innerHTML = items.slice(-20).reverse().map(m => `
+        <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-200 truncate">${escapeHTML(m.text || "")}</p>
+          ${m.customRoomCode ? `<button type="button" onclick="closeChatInfoPage(); joinCustomRoomByCode('${escapeHTML(m.customRoomCode)}')" class="bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">Join</button>` : ''}
+        </div>
+      `).join("");
+    };
+
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       window.switchTab("chats");
@@ -7292,7 +7453,7 @@
       }
       const blkBtn = document.getElementById("chatActionBlockBtn");
       if (blkBtn) blkBtn.innerText = isBlockedNow ? "🔓 Unblock" : "🚫 Block";
-      document.getElementById("privateChatHeader").innerText = friendName;
+      document.getElementById("privateChatHeader").innerText = (gwChatNicknamesMap && gwChatNicknamesMap[friendUid]) ? gwChatNicknamesMap[friendUid] : friendName;
       const subEl = document.getElementById("privateChatSub");
       if (subEl) {
         if (isBlockedNow) {
@@ -7343,6 +7504,7 @@
           validItems.push({ key: c.key, m });
         });
 
+        gwActiveChatSharedMsgs = validItems.map(x => x.m);
         if (!validItems.length) {
           window.__gwRenderedChatKeys = new Set();
           inner.innerHTML = `<p id="gwChatEmptyHint" class="text-center text-xs text-slate-500 py-8">Say Hi to ${escapeHTML(friendName)}! 👋</p>`;
@@ -7365,7 +7527,8 @@
           const row = document.createElement("div");
           row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}${isFirstLoad ? '' : ' gw-msg-pop'}`;
           row.setAttribute("data-msg-key", key);
-          row.innerHTML = `<div class="px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug ${isMe ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 text-white rounded-br-sm shadow' : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">${cleanText(m.text)}${m.customRoomCode ? `<div class="mt-1.5"><button type="button" onclick="joinCustomRoomByCode('${escapeHTML(m.customRoomCode)}')" class="w-full text-left bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shadow">🎮 Tap to Join: ${escapeHTML(m.customRoomGame || "Custom Room")} (${escapeHTML(m.customRoomCode)})</button></div>` : ''}</div>`;
+          const myGrad = getBubbleGradientClass(activePrivateFriend && activePrivateFriend.uid);
+          row.innerHTML = `<div class="${isMe ? 'gw-my-chat-bubble ' : ''}px-3.5 py-2 rounded-2xl max-w-[80%] break-words text-[13px] leading-snug ${isMe ? `bg-gradient-to-r ${myGrad} text-white rounded-br-sm shadow` : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'}">${cleanText(m.text)}${m.customRoomCode ? `<div class="mt-1.5"><button type="button" onclick="joinCustomRoomByCode('${escapeHTML(m.customRoomCode)}')" class="w-full text-left bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shadow">🎮 Tap to Join: ${escapeHTML(m.customRoomGame || "Custom Room")} (${escapeHTML(m.customRoomCode)})</button></div>` : ''}</div>`;
           inner.appendChild(row);
         });
 
