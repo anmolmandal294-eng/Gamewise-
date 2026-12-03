@@ -1,10 +1,10 @@
 /**
- * GameWise Smart Service Worker v55 (Network-First for HTML/CSS/JS — Zero Cache Mismatch!)
+ * GameWise Smart Service Worker v56 (Network-First for HTML/CSS/JS — Zero Cache Mismatch!)
  * - Always fetches fresh index.html, styles.css, app.js, gamewise-sdk.js, and gamewise-moderation.js first
  *   (with 1.4s fast timeout fallback to cache) so HTML and JS NEVER go out of sync!
  * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
  */
-const CACHE_NAME = 'gamewise-pwa-v55';
+const CACHE_NAME = 'gamewise-pwa-v56';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
