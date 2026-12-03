@@ -1914,25 +1914,33 @@
   <!-- ==================== DEDICATED FULL-SCREEN PRIVATE CHAT ROOM (DIRECT BODY CHILD — ZERO KEYBOARD JUMP) ==================== -->
   <div id="chatsThreadScreen" class="hidden fixed inset-x-0 top-0 z-[90] flex flex-col overflow-hidden bg-[#060912]" style="height:100dvh; touch-action:pan-y;">
     <!-- Pinned Chat Top Bar -->
-    <div class="px-3 pb-2.5 safe-top-pad border-b border-white/10 bg-slate-950/92 backdrop-blur-xl space-y-2 no-select shrink-0">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
+    <div class="px-3 pb-2.5 safe-top-pad border-b border-white/10 bg-[#060912] no-select shrink-0">
+      <div class="flex items-center justify-between gap-2 relative">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
           <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
-          <button type="button" id="chatRoomAvatar" onclick="if(activePrivateFriend && activePrivateFriend.uid) openPublicPlayerProfile(activePrivateFriend.uid)" title="View Profile" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/20 overflow-hidden cursor-pointer hover:ring-2 hover:ring-sky-400 transition">P</button>
-          <div class="min-w-0">
-            <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
-            <p id="privateChatSub" class="text-[10px] text-emerald-400 truncate">● Private Chat</p>
+          <div role="button" tabindex="0" onclick="if(activePrivateFriend && activePrivateFriend.uid) openPublicPlayerProfile(activePrivateFriend.uid)" title="View Profile" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer hover:opacity-90">
+            <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/25 overflow-hidden">P</div>
+            <div class="min-w-0">
+              <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
+              <p id="privateChatSub" class="text-[10px] text-slate-400 truncate">⚫ Offline</p>
+            </div>
           </div>
         </div>
-        <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
-          <span class="gw-ico gw-ico-sm" aria-hidden="true">swords</span> Challenge
-        </button>
-      </div>
-      <div id="chatRoomQuickActions" class="flex items-center gap-1.5 flex-wrap pl-10">
-        <button type="button" id="chatActionBlockBtn" onclick="chatHeaderToggleBlock()" class="text-[10px] bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">block</span> Block</button>
-        <button type="button" id="chatActionReportBtn" onclick="chatHeaderReportFriend()" class="text-[10px] bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">flag</span> Report</button>
-        <button type="button" id="chatActionUnfriendBtn" onclick="chatHeaderUnfriend()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">person_remove</span> Unfriend</button>
-        <button type="button" id="chatActionClearBtn" onclick="chatHeaderClearChat()" class="text-[10px] bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 font-bold px-2.5 py-1 rounded-lg cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">delete_sweep</span> Clear Chat</button>
+        <div class="flex items-center gap-1.5 shrink-0 relative">
+          <button type="button" id="inviteFriendGameBtn" onclick="inviteCurrentFriendToGame()" class="hidden text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold px-2.5 py-1.5 rounded-xl shrink-0 cursor-pointer shadow">
+            <span class="gw-ico gw-ico-sm" aria-hidden="true">swords</span> Challenge
+          </button>
+          <button type="button" id="chatThreadThreeDotBtn" onclick="toggleChatThreadThreeDotMenu(event)" aria-label="Chat Options" title="Options" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer">
+            <span class="gw-ico gw-ico-sm" aria-hidden="true">more_vert</span>
+          </button>
+          <!-- Compact 3-Dot Dropdown for Block / Report / Unfriend / Clear Chat -->
+          <div id="chatThreadThreeDotMenu" class="hidden absolute right-0 top-10 w-44 rounded-2xl bg-[#0a1020] border border-slate-700 shadow-[0_20px_50px_rgba(0,0,0,0.92)] p-1.5 z-50 space-y-1">
+            <button type="button" id="chatActionBlockBtn" onclick="closeChatThreadThreeDotMenu(); chatHeaderToggleBlock();" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-amber-300 hover:bg-amber-500/15 flex items-center gap-2 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">block</span> Block</button>
+            <button type="button" id="chatActionReportBtn" onclick="closeChatThreadThreeDotMenu(); chatHeaderReportFriend();" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-rose-300 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">flag</span> Report</button>
+            <button type="button" id="chatActionUnfriendBtn" onclick="closeChatThreadThreeDotMenu(); chatHeaderUnfriend();" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">person_remove</span> Unfriend</button>
+            <button type="button" id="chatActionClearBtn" onclick="closeChatThreadThreeDotMenu(); chatHeaderClearChat();" class="w-full text-left px-3 py-2 rounded-xl text-[11px] font-bold text-sky-300 hover:bg-sky-500/15 flex items-center gap-2 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">delete_sweep</span> Clear Chat</button>
+          </div>
+        </div>
       </div>
     </div>
 
