@@ -4,11 +4,15 @@
  * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
  * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v48';
+const CACHE_NAME = 'gamewise-pwa-v52';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
+  './gamewise-sdk.js',
+  './gamewise-moderation.js',
   './offline.html',
   './manifest.json',
   './icons/icon-192.png',
