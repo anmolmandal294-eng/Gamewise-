@@ -1,18 +1,18 @@
 /**
- * GameWise Smart Service Worker v4 (Instant Smooth Splash + Immediate Updates)
- * - Always prefers fresh live index.html (with 1.4s fast timeout fallback to cache) so new updates appear right away!
+ * GameWise Smart Service Worker v55 (Network-First for HTML/CSS/JS — Zero Cache Mismatch!)
+ * - Always fetches fresh index.html, styles.css, app.js, gamewise-sdk.js, and gamewise-moderation.js first
+ *   (with 1.4s fast timeout fallback to cache) so HTML and JS NEVER go out of sync!
  * - Strictly bypasses Firebase Realtime Database, Google Auth, and Ad scripts.
- * - Falls back to offline.html when completely offline.
  */
-const CACHE_NAME = 'gamewise-pwa-v54';
+const CACHE_NAME = 'gamewise-pwa-v55';
 const OFFLINE_URL = './offline.html';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=55',
+  './app.js?v=55',
   './gamewise-sdk.js',
-  './gamewise-moderation.js',
+  './gamewise-moderation.js?v=55',
   './offline.html',
   './manifest.json',
   './icons/icon-192.png',
@@ -37,6 +37,42 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function networkFirstWithFastFallback(req, cacheKey) {
+  return caches.open(CACHE_NAME).then((cache) => {
+    const netPromise = fetch(req).then((res) => {
+      if (res && res.status === 200) {
+        cache.put(cacheKey || req, res.clone()).catch(() => {});
+      }
+      return res;
+    });
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (res) => {
+        if (!settled && res) {
+          settled = true;
+          resolve(res);
+        }
+      };
+
+      netPromise.then(finish).catch(() => {
+        cache.match(cacheKey || req).then((c) => finish(c)).catch(() => {});
+        if (cacheKey === './index.html') {
+          cache.match(OFFLINE_URL).then((o) => finish(o)).catch(() => {});
+        }
+      });
+
+      setTimeout(() => {
+        if (!settled) {
+          cache.match(cacheKey || req).then((c) => {
+            if (c) finish(c);
+          }).catch(() => {});
+        }
+      }, 1400);
+    });
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -48,7 +84,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strictly bypass Firebase, Google Auth, Analytics, and external APIs
   const bypassHosts = [
     'firebaseio.com',
     'googleapis.com',
@@ -62,46 +97,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: Network-First with fast 1.4s cache fallback (fresh updates + zero long black wait!)
   if (req.mode === 'navigate') {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => {
-        const netPromise = fetch(req).then((res) => {
-          if (res && res.status === 200) {
-            cache.put('./index.html', res.clone()).catch(() => {});
-          }
-          return res;
-        });
-
-        return new Promise((resolve) => {
-          let settled = false;
-          const finish = (res) => {
-            if (!settled && res) {
-              settled = true;
-              resolve(res);
-            }
-          };
-
-          netPromise.then(finish).catch(() => {
-            cache.match('./index.html').then((c) => finish(c)).catch(() => {});
-            cache.match(OFFLINE_URL).then((o) => finish(o)).catch(() => {});
-          });
-
-          setTimeout(() => {
-            if (!settled) {
-              cache.match('./index.html').then((c) => {
-                if (c) finish(c);
-              }).catch(() => {});
-            }
-          }, 1400);
-        });
-      })
-    );
+    event.respondWith(networkFirstWithFastFallback(req, './index.html'));
     return;
   }
 
-  // Same-origin static assets: Stale-While-Revalidate
   if (url.origin === self.location.origin) {
+    const p = url.pathname || '';
+    if (p.endsWith('.js') || p.endsWith('.css') || p.endsWith('.html')) {
+      event.respondWith(networkFirstWithFastFallback(req, null));
+      return;
+    }
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(req).then((cached) => {
@@ -120,7 +126,6 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Focus or open GameWise when user taps an OS Notification
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
