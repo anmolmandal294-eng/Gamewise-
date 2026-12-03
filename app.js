@@ -8128,42 +8128,155 @@
       }
     };
 
+    let crMultiSentUids = new Set();
+
     window.toggleCustomRoomFriendPicker = function() {
-      const box = document.getElementById("crFriendSharePicker");
-      if (!box) return;
-      if (!box.classList.contains("hidden")) {
-        box.classList.add("hidden");
-        return;
-      }
-      const friends = Object.values(myFriendsMap || {});
-      if (!friends.length) {
-        box.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">No friends added yet. Copy the link & code above!</p>`;
-      } else {
-        box.innerHTML = friends.map(f => `
-          <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5">
-            <span class="text-xs font-bold text-white truncate">${escapeHTML(f.name || "Friend")}</span>
-            <button type="button" onclick="sendCustomRoomInviteToFriend('${escapeHTML(f.uid)}', '${escapeHTML(f.name || "Friend")}', '${escapeHTML(f.chatId || "")}')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shrink-0">Send</button>
-          </div>
-        `).join("");
-      }
-      box.classList.remove("hidden");
+      if (!activeCustomRoomId) return;
+      crMultiSentUids = new Set();
+      const s = document.getElementById("crMultiSendSearch");
+      if (s) s.value = "";
+      const sub = document.getElementById("crMultiSendSub");
+      const gTitle = (activeCustomRoomData && activeCustomRoomData.gameTitle) || "Custom Room";
+      if (sub) sub.innerText = `${gTitle} • Code: ${activeCustomRoomId} • Multi-Send`;
+      window.renderCustomRoomMultiSendList();
+      const m = document.getElementById("crMultiSendModal");
+      if (m) m.classList.remove("hidden");
     };
 
-    window.sendCustomRoomInviteToFriend = async function(friendUid, friendName, chatId) {
-      if (!activeCustomRoomId || !friendUid || !currentUserUid) return;
-      const cid = chatId || [currentUserUid, friendUid].sort().join("_");
+    window.closeCustomRoomMultiSendModal = function() {
+      const m = document.getElementById("crMultiSendModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.renderCustomRoomMultiSendList = function() {
+      const listEl = document.getElementById("crMultiSendList");
+      if (!listEl) return;
+      const qEl = document.getElementById("crMultiSendSearch");
+      const q = qEl ? qEl.value.trim().toLowerCase() : "";
+
+      const onlineMap = new Map();
+      (gwLatestOnlinePlayersList || []).forEach(p => {
+        if (p && p.uid && p.uid !== currentUserUid) {
+          onlineMap.set(p.uid, p);
+        }
+      });
+
+      const friendsArr = Object.values(myFriendsMap || {});
+      const combined = [];
+      const seen = new Set();
+
+      // 1. Online Players (Friends + Strangers online now)
+      onlineMap.forEach((p, uid) => {
+        seen.add(uid);
+        const f = myFriendsMap[uid] || {};
+        combined.push({
+          uid,
+          name: p.name || f.name || "Player",
+          avatarUrl: sanitizeSafeAvatarUrl(p.avatarUrl || f.avatarUrl || ""),
+          chatId: f.chatId || "",
+          isFriend: Boolean(myFriendsMap[uid]),
+          isOnline: true
+        });
+      });
+
+      // 2. Offline Friends
+      friendsArr.forEach(f => {
+        if (!f || !f.uid || f.uid === currentUserUid || seen.has(f.uid)) return;
+        seen.add(f.uid);
+        combined.push({
+          uid: f.uid,
+          name: f.name || "Friend",
+          avatarUrl: sanitizeSafeAvatarUrl(f.avatarUrl || ""),
+          chatId: f.chatId || "",
+          isFriend: true,
+          isOnline: false
+        });
+      });
+
+      const filtered = q
+        ? combined.filter(x => String(x.name || "").toLowerCase().includes(q))
+        : combined;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No online or offline players found.</p>`;
+        return;
+      }
+
+      const onlineItems = filtered.filter(x => x.isOnline);
+      const offlineItems = filtered.filter(x => !x.isOnline);
+
+      function renderRow(u) {
+        const sent = crMultiSentUids.has(u.uid);
+        const init = escapeHTML((String(u.name || "P").trim().charAt(0) || "P").toUpperCase());
+        return `
+          <div class="flex items-center justify-between gap-2.5 bg-slate-900/90 border border-slate-800 rounded-2xl px-3 py-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 text-white text-xs font-black flex items-center justify-center overflow-hidden">
+                  ${u.avatarUrl ? `<img src="${escapeHTML(u.avatarUrl)}" alt="" class="w-full h-full object-cover" />` : init}
+                </div>
+                <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${u.isOnline ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHTML(u.name)}</p>
+                <p class="text-[10px] ${u.isOnline ? 'text-emerald-400' : 'text-slate-400'}">${u.isOnline ? (u.isFriend ? '🟢 Online • Friend' : '🟢 Online Player') : '⚫ Offline • Friend'}</p>
+              </div>
+            </div>
+            <button type="button" id="crSendBtn_${escapeHTML(u.uid)}" onclick="sendCustomRoomInviteToPlayer('${escapeHTML(u.uid)}', '${escapeHTML(u.name)}', '${escapeHTML(u.chatId)}', ${u.isFriend ? 'true' : 'false'})" class="${sent ? 'bg-emerald-600/25 border border-emerald-500/40 text-emerald-300' : 'bg-indigo-600 hover:bg-indigo-500 text-white'} text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">
+              ${sent ? '✓ Sent' : 'Send'}
+            </button>
+          </div>
+        `;
+      }
+
+      let out = "";
+      if (onlineItems.length) {
+        out += `<p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 px-1 pt-1">🟢 Online Players (${onlineItems.length})</p>`;
+        out += onlineItems.map(renderRow).join("");
+      }
+      if (offlineItems.length) {
+        out += `<p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 pt-2">⚫ Offline Friends (${offlineItems.length})</p>`;
+        out += offlineItems.map(renderRow).join("");
+      }
+      listEl.innerHTML = out;
+    };
+
+    window.sendCustomRoomInviteToPlayer = async function(targetUid, targetName, chatId, isFriendFlag) {
+      if (!activeCustomRoomId || !targetUid || !currentUserUid) return;
+      crMultiSentUids.add(targetUid);
+      const btn = document.getElementById(`crSendBtn_${targetUid}`);
+      if (btn) {
+        btn.innerText = "✓ Sent";
+        btn.className = "bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold px-3 py-1.5 rounded-xl cursor-pointer shrink-0";
+      }
       const gTitle = (activeCustomRoomData && activeCustomRoomData.gameTitle) || "Multiplayer Game";
       const maxP = (activeCustomRoomData && activeCustomRoomData.maxPlayers) || 2;
+      const gId = (activeCustomRoomData && activeCustomRoomData.gameId) || "";
       const msgText = `🏠 ${gTitle} (${maxP}P) • Code: ${activeCustomRoomId}`;
-      await push(ref(db, `private_chats/${cid}`), {
-        senderUid: currentUserUid,
-        senderName: playerName,
-        text: msgText,
-        customRoomCode: activeCustomRoomId,
-        customRoomGame: gTitle,
-        ts: Date.now()
-      }).catch(() => {});
-      showToast(`✅ Room invite sent to ${friendName}!`);
+
+      if (isFriendFlag || myFriendsMap[targetUid]) {
+        const cid = chatId || [currentUserUid, targetUid].sort().join("_");
+        push(ref(db, `private_chats/${cid}`), {
+          senderUid: currentUserUid,
+          senderName: playerName,
+          text: msgText,
+          customRoomCode: activeCustomRoomId,
+          customRoomGame: gTitle,
+          ts: Date.now()
+        }).catch(() => {});
+      } else {
+        // Online non-friend: send direct room challenge/invite popup
+        set(ref(db, `game_challenges/${targetUid}/${currentUserUid}`), {
+          fromUid: currentUserUid,
+          fromName: playerName,
+          gameId: gId,
+          gameTitle: `${gTitle} (Custom ${maxP}P)`,
+          roomCode: activeCustomRoomId,
+          isCustomRoom: true,
+          ts: Date.now(),
+          expiresAt: Date.now() + 90000
+        }).catch(() => {});
+      }
     };
 
     window.leaveCustomRoomLobby = function(silent = false) {
