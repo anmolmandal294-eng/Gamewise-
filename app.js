@@ -450,6 +450,15 @@
       renderGames();
       renderMyFriends();
       renderOnlinePlayers(latestOnlineList);
+      if (typeof activePrivateFriend !== "undefined" && activePrivateFriend && activePrivateFriend.uid) {
+        const subEl = document.getElementById("privateChatSub");
+        const isBlk = Boolean(blockedUsersMap[activePrivateFriend.uid] || (myFriendsMap[activePrivateFriend.uid] && myFriendsMap[activePrivateFriend.uid].blocked));
+        if (subEl && !isBlk) {
+          const isOnlineNow = (latestOnlineList || []).some(p => p && p.uid === activePrivateFriend.uid);
+          subEl.innerText = isOnlineNow ? "🟢 Active now" : "⚫ Offline";
+          subEl.className = isOnlineNow ? "text-[10px] text-emerald-400 font-semibold truncate" : "text-[10px] text-slate-400 truncate";
+        }
+      }
       renderStatuses(latestStatusList);
       if (currentUserUid && deviceId) {
         update(ref(db, `presence/${deviceId}`), { lang: currentLang, ts: Date.now() }).catch(() => {});
@@ -7244,6 +7253,24 @@
       }
     };
 
+
+    window.toggleChatThreadThreeDotMenu = function(ev) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      const m = document.getElementById("chatThreadThreeDotMenu");
+      if (m) m.classList.toggle("hidden");
+    };
+    window.closeChatThreadThreeDotMenu = function() {
+      const m = document.getElementById("chatThreadThreeDotMenu");
+      if (m) m.classList.add("hidden");
+    };
+    document.addEventListener("click", (ev) => {
+      const m = document.getElementById("chatThreadThreeDotMenu");
+      const b = document.getElementById("chatThreadThreeDotBtn");
+      if (m && !m.classList.contains("hidden") && !m.contains(ev.target) && (!b || !b.contains(ev.target))) {
+        m.classList.add("hidden");
+      }
+    });
+
     window.openPrivateChat = function(friendUid, friendName, chatId) {
       activePrivateFriend = { uid: friendUid, name: friendName, chatId };
       window.switchTab("chats");
@@ -7266,7 +7293,17 @@
       const blkBtn = document.getElementById("chatActionBlockBtn");
       if (blkBtn) blkBtn.innerText = isBlockedNow ? "🔓 Unblock" : "🚫 Block";
       document.getElementById("privateChatHeader").innerText = friendName;
-      document.getElementById("privateChatSub").innerText = isBlockedNow ? "🚫 Blocked — Unblock to chat" : "● Private Chat";
+      const subEl = document.getElementById("privateChatSub");
+      if (subEl) {
+        if (isBlockedNow) {
+          subEl.innerText = "🚫 Blocked — Unblock to chat";
+          subEl.className = "text-[10px] text-rose-400 truncate";
+        } else {
+          const isOnlineNow = (latestOnlineList || []).some(p => p && p.uid === friendUid);
+          subEl.innerText = isOnlineNow ? "🟢 Active now" : "⚫ Offline";
+          subEl.className = isOnlineNow ? "text-[10px] text-emerald-400 font-semibold truncate" : "text-[10px] text-slate-400 truncate";
+        }
+      }
       document.getElementById("privateChatInput").disabled = isBlockedNow;
       document.getElementById("privateChatInput").placeholder = isBlockedNow ? `${friendName} is blocked. Unblock to chat.` : `Message ${friendName}...`;
       document.getElementById("privateChatSendBtn").disabled = isBlockedNow;
