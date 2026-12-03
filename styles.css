@@ -1,0 +1,967 @@
+/* GameWise Official Stylesheet (Extracted from index.html for faster loading & caching) */
+
+:root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      min-height: 100dvh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      overscroll-behavior-y: contain;
+      -webkit-text-size-adjust: 100%;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .safe-top-pad {
+      padding-top: calc(0.75rem + var(--safe-top));
+    }
+    .safe-bottom-pad {
+      padding-bottom: calc(0.25rem + var(--safe-bottom));
+    }
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.88);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .gw-admin-status-card {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 48%, #d97706 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 8px 26px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      color: #0f172a;
+    }
+    html.light-theme .gw-admin-status-card,
+    html.light-theme .gw-admin-status-card p {
+      color: #0f172a !important;
+    }
+    .gw-badge-admin {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(56, 189, 248, 0.24));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+    .gw-badge-dev {
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+    .gw-verified-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      vertical-align: middle;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+    }
+    .gw-verified-tick-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #0f172a;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid rgba(56, 189, 248, 0.65);
+      outline-offset: 1px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gpu-layer {
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
+      will-change: transform;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .smooth-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .smooth-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .gw-chat-scroll {
+      overflow-y: auto;
+      min-height: 0;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(99, 102, 241, 0.55) transparent;
+    }
+    .gw-chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .gw-chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .gw-chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.55);
+      border-radius: 9999px;
+    }
+    @keyframes gwDpZoomIn {
+      0% { opacity: 0; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .gw-dp-zoom-pop {
+      animation: gwDpZoomIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes profilePopIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+      65% { opacity: 1; transform: translateY(-2px) scale(1.005); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .animate-profile-in {
+      animation: profilePopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    @keyframes gwResultOverlayFade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    @keyframes winPopBounce {
+      0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.92); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes loseWobbleDrop {
+      0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.94); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translate3d(0, -16px, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(0, 220px, 0) rotate(360deg); opacity: 0; }
+    }
+    .gw-result-overlay-surface {
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.90) 0%, rgba(6, 10, 20, 0.94) 100%);
+      animation: gwResultOverlayFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: opacity 0.22s ease;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+    .gw-result-card-surface {
+      background: linear-gradient(160deg, #131d36 0%, #0b1120 100%);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+    }
+    .animate-win-popup {
+      animation: winPopBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .animate-lose-popup {
+      animation: loseWobbleDrop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      animation: confettiFall 2.2s linear infinite;
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 2.2s infinite;
+    }
+
+    @media screen and (max-width: 768px) {
+      input[type="text"],
+      input[type="url"],
+      input[type="password"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    /* Functional Light Theme Overrides */
+    html.light-theme body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light-theme .glass {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    html.light-theme .bg-slate-950 { background-color: #f8fafc !important; }
+    html.light-theme .bg-slate-950\/95,
+    html.light-theme .bg-slate-950\/98 { background-color: rgba(248, 250, 252, 0.98) !important; }
+    html.light-theme .bg-slate-950\/70,
+    html.light-theme .bg-slate-950\/60 { background-color: rgba(241, 245, 249, 0.9) !important; }
+    html.light-theme .bg-slate-900,
+    html.light-theme .bg-slate-900\/90,
+    html.light-theme .bg-slate-900\/80,
+    html.light-theme .bg-slate-900\/60,
+    html.light-theme .bg-slate-900\/40 { background-color: #e2e8f0 !important; color: #0f172a !important; }
+    html.light-theme .bg-slate-800,
+    html.light-theme .bg-slate-800\/90 { background-color: #cbd5e1 !important; color: #0f172a !important; }
+    html.light-theme .hover\:bg-slate-700:hover,
+    html.light-theme .hover\:bg-slate-800:hover { background-color: #94a3b8 !important; }
+    html.light-theme .border-slate-800,
+    html.light-theme .border-slate-800\/80,
+    html.light-theme .border-slate-700,
+    html.light-theme .border-slate-700\/80 { border-color: rgba(15, 23, 42, 0.14) !important; }
+    html.light-theme .text-white { color: #0f172a !important; }
+    html.light-theme .text-slate-100,
+    html.light-theme .text-slate-200 { color: #1e293b !important; }
+    html.light-theme .text-slate-300 { color: #334155 !important; }
+    html.light-theme .text-slate-400 { color: #475569 !important; }
+    html.light-theme .text-sky-300 { color: #0369a1 !important; }
+    html.light-theme .text-amber-300,
+    html.light-theme .text-amber-400 { color: #b45309 !important; }
+    html.light-theme .text-emerald-300,
+    html.light-theme .text-emerald-400 { color: #047857 !important; }
+    html.light-theme .text-pink-400 { color: #be185d !important; }
+    html.light-theme input,
+    html.light-theme select,
+    html.light-theme textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light-theme #cornerMenuDropdown {
+      background-color: rgba(255, 255, 255, 0.98) !important;
+    }
+    html.light-theme #mobileBottomAdBar {
+      background-color: rgba(248, 250, 252, 0.96) !important;
+    }
+
+    /* Transparent Floating In-Game Chat Box & Corner Icon */
+    .gw-floating-chat-btn {
+      background: rgba(79, 70, 229, 0.72);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .gw-floating-chat-box {
+      background: rgba(9, 13, 22, 0.72);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .gw-floating-chat-box .gw-chat-header {
+      background: rgba(15, 23, 42, 0.36);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gw-floating-chat-box .gw-chat-form {
+      background: rgba(15, 23, 42, 0.36);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gw-floating-chat-box .gw-chat-input {
+      background: rgba(15, 23, 42, 0.52) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    }
+    .gw-floating-chat-box .gw-chat-input::placeholder {
+      color: rgba(226, 232, 240, 0.72);
+    }
+    .gw-chat-text-shadow {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+    .gw-chat-peek {
+      background: rgba(9, 13, 22, 0.58);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Landscape / Horizontal & Portrait Preview Stage */
+    #previewStageWrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+    }
+    #fullscreenPreviewFrame {
+      transition: transform 0.22s ease, width 0.22s ease, height 0.22s ease;
+    }
+
+    /* Compact Square-Box Game Cards — Ultra-Smooth 60fps Scroll (Zero heavy backdrop-blur per tile!) */
+    .gw-tile-surface {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 150px 185px;
+    }
+    html.light-theme .gw-tile-surface {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    button, a, [role="button"], .gw-game-tile {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gw-game-tile {
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    @media (hover: hover) {
+      .gw-game-tile:hover {
+        transform: translateY(-2px);
+        border-color: rgba(129, 140, 248, 0.55);
+      }
+    }
+    .gw-game-tile:active {
+      transform: scale(0.97);
+    }
+    .gw-icon-stage {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .gw-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Keep white text crisp inside dark-glass & gradient surfaces even in Light Theme */
+    html.light-theme #heroArcadeCard,
+    html.light-theme #heroArcadeCard h2,
+    html.light-theme #heroArcadeCard p,
+    html.light-theme #floatingChatToggleBtn,
+    html.light-theme #floatingChatPeekBubble,
+    html.light-theme #floatingChatBox,
+    html.light-theme #floatingChatBox .text-white,
+    html.light-theme #floatingChatBox .gw-chat-header,
+    html.light-theme .gw-force-white {
+      color: #ffffff !important;
+    }
+
+    /* ==================== GAMEWISE LIQUID GLASS PRO UI THEME (v21) ==================== */
+    body {
+      background-color: #050811 !important;
+      background-image:
+        radial-gradient(60% 42% at 12% 4%, rgba(56, 189, 248, 0.14) 0%, rgba(5, 8, 17, 0) 68%),
+        radial-gradient(55% 40% at 88% 8%, rgba(99, 102, 241, 0.15) 0%, rgba(5, 8, 17, 0) 70%),
+        radial-gradient(50% 45% at 50% 96%, rgba(14, 165, 233, 0.09) 0%, rgba(5, 8, 17, 0) 72%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Authentic Liquid Glass Surface with Specular Rim & Optical Saturation */
+    .glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(17, 24, 39, 0.62) 48%, rgba(10, 15, 28, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04) !important;
+    }
+
+    header.glass {
+      background: linear-gradient(180deg, rgba(16, 22, 36, 0.76) 0%, rgba(9, 13, 24, 0.68) 100%) !important;
+      border-top: 0 !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32), inset 0 -1px 0 rgba(255, 255, 255, 0.06) !important;
+    }
+
+    /* Liquid Glass Pill Navigation Bar */
+    nav > div {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(15, 23, 42, 0.62) 100%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      border-radius: 16px !important;
+    }
+
+    nav button.bg-indigo-600 {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(99, 102, 241, 0.78) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    }
+
+    /* Hero Card: Refined Frosted Glass instead of harsh AI gradient */
+    #heroArcadeCard {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.10) 0%, rgba(30, 41, 59, 0.56) 52%, rgba(15, 23, 42, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
+    }
+
+    /* Tactile Native Press Feedback on All Buttons */
+    button {
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+
+    /* Refined Liquid Glass Game Cards */
+    #gamesGrid > div {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.62) 100%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Liquid Glass Chats Inbox, Requests & Full-Viewport Keyboard-Safe Thread */
+    #chatsInboxScreen, #chatsRequestsScreen {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.07) 0%, rgba(11, 15, 25, 0.72) 100%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.13) !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    #chatsThreadScreen {
+      background: #060912 !important;
+      background-image:
+        radial-gradient(70% 45% at 20% 0%, rgba(56, 189, 248, 0.09) 0%, rgba(6, 9, 18, 0) 70%),
+        radial-gradient(60% 40% at 85% 100%, rgba(99, 102, 241, 0.09) 0%, rgba(6, 9, 18, 0) 70%) !important;
+    }
+    html.light-theme #chatsThreadScreen {
+      background: #f4f7fb !important;
+    }
+
+    #gwStickyCopyrightFooter {
+      background: rgba(6, 9, 18, 0.82) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+      backdrop-filter: blur(20px) saturate(170%) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+
+
+    /* ==================== INSTANT 0MS BUTTONS + SMOOTH BOTTOM-UP CHAT (v24) ==================== */
+    button, a, [role="button"], input, select, textarea {
+      touch-action: manipulation;
+    }
+    button {
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease !important;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.955) !important;
+    }
+
+    /* Instagram-style Bottom-Anchored Messages: New messages slide up cleanly from the bottom */
+    #privateChatMessages {
+      display: flex !important;
+      flex-direction: column !important;
+      scroll-behavior: smooth;
+    }
+    #privateChatMessagesInner {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    @keyframes gwMsgSlideUp {
+      0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gw-msg-pop {
+      animation: gwMsgSlideUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+
+    /* Light-Theme Crystal Liquid Glass */
+    html.light-theme body {
+      background-color: #eef2f9 !important;
+      background-image:
+        radial-gradient(60% 45% at 15% 5%, rgba(56, 189, 248, 0.16) 0%, rgba(238, 242, 249, 0) 70%),
+        radial-gradient(55% 45% at 85% 10%, rgba(99, 102, 241, 0.14) 0%, rgba(238, 242, 249, 0) 70%);
+    }
+    html.light-theme .glass {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(241, 245, 249, 0.72) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.90) !important;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+    }
+
+
+    /* Google Material Symbols Rounded — Crisp Native Vector Icons */
+    .gw-ico {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      vertical-align: middle;
+      -webkit-font-smoothing: antialiased;
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+      flex-shrink: 0;
+    }
+    .gw-ico-sm { font-size: 13px; }
+    .gw-ico-lg { font-size: 20px; }
+
+
+
+    /* ==================== #6 FLOATING BUTTON LIQUID GLASS NAV BAR ==================== */
+    .gw-float-nav-pill {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.78) 55%, rgba(30, 41, 59, 0.85) 100%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .gw-float-tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px 5px;
+      border-radius: 9999px;
+      color: #94a3b8;
+      transition: color 0.22s ease;
+      cursor: pointer;
+    }
+    .gw-float-tab:hover {
+      color: #f8fafc;
+    }
+    .gw-float-orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease, box-shadow 0.25s ease, color 0.2s ease;
+      will-change: transform;
+    }
+    .gw-float-tab.gw-float-active {
+      color: #ffffff;
+    }
+    .gw-float-tab.gw-float-active .gw-float-orb {
+      transform: translateY(-16px) scale(1.14);
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.52);
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+    }
+    .gw-float-label {
+      margin-top: 1px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      transition: transform 0.24s ease, color 0.2s ease;
+    }
+    .gw-float-tab.gw-float-active .gw-float-label {
+      transform: translateY(-4px);
+      font-weight: 800;
+      color: #e0f2fe;
+    }
+
+    /* ==================== GOOEY MENU BAR (VIDEO #3 METABALL DROPLETS) ==================== */
+    .gw-gooey-stage {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      z-index: 55;
+      filter: url(#gw-gooey-filter);
+      -webkit-filter: url(#gw-gooey-filter);
+    }
+    .gw-gooey-main-btn {
+      position: relative;
+      z-index: 5;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.42);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .gw-gooey-stage.is-open .gw-gooey-main-btn {
+      transform: scale(0.92) rotate(90deg);
+    }
+    .gw-gooey-drop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #1e293b, #312e81);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0) scale(0.75);
+      transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background 0.18s ease;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop[data-idx="1"] {
+      transform: translate3d(0, 50px, 0) scale(1);
+      transition-delay: 20ms;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop[data-idx="2"] {
+      transform: translate3d(0, 98px, 0) scale(1);
+      transition-delay: 50ms;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop[data-idx="3"] {
+      transform: translate3d(0, 146px, 0) scale(1);
+      transition-delay: 80ms;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop[data-idx="4"] {
+      transform: translate3d(0, 194px, 0) scale(1);
+      transition-delay: 110ms;
+    }
+    .gw-gooey-stage.is-open .gw-gooey-drop[data-idx="5"] {
+      transform: translate3d(0, 242px, 0) scale(1);
+      transition-delay: 140ms;
+    }
+    .gw-gooey-drop:hover {
+      background: linear-gradient(135deg, #4f46e5, #0284c7);
+      color: #ffffff;
+    }
+    .gw-gooey-drop-admin {
+      background: linear-gradient(135deg, #78350f, #b45309);
+      color: #fde68a;
+    }
+
+    /* ==================== v33 FROZEN LIQUID GLASS NOTIFICATIONS, NAV & PROFILE RING ==================== */
+    @keyframes gwNotifDropIn {
+      0% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .gw-frozen-glass-notif {
+      background: linear-gradient(135deg, rgba(224, 242, 254, 0.22) 0%, rgba(15, 23, 42, 0.72) 52%, rgba(30, 41, 59, 0.80) 100%) !important;
+      -webkit-backdrop-filter: blur(34px) saturate(215%) !important;
+      backdrop-filter: blur(34px) saturate(215%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.30) !important;
+      box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.52),
+        0 0 24px rgba(56, 189, 248, 0.22),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10) !important;
+      animation: gwNotifDropIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Nav Bar Smooth Hover & Scale Animation */
+    .gw-nav-btn {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+    }
+    .gw-nav-btn:hover {
+      transform: translateY(-1px) scale(1.03);
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .gw-nav-btn:active {
+      transform: scale(0.94) !important;
+    }
+
+    /* Animated Glowing Ring for Player Profile Avatar */
+    @keyframes gwSpinGlowRing {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .gw-avatar-glow-wrap {
+      position: relative;
+      padding: 3px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.38);
+    }
+    .gw-avatar-glow-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, #38bdf8, #818cf8, #f472b6, #34d399, #38bdf8);
+      animation: gwSpinGlowRing 4s linear infinite;
+      z-index: 0;
+    }
+    .gw-avatar-glow-inner {
+      position: relative;
+      z-index: 1;
+      border-radius: 9999px;
+      background: #0b1120;
+    }
+
+
+    /* Distinct Notification Mute vs Unmute Animations */
+    @keyframes gwNotifBellRing {
+      0% { transform: scale(1) rotate(0deg); }
+      18% { transform: scale(1.22) rotate(16deg); }
+      36% { transform: scale(1.22) rotate(-15deg); }
+      54% { transform: scale(1.15) rotate(10deg); }
+      72% { transform: scale(1.08) rotate(-6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes gwNotifBellMute {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      35% { transform: scale(0.84) rotate(-14deg); opacity: 0.7; }
+      70% { transform: scale(1.06) rotate(4deg); opacity: 0.9; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .gw-notif-anim-unmute {
+      animation: gwNotifBellRing 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.55) !important;
+    }
+    .gw-notif-anim-mute {
+      animation: gwNotifBellMute 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Shiny Liquid Glass Achievement Badge */
+    .gw-shiny-badge {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.65) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
+
+    /* Bespoke Liquid Glass Per-Game Player Counter Pill */
+    .gw-live-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: rgba(8, 12, 22, 0.72);
+      -webkit-backdrop-filter: blur(12px) saturate(170%);
+      backdrop-filter: blur(12px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .gw-live-count-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.65);
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gw-live-count-pill.is-active {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(6, 18, 20, 0.78);
+    }
+    .gw-live-count-pill.is-active .gw-live-count-dot {
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.9);
+    }
+    .gw-live-count-num {
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1;
+      color: rgba(226, 232, 240, 0.9);
+    }
+    .gw-live-count-pill.is-active .gw-live-count-num {
+      color: #ecfdf5;
+    }
+
+/* Splash Screen Styles */
+#gw-splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: radial-gradient(circle at 50% 42%, #152140 0%, #090d16 74%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    #gw-splash-screen.gw-splash-hide {
+      opacity: 0;
+      transform: scale(1.045);
+      pointer-events: none;
+    }
+    body.gw-app-booting > header,
+    body.gw-app-booting > nav,
+    body.gw-app-booting > main {
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+    }
+    body.gw-app-ready > header,
+    body.gw-app-ready > nav,
+    body.gw-app-ready > main {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gw-splash-logo-wrap {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: gwLogoEntrance 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .gw-splash-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 36px;
+      border: 1.5px solid rgba(99, 102, 241, 0.35);
+      animation: gwRingBreathe 2.8s ease-in-out infinite;
+    }
+    .gw-splash-glow {
+      position: absolute;
+      inset: -18px;
+      border-radius: 40px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(99, 102, 241, 0.42), rgba(236, 72, 153, 0.42));
+      filter: blur(26px);
+      animation: gwGlowPulse 2.8s ease-in-out infinite;
+    }
+    .gw-splash-svg {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 28px;
+      box-shadow: 0 18px 44px rgba(99, 102, 241, 0.42);
+      animation: gwLogoFloat 3.4s ease-in-out infinite;
+    }
+    .gw-splash-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+      margin: 0;
+      animation: gwTextFadeUp 0.9s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .gw-splash-title span {
+      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gw-splash-sub {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin: -12px 0 4px;
+      animation: gwTextFadeUp 0.9s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .gw-splash-bar-track {
+      width: 190px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      animation: gwTextFadeUp 0.9s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .gw-splash-bar-fill {
+      width: 10%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: gwBarInitialClimb 2.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .gw-splash-bar-fill.gw-bar-done {
+      animation: none;
+      width: 100% !important;
+    }
+    .gw-splash-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      margin-top: -10px;
+      animation: gwTextFadeUp 0.9s 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes gwLogoEntrance {
+      0% { opacity: 0; transform: scale(0.62) translateY(20px); }
+      65% { opacity: 1; transform: scale(1.04) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes gwLogoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes gwGlowPulse {
+      0%, 100% { opacity: 0.48; transform: scale(0.94); }
+      50% { opacity: 0.92; transform: scale(1.08); }
+    }
+    @keyframes gwRingBreathe {
+      0%, 100% { opacity: 0.3; transform: scale(0.97); }
+      50% { opacity: 0.75; transform: scale(1.05); }
+    }
+    @keyframes gwTextFadeUp {
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gwBarInitialClimb {
+      0% { width: 8%; }
+      50% { width: 64%; }
+      100% { width: 92%; }
+    }
