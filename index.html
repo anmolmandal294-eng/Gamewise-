@@ -82,10 +82,10 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=55"></script>
+  <script src="./gamewise-moderation.js?v=56"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=55" />
+  <link rel="stylesheet" href="./styles.css?v=56" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -1725,7 +1725,7 @@
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- Firebase Modular SDK Integration -->
-  <script type="module" src="./app.js?v=55"></script>
+  <script type="module" src="./app.js?v=56"></script>
 
 
 
@@ -1918,7 +1918,7 @@
       <div class="flex items-center justify-between gap-2 relative">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center shrink-0 cursor-pointer" title="Back to Chats">←</button>
-          <div role="button" tabindex="0" onclick="if(activePrivateFriend && activePrivateFriend.uid) openPublicPlayerProfile(activePrivateFriend.uid)" title="View Profile" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer hover:opacity-90">
+          <div role="button" tabindex="0" onclick="if(activePrivateFriend && activePrivateFriend.uid) openChatInfoPage()" title="View Profile" class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer hover:opacity-90">
             <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/25 overflow-hidden">P</div>
             <div class="min-w-0">
               <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
@@ -1942,6 +1942,13 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Inline Search in Chat Bar (Toggled from Chat Info Search icon) -->
+    <div id="chatThreadSearchBar" class="hidden px-3 py-2 bg-slate-900/95 border-b border-white/10 flex items-center gap-2 shrink-0">
+      <span class="gw-ico gw-ico-sm text-sky-400">search</span>
+      <input id="chatThreadSearchInput" type="text" oninput="filterPrivateChatMessages(this.value)" placeholder="Search messages..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
+      <button type="button" onclick="closeChatThreadSearch()" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1 cursor-pointer">✕</button>
     </div>
 
     <!-- ONLY THIS MESSAGES AREA SCROLLS (Outer chat screen never scrolls) -->
@@ -2048,6 +2055,104 @@
       </div>
       <p class="text-sm font-extrabold text-white">This player hide her profile</p>
       <p class="text-[10px] text-slate-300">Only friends can view this player's profile card.</p>
+    </div>
+  </div>
+
+  
+  <!-- ==================== INSTAGRAM-STYLE CHAT INFO & CUSTOMIZATION PAGE ==================== -->
+  <div id="gwChatInfoModal" class="hidden fixed inset-x-0 top-0 z-[96] bg-[#060912] flex flex-col overflow-hidden no-select" style="height:100dvh;">
+    <div class="px-3 pb-2 safe-top-pad flex items-center justify-between border-b border-white/10 shrink-0">
+      <button type="button" onclick="closeChatInfoPage()" class="w-9 h-9 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-base font-black flex items-center justify-center cursor-pointer">←</button>
+      <span class="text-xs font-extrabold text-slate-300">Chat Info</span>
+      <div class="w-9"></div>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto smooth-scroll px-4 py-5 space-y-5 max-w-md w-full mx-auto">
+      <!-- Centered Avatar + Name + Live Status -->
+      <div class="flex flex-col items-center text-center space-y-2">
+        <button type="button" onclick="openChatInfoFullProfile()" class="gw-avatar-glow-wrap cursor-pointer">
+          <div id="ciAvatar" class="gw-avatar-glow-inner w-20 h-20 rounded-full text-white font-black text-3xl flex items-center justify-center overflow-hidden">P</div>
+        </button>
+        <div>
+          <h3 id="ciDisplayName" class="text-lg font-extrabold text-white tracking-tight">Player</h3>
+          <p id="ciStatusText" class="text-[11px] font-semibold text-slate-400">⚫ Offline</p>
+        </div>
+
+        <!-- 3 Action Icons Row: Profile, Search, Mute -->
+        <div class="grid grid-cols-3 gap-6 pt-2">
+          <button type="button" onclick="openChatInfoFullProfile()" class="flex flex-col items-center gap-1 text-slate-200 hover:text-white cursor-pointer">
+            <span class="w-11 h-11 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center"><span class="gw-ico">person</span></span>
+            <span class="text-[11px] font-bold">Profile</span>
+          </button>
+          <button type="button" onclick="openChatSearchFromInfo()" class="flex flex-col items-center gap-1 text-slate-200 hover:text-white cursor-pointer">
+            <span class="w-11 h-11 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center"><span class="gw-ico">search</span></span>
+            <span class="text-[11px] font-bold">Search</span>
+          </button>
+          <button type="button" onclick="toggleChatInfoMute()" class="flex flex-col items-center gap-1 text-slate-200 hover:text-white cursor-pointer">
+            <span id="ciMuteIconWrap" class="w-11 h-11 rounded-full bg-slate-900 border border-white/15 flex items-center justify-center"><span id="ciMuteIcon" class="gw-ico">notifications</span></span>
+            <span id="ciMuteLabel" class="text-[11px] font-bold">Mute</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Customise Options List (Theme, Nickname, Challenge) -->
+      <div class="bg-slate-900/75 border border-white/10 rounded-2xl divide-y divide-white/10">
+        <div class="p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-500 to-fuchsia-500 border border-white/30"></span>
+              <div>
+                <p class="text-xs font-extrabold text-white">Theme</p>
+                <p class="text-[10px] text-slate-400">Chat bubble gradient</p>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 pt-1">
+            <button type="button" onclick="setChatBubbleTheme('default')" class="py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-[10px] font-extrabold cursor-pointer">Neon</button>
+            <button type="button" onclick="setChatBubbleTheme('ocean')" class="py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 text-white text-[10px] font-extrabold cursor-pointer">Ocean</button>
+            <button type="button" onclick="setChatBubbleTheme('emerald')" class="py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-extrabold cursor-pointer">Emerald</button>
+            <button type="button" onclick="setChatBubbleTheme('sunset')" class="py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[10px] font-extrabold cursor-pointer">Sunset</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="promptChatNickname()" class="w-full p-3.5 flex items-center justify-between hover:bg-white/5 cursor-pointer text-left">
+          <div class="flex items-center gap-3">
+            <span class="gw-ico text-sky-300">edit</span>
+            <div>
+              <p class="text-xs font-extrabold text-white">Nicknames</p>
+              <p id="ciNicknameSub" class="text-[10px] text-slate-400">Set custom nickname</p>
+            </div>
+          </div>
+          <span class="text-slate-500 text-sm">›</span>
+        </button>
+
+        <button type="button" onclick="closeChatInfoPage(); inviteCurrentFriendToGame();" class="w-full p-3.5 flex items-center justify-between hover:bg-white/5 cursor-pointer text-left">
+          <div class="flex items-center gap-3">
+            <span class="gw-ico text-emerald-300">swords</span>
+            <div>
+              <p class="text-xs font-extrabold text-white">1v1 Game Challenge</p>
+              <p class="text-[10px] text-slate-400">Play together right now</p>
+            </div>
+          </div>
+          <span class="text-slate-500 text-sm">›</span>
+        </button>
+      </div>
+
+      <!-- 3-Tab Shared Content Section (Invites / Challenges / Links) -->
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-3 border-b border-white/10">
+          <button type="button" onclick="switchChatInfoTab('invites')" id="ciTabBtn_invites" class="py-2 text-center border-b-2 border-white text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer">
+            <span class="gw-ico gw-ico-sm">sports_esports</span> Rooms
+          </button>
+          <button type="button" onclick="switchChatInfoTab('all')" id="ciTabBtn_all" class="py-2 text-center border-b-2 border-transparent text-slate-400 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer">
+            <span class="gw-ico gw-ico-sm">sync</span> Activity
+          </button>
+          <button type="button" onclick="switchChatInfoTab('links')" id="ciTabBtn_links" class="py-2 text-center border-b-2 border-transparent text-slate-400 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer">
+            <span class="gw-ico gw-ico-sm">link</span> Links
+          </button>
+        </div>
+        <div id="ciSharedTabBody" class="space-y-2 pb-6"></div>
+      </div>
     </div>
   </div>
 
