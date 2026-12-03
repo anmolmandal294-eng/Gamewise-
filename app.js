@@ -7740,11 +7740,14 @@
     };
 
     window.openCustomRoomModal = function() {
-      if (!allLiveGames.length) return;
-      window.selectCustomRoomPlayerCount(2);
-      window.selectCustomRoomCategory("all");
+      if (!allLiveGames.length) {
+        showToast("⏳ Games loading... Try again in a moment.");
+        return;
+      }
       const m = document.getElementById("customRoomCreateModal");
       if (m) m.classList.remove("hidden");
+      window.selectCustomRoomPlayerCount(2);
+      window.selectCustomRoomCategory("all");
     };
 
     window.closeCustomRoomCreateModal = function() {
@@ -7816,14 +7819,24 @@
         }
       };
 
-      try {
-        await set(ref(db, `game_rooms/${code}`), payload);
+      // 0ms INSTANT UI RESPONSE: Close create modal and open lobby immediately while syncing in background!
+      activeCustomRoomData = payload;
+      window.closeCustomRoomCreateModal();
+      const codeEl = document.getElementById("crLobbyCodeText");
+      const linkEl = document.getElementById("crLobbyShareLinkText");
+      const cntEl = document.getElementById("crLobbyCountBadge");
+      const capEl = document.getElementById("crLobbyCapLabel");
+      if (codeEl) codeEl.innerText = code;
+      if (linkEl) linkEl.innerText = `Room: ${chosenGame.title || "GameWise"} (${cap}P) • Code: ${code}`;
+      if (cntEl) cntEl.innerText = `1 / ${cap} Real Players`;
+      if (capEl) capEl.innerText = `${cap}P`;
+      openCustomRoomLobbyWatcher(code);
+
+      set(ref(db, `game_rooms/${code}`), payload).then(() => {
         onDisconnect(ref(db, `game_rooms/${code}/players/${currentUserUid}`)).remove().catch(() => {});
-        window.closeCustomRoomCreateModal();
-        openCustomRoomLobbyWatcher(code);
-      } catch (err) {
+      }).catch(() => {
         showToast("⚠️ Could not create room. Please check connection and try again.");
-      }
+      });
     };
 
     window.joinCustomRoomFromInput = function() {
