@@ -2894,8 +2894,19 @@
       updateCodeSizeCounter();
     };
 
+    function isTrustedGameMessageSource(ev) {
+      if (!ev || !ev.source) return false;
+      if (ev.source === window) return true;
+      const cf = document.getElementById("customPlayFrame");
+      if (cf && cf.contentWindow && ev.source === cf.contentWindow) return true;
+      const pf = document.getElementById("fullscreenPreviewFrame");
+      if (pf && pf.contentWindow && ev.source === pf.contentWindow) return true;
+      return false;
+    }
+
     window.addEventListener("message", (event) => {
       if (!event.data || !event.data.gwType) return;
+      if (!isTrustedGameMessageSource(event)) return;
       if (event.data.gwType === "GW_TURN_CHANGE") {
         if (!GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) return;
         const rawT = String(event.data.turn || "player").toLowerCase();
@@ -3692,17 +3703,7 @@
           if (rightAside) { rightAside.classList.remove("xl:flex"); rightAside.classList.add("hidden"); }
         }
 
-        const mobBar = document.getElementById("mobileBottomAdBar");
-        const mainEl = document.querySelector("main");
-        if (mAd) {
-          injectAdHTML("mobileAdSlot", mAd);
-          if (mobBar) mobBar.classList.remove("hidden");
-          if (mainEl) { mainEl.classList.remove("pb-16"); mainEl.classList.add("pb-28"); }
-        } else {
-          clearAdSlot("mobileAdSlot", "");
-          if (mobBar) mobBar.classList.add("hidden");
-          if (mainEl) { mainEl.classList.remove("pb-28"); mainEl.classList.add("pb-16"); }
-        }
+        // Bottom mobile banner ad removed (replaced by Fixed Bottom Floating Notch Nav Bar)
 
         gwOwnerRewardedAdUrl = rUrl;
         if (safeAds.dailyAdLimit && Number(safeAds.dailyAdLimit) >= 1) {
@@ -3751,6 +3752,22 @@
     }
 
     // ==================== CORNER MENU & PASSWORDLESS OWNER ADMIN WINDOW ====================
+    
+    window.forceAppHardUpdate = async function() {
+      showToast("🔄 Updating GameWise to latest version...");
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      } catch (e) {}
+      window.location.reload();
+    };
+
     window.toggleCornerMenu = function() {
       const stage = document.getElementById("gwGooeyStage");
       const ico = document.getElementById("cornerMenuMainIcon");
@@ -5849,6 +5866,36 @@
     };
 
     let gwAdminWhitelistedWords = [];
+    try {
+      const savedWl = safeGetStorage("gw_mod_whitelist_v1");
+      if (savedWl) {
+        gwAdminWhitelistedWords = savedWl.split(/[,\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 1);
+        if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
+          window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
+        }
+      }
+    } catch (e) {}
+
+    if (fsDb && gwCloudConfig.firestoreEnabled) {
+      getDoc(doc(fsDb, "admin_config", "moderation")).then((snap) => {
+        if (snap && snap.exists()) {
+          const d = snap.data() || {};
+          if (Array.isArray(d.whitelistedWords) && d.whitelistedWords.length) {
+            gwAdminWhitelistedWords = Array.from(new Set(gwAdminWhitelistedWords.concat(d.whitelistedWords.map(x => String(x || "").trim().toLowerCase()).filter(Boolean))));
+            safeSetStorage("gw_mod_whitelist_v1", gwAdminWhitelistedWords.join(", "));
+            if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
+              window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
+            }
+            renderAdminWhitelistedWordsUI();
+          }
+          if (typeof d.customBlockedWords === "string" && d.customBlockedWords.trim()) {
+            if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(d.customBlockedWords);
+            const inp = document.getElementById("adminCustomBadWordsInput");
+            if (inp && document.activeElement !== inp) inp.value = d.customBlockedWords;
+          }
+        }
+      }).catch(() => {});
+    }
 
     function renderAdminWhitelistedWordsUI() {
       const box = document.getElementById("adminWhitelistedWordsList");
@@ -5865,16 +5912,32 @@
       `).join("");
     }
 
-    window.saveAdminCustomBadWords = async function() {
+    function persistModerationListsToCloud(customWordsStr, whitelistArr) {
+      safeSetStorage("gw_mod_whitelist_v1", (whitelistArr || []).join(", "));
+      if (typeof customWordsStr === "string") {
+        safeSetStorage("gw_mod_custom_bad_v1", customWordsStr);
+      }
+      if (fsDb && gwCloudConfig.firestoreEnabled) {
+        const fsPayload = { whitelistedWords: whitelistArr || [], updatedAt: Date.now() };
+        if (typeof customWordsStr === "string") fsPayload.customBlockedWords = customWordsStr;
+        setDoc(doc(fsDb, "admin_config", "moderation"), fsPayload, { merge: true }).catch(() => {});
+      }
+      set(ref(db, "admin_settings/whitelistedWords"), (whitelistArr || []).join(", ")).catch(() => {});
+      if (typeof customWordsStr === "string") {
+        set(ref(db, "admin_settings/customBlockedWords"), customWordsStr).catch(() => {});
+      }
+    }
+
+    window.saveAdminCustomBadWords = function() {
       if (!isOwnerVerified) return;
       const inp = document.getElementById("adminCustomBadWordsInput");
       const val = inp ? inp.value.trim() : "";
       if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(val);
-      await set(ref(db, "admin_settings/customBlockedWords"), val).catch(() => {});
+      persistModerationListsToCloud(val, gwAdminWhitelistedWords);
       showToast("✅ Custom blocked words saved live!");
     };
 
-    window.removeWordFromAdminModeration = async function() {
+    window.removeWordFromAdminModeration = function() {
       if (!isOwnerVerified) return;
       const inp = document.getElementById("adminRemoveModWordInput");
       const raw = inp ? inp.value.trim() : "";
@@ -5882,23 +5945,21 @@
         showToast("Enter a word to remove from moderation.");
         return;
       }
-      const incoming = raw.split(/[,\n]+/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 2);
+      const incoming = raw.split(/[,\n]+/).map(w => w.trim().toLowerCase()).filter(w => w.length >= 1);
       if (!incoming.length) return;
 
-      // 1. Strip from customBlockedWords if present
+      let nextBadStr = undefined;
       const badInp = document.getElementById("adminCustomBadWordsInput");
       if (badInp && badInp.value.trim()) {
         const filteredBad = badInp.value
           .split(/[,\n]+/)
           .map(x => x.trim())
           .filter(x => x && !incoming.includes(x.toLowerCase()));
-        const nextBadStr = filteredBad.join(", ");
+        nextBadStr = filteredBad.join(", ");
         badInp.value = nextBadStr;
         if (window.GameWiseModeration) window.GameWiseModeration.setCustomWords(nextBadStr);
-        await set(ref(db, "admin_settings/customBlockedWords"), nextBadStr).catch(() => {});
       }
 
-      // 2. Add to moderation whitelist so even built-in matches (e.g. compound false positives) are skipped
       const merged = Array.from(new Set(gwAdminWhitelistedWords.concat(incoming)));
       gwAdminWhitelistedWords = merged;
       if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
@@ -5906,18 +5967,18 @@
       }
       if (inp) inp.value = "";
       renderAdminWhitelistedWordsUI();
-      await set(ref(db, "admin_settings/whitelistedWords"), merged.join(", ")).catch(() => {});
-      showToast("✅ Word removed from moderation & allowed!");
+      persistModerationListsToCloud(nextBadStr, merged);
+      showToast("✅ Word permanently removed from moderation!");
     };
 
-    window.restoreAdminModerationWord = async function(idx) {
+    window.restoreAdminModerationWord = function(idx) {
       if (!isOwnerVerified) return;
       gwAdminWhitelistedWords = gwAdminWhitelistedWords.filter((_, i) => i !== idx);
       if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
         window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
       }
       renderAdminWhitelistedWordsUI();
-      await set(ref(db, "admin_settings/whitelistedWords"), gwAdminWhitelistedWords.join(", ")).catch(() => {});
+      persistModerationListsToCloud(undefined, gwAdminWhitelistedWords);
       showToast("🔄 Word restored to moderation filter.");
     };
 
@@ -5948,8 +6009,16 @@
     }, () => {});
 
     onValue(ref(db, "admin_settings/whitelistedWords"), (snap) => {
-      const v = (snap && snap.exists()) ? String(snap.val() || "") : "";
-      gwAdminWhitelistedWords = v.split(/[,\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 2);
+      if (!snap || !snap.exists()) {
+        renderAdminWhitelistedWordsUI();
+        return;
+      }
+      const v = String(snap.val() || "");
+      const cloudArr = v.split(/[,\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 1);
+      if (cloudArr.length) {
+        gwAdminWhitelistedWords = Array.from(new Set(gwAdminWhitelistedWords.concat(cloudArr)));
+        safeSetStorage("gw_mod_whitelist_v1", gwAdminWhitelistedWords.join(", "));
+      }
       if (window.GameWiseModeration && typeof window.GameWiseModeration.setWhitelistWords === "function") {
         window.GameWiseModeration.setWhitelistWords(gwAdminWhitelistedWords);
       }
@@ -8286,22 +8355,7 @@
       }).catch(() => {});
     };
 
-    window.sendCustomRoomLobbyChat = async function(ev) {
-      if (ev) ev.preventDefault();
-      if (!activeCustomRoomId || !currentUserUid) return;
-      const inp = document.getElementById("crLobbyChatInput");
-      const raw = inp ? inp.value.trim() : "";
-      if (!raw) return;
-      const modRes = moderateOutgoingChatText(raw);
-      if (!modRes.allowed) { if (inp) inp.value = ""; return; }
-      if (inp) inp.value = "";
-      await push(ref(db, `game_rooms/${activeCustomRoomId}/chat`), {
-        uid: currentUserUid,
-        user: playerName,
-        text: modRes.text,
-        ts: Date.now()
-      }).catch(() => {});
-    };
+
 
     window.changeCustomRoomLobbyCategory = function(cat) {
       crLobbyCategory = cat || "all";
@@ -10009,8 +10063,8 @@
             </div>
             <div id="arenaMultiRosterBar" class="${(GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length > 2) ? 'grid' : 'hidden'} ${GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5 no-select shrink-0"></div>
             <div id="customPlayFrameWrap" class="relative flex-1 w-full h-full min-h-[340px] rounded-xl border border-slate-800 bg-[#090d16] overflow-hidden gpu-layer">
-              <iframe id="customPlayFrame" sandbox="${game.url ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen style="background:#090d16;opacity:0;transition:opacity 0.24s cubic-bezier(0.22,1,0.36,1);" class="w-full h-full border-0 block gpu-layer"></iframe>
-              <div id="customRemoteTurnGuard" class="hidden absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px] flex flex-col items-center justify-end pb-4 px-3 no-select">
+              <iframe id="customPlayFrame" sandbox="${(game.url && (() => { try { return new URL(game.url, window.location.href).origin !== window.location.origin; } catch(e) { return false; } })()) ? 'allow-scripts allow-same-origin allow-pointer-lock allow-forms' : 'allow-scripts allow-pointer-lock allow-forms'}" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope" allowfullscreen style="background:#090d16;opacity:0;transition:opacity 0.24s cubic-bezier(0.22,1,0.36,1);" class="w-full h-full border-0 block gpu-layer"></iframe>
+              <div id="customRemoteTurnGuard" class="hidden pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center justify-end px-3 no-select">
                 <div class="bg-slate-900/95 border border-rose-500/50 text-rose-200 px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-extrabold">
                   <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
                   <span id="customRemoteTurnGuardText">Waiting for Opponent's Turn...</span>
@@ -10178,15 +10232,10 @@
             const guard = document.getElementById("customRemoteTurnGuard");
             const guardTxt = document.getElementById("customRemoteTurnGuardText");
             GameWiseMasterAI.updateTurnBanner(isMyTurnNow ? "player" : "opponent", holderLabel || opponentName);
-            if (!isTurnBased) {
-              if (guard) guard.classList.add("hidden");
-              return;
-            }
-            if (isMyTurnNow) {
-              if (guard) guard.classList.add("hidden");
-            } else {
-              if (guardTxt) guardTxt.innerText = `🔴 ${holderLabel || opponentName}'s Turn — Wait...`;
-              if (guard) guard.classList.remove("hidden");
+            // Non-blocking turn indicator: never freeze or lock player taps in Custom Rooms or Live Matches!
+            if (guard) guard.classList.add("hidden");
+            if (guardTxt && !isMyTurnNow) {
+              guardTxt.innerText = `🔴 ${holderLabel || opponentName}'s Turn`;
             }
           }
 
@@ -11139,3 +11188,38 @@
     }, () => {});
 
     attachPendingGamesListener();
+
+
+    // ==================== ZERO-LOAD SELF-HEALING APP WATCHDOG ====================
+    (function initGameWiseWatchdog() {
+      let gwWatchdogErrorCount = 0;
+      window.GameWiseWatchdog = {
+        getStatus: () => ({ healthy: true, caughtErrors: gwWatchdogErrorCount, version: "v60" })
+      };
+
+      function healStuckUiState() {
+        try {
+          const curtain = document.getElementById("gwBootCurtain");
+          if (document.body.classList.contains("gw-booting")) {
+            document.body.classList.remove("gw-booting");
+          }
+          if (curtain && curtain.style.display !== "none") {
+            curtain.style.display = "none";
+          }
+          const guard = document.getElementById("customRemoteTurnGuard");
+          if (guard && !guard.classList.contains("hidden")) {
+            guard.classList.add("hidden");
+          }
+        } catch (e) {}
+      }
+
+      window.addEventListener("error", (ev) => {
+        gwWatchdogErrorCount++;
+        healStuckUiState();
+      });
+      window.addEventListener("unhandledrejection", (ev) => {
+        gwWatchdogErrorCount++;
+        healStuckUiState();
+      });
+      setInterval(healStuckUiState, 5000);
+    })();
