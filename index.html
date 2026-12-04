@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -82,10 +84,10 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=56"></script>
+  <script src="./gamewise-moderation.js?v=61"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=56" />
+  <link rel="stylesheet" href="./styles.css?v=61" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -198,13 +200,6 @@
     </div>
   </aside>
 
-  <!-- Slim Bottom Edge Ad (Phone, iOS & Tablet Non-Intrusive Bar with Safe Area) -->
-  <div id="mobileBottomAdBar" class="hidden xl:hidden fixed inset-x-0 z-20 bg-slate-950/95 border-t border-slate-800/80 px-2 py-1 flex items-center justify-center" style="bottom: calc(30px + env(safe-area-inset-bottom, 0px));">
-    <div id="mobileAdSlot" class="w-[320px] max-w-[calc(100vw-44px)] overflow-hidden h-[50px] flex items-center justify-center text-[10px] text-slate-500 border border-dashed border-slate-800 rounded overflow-hidden">
-      GameWise Partner Banner (320x50)
-    </div>
-    <button type="button" onclick="document.getElementById('mobileBottomAdBar').classList.add('hidden')" aria-label="Close ad" class="ml-1.5 text-sm text-slate-400 hover:text-white px-2.5 py-2">×</button>
-  </div>
 
   <!-- Top Navbar with Corner Menu Bar beside Logo -->
   <header class="sticky top-0 z-40 glass w-full max-w-full px-2 sm:px-5 pb-2.5 sm:pb-3 safe-top-pad flex items-center justify-between no-select gap-1 sm:gap-2">
@@ -302,6 +297,11 @@
           <span id="menuNotifStatusPill" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold">ON</span>
         </button>
 
+        <button type="button" onclick="forceAppHardUpdate()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 flex items-center justify-between cursor-pointer">
+          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-300">refresh</span> <span>Force Update App</span></span>
+          <span class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold">v59</span>
+        </button>
+
         <!-- Passwordless Gmail-Verified Admin Button -->
         <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
           <span class="flex items-center gap-2"><span class="gw-ico text-amber-300" aria-hidden="true">admin_panel_settings</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
@@ -350,36 +350,9 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs (#6 Floating Button Liquid Glass Pill) -->
-  <nav class="px-3 sm:px-4 pt-5 pb-2 max-w-5xl w-full mx-auto no-select">
-    <div class="gw-float-nav-pill grid grid-cols-5 gap-1 px-2 py-1 rounded-full">
-      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="gw-float-tab gw-float-active">
-        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">sports_esports</span></span>
-        <span data-i18n="tabArcade" class="gw-float-label truncate max-w-full">Arcade</span>
-      </button>
-      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="gw-float-tab">
-        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">group</span></span>
-        <span data-i18n="tabFriends" class="gw-float-label truncate max-w-full">Friends</span>
-        <span id="friendReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
-      </button>
-      <button type="button" onclick="switchTab('chats')" id="tab-chats" class="gw-float-tab">
-        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">chat_bubble</span></span>
-        <span class="gw-float-label truncate max-w-full">Chats</span>
-        <span id="chatsTabReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
-      </button>
-      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="gw-float-tab">
-        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">public</span></span>
-        <span data-i18n="tabLounge" class="gw-float-label truncate max-w-full">Global</span>
-      </button>
-      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="gw-float-tab">
-        <span class="gw-float-orb"><span id="studioTabIcon"><span class="gw-ico" aria-hidden="true">lock</span></span></span>
-        <span data-i18n="tabStudio" class="gw-float-label truncate max-w-full">Studio</span>
-      </button>
-    </div>
-  </nav>
 
   <!-- Main Content Area -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pb-16">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 pt-3 pb-28">
 
     <!-- ==================== TAB 1: ARCADE ==================== -->
     <section id="view-arcade" class="space-y-4 mt-2">
@@ -776,6 +749,34 @@
       </div>
     </section>
   </main>
+
+  <!-- Fixed Bottom Navigation Bar (#3 Floating Notch Frozen Liquid Glass) -->
+  <nav id="gwBottomNavDock" class="fixed inset-x-0 z-40 px-3 sm:px-4 pt-4 pb-1 pointer-events-none no-select" style="bottom: calc(32px + env(safe-area-inset-bottom, 0px));">
+    <div class="gw-float-nav-pill pointer-events-auto max-w-lg w-full mx-auto grid grid-cols-5 gap-1 px-2 py-1 rounded-full">
+      <button type="button" onclick="switchTab('arcade')" id="tab-arcade" class="gw-float-tab gw-float-active">
+        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">sports_esports</span></span>
+        <span data-i18n="tabArcade" class="gw-float-label truncate max-w-full">Arcade</span>
+      </button>
+      <button type="button" onclick="switchTab('friends')" id="tab-friends" class="gw-float-tab">
+        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">group</span></span>
+        <span data-i18n="tabFriends" class="gw-float-label truncate max-w-full">Friends</span>
+        <span id="friendReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full animate-bounce">0</span>
+      </button>
+      <button type="button" onclick="switchTab('chats')" id="tab-chats" class="gw-float-tab">
+        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">chat_bubble</span></span>
+        <span class="gw-float-label truncate max-w-full">Chats</span>
+        <span id="chatsTabReqBadge" class="hidden absolute top-0.5 right-1 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
+      </button>
+      <button type="button" onclick="switchTab('lounge')" id="tab-lounge" class="gw-float-tab">
+        <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">public</span></span>
+        <span data-i18n="tabLounge" class="gw-float-label truncate max-w-full">Global</span>
+      </button>
+      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="gw-float-tab">
+        <span class="gw-float-orb"><span id="studioTabIcon"><span class="gw-ico" aria-hidden="true">lock</span></span></span>
+        <span data-i18n="tabStudio" class="gw-float-label truncate max-w-full">Studio</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- Permanently Stuck Bottom Copyright Footer (Strict 30px height, Never Overlaps Mobile Ad) -->
   <footer id="gwStickyCopyrightFooter" class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/98 backdrop-blur-md border-t border-slate-800/90 px-2 flex items-center justify-center text-center no-select" style="min-height: 30px; padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));">
@@ -1725,7 +1726,7 @@
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- Firebase Modular SDK Integration -->
-  <script type="module" src="./app.js?v=56"></script>
+  <script type="module" src="./app.js?v=61"></script>
 
 
 
@@ -2003,7 +2004,7 @@
     </div>
     <!-- Live Ad Frame -->
     <div class="relative flex-1 bg-black overflow-hidden">
-      <iframe id="gwRewardedAdFrame" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox" class="w-full h-full border-0 bg-white" title="Rewarded Advertisement"></iframe>
+      <iframe id="gwRewardedAdFrame" sandbox="allow-scripts allow-forms allow-popups" class="w-full h-full border-0 bg-white" title="Rewarded Advertisement"></iframe>
     </div>
   </div>
 
