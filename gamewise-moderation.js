@@ -93,7 +93,7 @@
     var s = new Set();
     for (var i = 0; i < list.length; i++) {
       var w = String(list[i] || "").trim().toLowerCase();
-      if (w.length >= 2) {
+      if (w.length >= 1) {
         clean.push(w);
         s.add(w);
         s.add(normalizeToken(w));
@@ -179,7 +179,7 @@
 
     // 3. Catch spaced-out evasions like "f u c k" or "m a d a r c h o d"
     if (!flagged) {
-      var squashed = collapseRepeats(lowerFull.replace(/\s+/g, ""));
+      var squashed = collapseRepeats(stripWhitelistedSubstrings(lowerFull).replace(/\s+/g, ""));
       if (squashed.length >= 4 && squashed.length <= 40) {
         for (var k = 0; k < CACHED_SETS.compactRoots.length; k++) {
           var rt = collapseRepeats(CACHED_SETS.compactRoots[k]);
