@@ -606,6 +606,29 @@
     // Friends & Private Chat state
     let myFriendsMap = {};
     let activePrivateFriend = null;
+
+    // ---- GameWise Calls bridge (v64) -------------------------------------
+    // gamewise-calls.js is a separate module; it reads live values from here so
+    // that calls always use the *current* user, chat partner and room.
+    try {
+      window.GameWiseCallHost = {
+        version: "64",
+        getMyUid: () => (auth.currentUser && auth.currentUser.uid) || currentUserUid || null,
+        myName: () => {
+          try { if (playerName && String(playerName).trim()) return String(playerName).trim(); } catch (e) {}
+          try {
+            const el = document.getElementById("myProfileName") || document.getElementById("profileName");
+            if (el && el.innerText && el.innerText.trim()) return el.innerText.trim();
+          } catch (e) {}
+          return "Player";
+        },
+        getActiveFriend: () => (activePrivateFriend && activePrivateFriend.uid
+          ? { uid: activePrivateFriend.uid, name: activePrivateFriend.name || "Friend" }
+          : null),
+        getRoomId: () => currentRoomId || null,
+        toast: (msg) => { try { showToast(msg); } catch (e) {} }
+      };
+    } catch (e) {}
     let activePrivateChatRef = null;
     let communityGamesList = [];
     let disabledBuiltinMap = {};
