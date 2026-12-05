@@ -1394,6 +1394,11 @@
       // Universal Turn-Based Engine: applies to ALL games (built-in & custom) so 1P -> 2P -> (3P) -> (4P) -> 1P alternates smoothly
       isTurnBasedCategory: function(gameObj) {
         if (!gameObj) return true;
+        // v62.1: single source of truth = GameWiseArbiter category registry
+        // (turn / parallel / solo), so every game is treated by its own nature.
+        if (window.GameWiseArbiter && typeof window.GameWiseArbiter.isTurnBased === "function") {
+          try { return window.GameWiseArbiter.isTurnBased(gameObj); } catch (e) {}
+        }
         if (gameObj.id === "target") return false;
         const cat = String(gameObj.category || "").trim().toLowerCase();
         if (cat.includes("action") || cat.includes("reflex") || cat.includes("race") || cat.includes("shooter")) {
@@ -3172,6 +3177,11 @@
           const isValidDeviceKey = DEVICE_KEY_RE.test(key);
           const isValidPayload = Boolean(p && typeof p === "object" && p.online === true && p.uid && p.deviceId === key);
           const lastPing = Number(p && p.ts) || 0;
+          // v62.1: referee ke liye last-seen map (dead turn holder detect hota hai).
+          if (p && p.uid) {
+            const k = String(p.uid);
+            gwPresenceSeen[k] = Math.max(Number(gwPresenceSeen[k]) || 0, lastPing);
+          }
           const isFresh = (now - lastPing) <= PRESENCE_STALE_MS;
 
           // v62: a stale timestamp is NOT proof that a player left. Browsers throttle
@@ -7694,12 +7704,12 @@
       // Keep focus locked on input so mobile keyboard NEVER flickers or closes!
       try { inp.focus({ preventScroll: true }); } catch (err) { inp.focus(); }
 
-      push(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
+      gwSendChatMessage(ref(db, `private_chats/${activePrivateFriend.chatId}`), {
         senderUid: currentUserUid,
         senderName: playerName,
         text: txt,
         ts: Date.now()
-      }).catch(() => {});
+      }, "friend");
     };
 
     window.inviteCurrentFriendToGame = function() {
@@ -8951,7 +8961,219 @@
       }
     }
 
+    // ==================== v62.1 MATCH REFEREE: ATOMIC SEATS + TURN CAS ====================
+    // Har match ke liye:
+    //  1. seat claim ek Firebase transaction se hota hai (do players ek hi seat nahi le sakte)
+    //  2. turn advance compare-and-swap transaction se hota hai (turn skip / double advance nahi)
+    //  3. GameWiseArbiter referee dekhta hai ki turn atka to nahi (lost advance / dead holder)
+    let gwTurnStateCache = null;
+    let gwLastMoveInfo = null;
+    let gwRefereeArmed = false;
+    let gwEnteredRoomId = "";
+    let gwLaunchToken = 0;
+    const gwPresenceSeen = {};
+    const GW_SLOT_RE = /^p[1-4]$/;
+
+    function gwSlotOfState(st) {
+      if (!st || typeof st !== "object") return "";
+      const a = String(st.turnRole || "");
+      if (GW_SLOT_RE.test(a)) return a;
+      const b = String(st.turn || "");
+      return GW_SLOT_RE.test(b) ? b : "";
+    }
+
+    function gwSeatOrder() {
+      const roster = (GameWiseMasterAI.activeRoster || [])
+        .map(r => String(r.slot || r.role || ""))
+        .filter(s => GW_SLOT_RE.test(s));
+      const uniq = [...new Set(roster)].sort();
+      if (uniq.length >= 2) return uniq;
+      const cap = Math.max(1, Math.min(4, getGameCapacity(activeGameObj) || 2));
+      return Array.from({ length: cap }, (_, i) => `p${i + 1}`);
+    }
+
+    function gwNextSeat(from) {
+      const order = gwSeatOrder();
+      const idx = order.indexOf(String(from || ""));
+      return order[((idx === -1 ? 0 : idx) + 1) % order.length] || "p2";
+    }
+
+    // Seat gate + device/uid identity. Pehle sirf "activeSlot === myRole" bhi kaafi
+    // tha, is liye duplicate seat par dono clients ko apna turn lagta tha.
+    function gwIsMyTurn(st, activeSlot) {
+      const slot = GW_SLOT_RE.test(String(activeSlot || "")) ? String(activeSlot) : gwSlotOfState(st);
+      if (!slot || slot !== myRole) return false;
+      const dev = st && st.turnDeviceId ? String(st.turnDeviceId) : "";
+      if (dev && deviceId) return dev === deviceId;
+      const uid = st && st.turnUid ? String(st.turnUid) : "";
+      if (uid && currentUserUid) return uid === currentUserUid;
+      return true;
+    }
+
+    function gwSlotAlive(slot) {
+      const seat = (GameWiseMasterAI.activeRoster || []).find(r => String(r.slot || r.role) === String(slot));
+      if (!seat || seat.isAI) return true; // AI seat host client chalata hai
+      const uid = String(seat.uid || "");
+      if (!uid || uid === currentUserUid) return true;
+      const seen = Number(gwPresenceSeen[uid]) || 0;
+      if (!seen) return true; // abhi presence nahi mili -> maan lo zinda hai
+      return (Date.now() - seen) < 90000;
+    }
+
+    function gwDetachReferee() {
+      gwRefereeArmed = false;
+      gwTurnStateCache = null;
+      gwLastMoveInfo = null;
+      if (window.GameWiseArbiter && typeof window.GameWiseArbiter.detach === "function") {
+        try { window.GameWiseArbiter.detach(); } catch (e) {}
+      }
+    }
+
+    function gwAttachReferee() {
+      if (!window.GameWiseArbiter || !currentRoomId || isBotMatch) {
+        gwDetachReferee();
+        return;
+      }
+      const info = window.GameWiseArbiter.classify(activeGameObj || {});
+      if (info.mode !== "turn") {
+        gwDetachReferee();
+        return;
+      }
+      window.GameWiseArbiter.attach({
+        roomId: currentRoomId,
+        gameId: (activeGameObj && activeGameObj.id) || "",
+        game: activeGameObj,
+        capacity: getGameCapacity(activeGameObj) || info.capacity,
+        myRole: myRole,
+        myUid: currentUserUid,
+        myDeviceId: deviceId,
+        getState: () => gwTurnStateCache,
+        getLastMove: () => gwLastMoveInfo,
+        getSeatOrder: gwSeatOrder,
+        isPlayerAlive: gwSlotAlive,
+        repairTurn: (ctx) => gwAdvanceTurn(ctx),
+        showToast: (msg) => { try { showToast(msg); } catch (e) {} }
+      });
+    }
+
+    // Atomic seat claim. Returns { slot, full, error }.
+    async function gwClaimSeat(roomId, entry, capLimit, hostUid) {
+      const cap = Math.max(2, Math.min(4, Number(capLimit) || 2));
+      let error = null;
+      let res = null;
+      try {
+        res = await runTransaction(ref(db, `game_rooms/${roomId}/seats`), (cur) => {
+          const seats = (cur && typeof cur === "object") ? Object.assign({}, cur) : {};
+          if (!Object.keys(seats).length) seats.p1 = hostUid || "host";
+          for (let i = 1; i <= cap; i++) {
+            if (seats[`p${i}`] === entry.uid) return seats; // already mine
+          }
+          for (let i = 1; i <= cap; i++) {
+            const slot = `p${i}`;
+            if (!seats[slot]) {
+              seats[slot] = entry.uid;
+              return seats;
+            }
+          }
+          return undefined; // room full -> abort
+        });
+      } catch (e) {
+        error = e || new Error("seat-claim-failed");
+      }
+      const seatsVal = (res && res.snapshot && res.snapshot.exists()) ? res.snapshot.val() : null;
+      if (seatsVal && typeof seatsVal === "object") {
+        for (let i = 1; i <= cap; i++) {
+          if (seatsVal[`p${i}`] === entry.uid) return { slot: `p${i}`, full: false, error: null };
+        }
+      }
+      return { slot: "", full: !error, error: error };
+    }
+
+    // Compare-and-swap turn advance / repair. Sirf wahi client jeetta hai jiska
+    // expectedSeq state se match kare — is liye double advance aur turn skip nahi.
+    async function gwAdvanceTurn(opts) {
+      const o = opts || {};
+      if (!currentGameStateRef) return false;
+      const order = gwSeatOrder();
+      const from = GW_SLOT_RE.test(String(o.from || "")) ? String(o.from) : "";
+      const to = GW_SLOT_RE.test(String(o.next || "")) ? String(o.next) : gwNextSeat(from);
+      const seat = (GameWiseMasterAI.activeRoster || []).find(r => String(r.slot || r.role) === to) || {};
+      const applyTurn = (st) => {
+        const baseSeq = Number(st.turnSeq) || 0;
+        st.turn = to;
+        st.turnRole = to;
+        st.turnSeq = (Number.isFinite(o.expectedSeq) ? Number(o.expectedSeq) : baseSeq) + 1;
+        st.turnIsAI = Boolean(seat.isAI);
+        st.turnUid = seat.uid || "";
+        st.turnDeviceId = seat.deviceId || "";
+        st.turnHolderName = seat.name || (to === myRole ? playerName : (currentOpponentName || "Player"));
+        st.turnUpdatedAt = Date.now();
+        st.turnAdvancedBy = myRole;
+        st.turnAdvanceReason = String(o.reason || "move");
+        return st;
+      };
+
+      if (o.force) {
+        // Last resort (3+ CAS fails): state khud hi inconsistent hai.
+        const snap = await get(currentGameStateRef).catch(() => null);
+        const st = (snap && snap.exists()) ? snap.val() : null;
+        if (!st || st.finished === true || st.winner) return false;
+        const patched = applyTurn(Object.assign({}, st));
+        await update(currentGameStateRef, {
+          turn: patched.turn,
+          turnRole: patched.turnRole,
+          turnSeq: patched.turnSeq,
+          turnIsAI: patched.turnIsAI,
+          turnUid: patched.turnUid,
+          turnDeviceId: patched.turnDeviceId,
+          turnHolderName: patched.turnHolderName,
+          turnUpdatedAt: patched.turnUpdatedAt,
+          turnAdvancedBy: patched.turnAdvancedBy,
+          turnAdvanceReason: patched.turnAdvanceReason
+        }).catch(() => {});
+        return true;
+      }
+
+      const res = await runTransaction(currentGameStateRef, (st) => {
+        if (!st || typeof st !== "object") return st;
+        if (st.finished === true || st.winner) return undefined;
+        const cur = gwSlotOfState(st);
+        const seq = Number(st.turnSeq) || 0;
+        if (Number.isFinite(o.expectedSeq) && seq !== Number(o.expectedSeq)) return undefined;
+        if (from && cur && cur !== from) return undefined;
+        return applyTurn(st);
+      }).catch(() => null);
+      return Boolean(res && res.committed);
+    }
+
+    // Chat: ek hi message id par retry (duplicate nahi), fail par saaf toast.
+    function gwSendChatMessage(targetRef, payload, label) {
+      let msgRef = null;
+      const send = (attempt) => {
+        try { if (!msgRef) msgRef = push(targetRef); } catch (e) { msgRef = null; }
+        if (!msgRef) return;
+        set(msgRef, payload).catch((err) => {
+          if (attempt < 2) {
+            setTimeout(() => send(attempt + 1), 900 * (attempt + 1));
+            return;
+          }
+          console.warn("GameWise chat send failed", label || "", err && (err.code || err.message));
+          try { showToast("⚠️ Message send nahi hua — net check karke dobara bhejein."); } catch (e) {}
+        });
+      };
+      send(0);
+    }
+
     async function launchMatchedRoomWithRoster(roomId, roomData) {
+      // v62.1: players-watcher aur status-watcher dono launch kar sakte the — double
+      // enterGameRoom = duplicate state listeners = turn double-advance / freeze.
+      const arenaOpen = document.getElementById("arenaContainer");
+      if (gwEnteredRoomId === roomId && currentRoomId === roomId && arenaOpen && !arenaOpen.classList.contains("hidden")) {
+        return;
+      }
+      gwEnteredRoomId = roomId;
+      gwLaunchToken += 1;
+      const myLaunchToken = gwLaunchToken;
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       if (activeRoomWatchRef) { off(activeRoomWatchRef); activeRoomWatchRef = null; }
@@ -8973,6 +9195,7 @@
       const oppName = rosterArr.length > 2
         ? GameWiseMasterAI.getRosterSummaryLabel()
         : ((others[0] && others[0].name) || "Player");
+      if (myLaunchToken !== gwLaunchToken) return; // koi naya launch jeet gaya
       enterGameRoom(roomId, oppUid, oppName, false);
     }
 
@@ -9010,6 +9233,8 @@
           [currentUserUid]: { uid: currentUserUid, deviceId: deviceId, name: playerName, role: "p1", isAI: false, ts: Date.now() }
         },
         status: "waiting",
+        seats: { p1: currentUserUid },
+        createdAt: Date.now(),
         state: {
           board: ["", "", "", "", "", "", "", "", ""],
           turn: "p1",
@@ -9018,6 +9243,7 @@
           turnUid: currentUserUid,
           turnDeviceId: deviceId,
           turnHolderName: playerName,
+          turnUpdatedAt: Date.now(),
           winner: "",
           p1Score: 0,
           p2Score: 0,
@@ -9107,10 +9333,19 @@
 
       let roomData = preloadedRoomData;
       if (!roomData) {
-        const snap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
+        // v62.1: slow network par room read hamesha ke liye latak jata tha.
+        const snap = await Promise.race([
+          get(ref(db, `game_rooms/${roomId}`)).catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve("__timeout__"), 4500))
+        ]);
+        if (snap === "__timeout__") {
+          showToast("⚠️ Room connect nahi ho paya — dobara try karein.");
+          return false;
+        }
         if (snap && snap.exists()) roomData = snap.val();
       }
       if (!roomData || roomData.status === "closed") {
+        showToast("⛔ Ye room band ho chuka hai — naya room banayein.");
         return false;
       }
       if (roomData) {
@@ -9124,25 +9359,31 @@
 
       const capLimit = getGameCapacity(activeGameObj);
       const existingHumans = [];
-      const takenRoles = new Set(["p1"]);
       if (roomData && roomData.players && typeof roomData.players === "object") {
         Object.values(roomData.players).forEach(pl => {
-          if (pl && pl.uid && !pl.isAI) {
-            existingHumans.push(pl);
-            if (pl.uid !== myUid && pl.role) takenRoles.add(String(pl.role));
-          }
+          if (pl && pl.uid && !pl.isAI) existingHumans.push(pl);
         });
       }
       // Hard Exact-Capacity Guard: NEVER cram extra players beyond the game's required seat count!
       if (capLimit <= 1) return false;
-      let assignedRole = "";
-      for (let s = 2; s <= capLimit; s++) {
-        if (!takenRoles.has(`p${s}`)) {
-          assignedRole = `p${s}`;
-          break;
+
+      // v62.1: seat claim is now an atomic transaction. Pehle do joiners ek hi slot
+      // (p2) le lete the -> dono ko "mera turn" lagta tha aur board diverge ho jata tha.
+      const claimEntry = { uid: currentUserUid, deviceId, name: playerName, isAI: false };
+      const claim = await gwClaimSeat(roomId, claimEntry, capLimit, (roomData && roomData.player1Uid) || hostUid || "");
+      let assignedRole = claim && claim.slot ? claim.slot : "";
+      if (!assignedRole && claim && claim.error) {
+        // Database rules ne `seats` block kiya ho to legacy pick (crash nahi).
+        const takenRoles = new Set(["p1"]);
+        Object.values((roomData && roomData.players) || {}).forEach(pl => {
+          if (pl && pl.uid && pl.uid !== myUid && pl.role) takenRoles.add(String(pl.role));
+        });
+        for (let s = 2; s <= capLimit; s++) {
+          if (!takenRoles.has(`p${s}`)) { assignedRole = `p${s}`; break; }
         }
       }
       if (!assignedRole) {
+        showToast(`⛔ Room full hai (${capLimit}/${capLimit} players). Naya room banayein.`);
         return false;
       }
       myRole = assignedRole;
@@ -9967,13 +10208,15 @@
         window.resetFloatingChatAutoHide();
         return;
       }
-      push(currentRoomRef, { uid: currentUserUid, user: playerName, text: txt });
+      gwSendChatMessage(currentRoomRef, { uid: currentUserUid, user: playerName, text: txt, ts: Date.now() }, "room");
       inp.value = "";
       window.resetFloatingChatAutoHide();
     };
 
     window.closeGameModal = function() {
       matchmakingEpoch++;
+      gwDetachReferee();
+      gwEnteredRoomId = "";
       clearTimeout(matchTimeout);
       clearInterval(countdownInterval);
       clearMatchResultTimers();
@@ -10233,39 +10476,15 @@
               hiddenTurnPauseTimer = null;
               turnAdvanceScheduled = false;
               if (isBotMatch || !currentGameStateRef || !currentRoomId) return;
-              if (currentSyncedTurnRole !== myRole || currentSyncedTurnSeq !== expectedSeq) return;
-
-              const rosterList = (GameWiseMasterAI.activeRoster && GameWiseMasterAI.activeRoster.length >= 2)
-                ? GameWiseMasterAI.activeRoster
-                : [];
-              const nextSeq = expectedSeq + 1;
-              if (rosterList.length >= 2) {
-                const curIdx = Math.max(0, rosterList.findIndex(p => p.slot === currentSyncedTurnRole || p.role === currentSyncedTurnRole));
-                const nextP = rosterList[(curIdx + 1) % rosterList.length];
-                await update(currentGameStateRef, {
-                  turn: nextP.slot || "p2",
-                  turnRole: nextP.slot || "p2",
-                  turnSeq: nextSeq,
-                  turnIsAI: Boolean(nextP.isAI),
-                  turnUid: nextP.uid || "",
-                  turnDeviceId: nextP.deviceId || "",
-                  turnHolderName: nextP.name || opponentName,
-                  turnUpdatedAt: Date.now()
-                }).catch(() => {});
-              } else {
-                const capCount = getGameCapacity(activeGameObj);
-                const slots = Array.from({ length: capCount }, (_, idx) => `p${idx + 1}`);
-                const curIdx = Math.max(0, slots.indexOf(myRole));
-                const nextR = slots[(curIdx + 1) % slots.length];
-                await update(currentGameStateRef, {
-                  turn: nextR,
-                  turnRole: nextR,
-                  turnSeq: nextSeq,
-                  turnUid: currentOpponentUid || "",
-                  turnHolderName: opponentName,
-                  turnUpdatedAt: Date.now()
-                }).catch(() => {});
-              }
+              if (currentSyncedTurnRole !== myRole) return;
+              // v62.1: ek hi CAS advance. GW_MOVE aur GW_PLAYER_TURN_COMPLETED dono
+              // fire hone par pehle turn do baar aage badh jata tha (turn skip).
+              await gwAdvanceTurn({
+                expectedSeq: expectedSeq,
+                from: currentSyncedTurnRole,
+                next: gwNextSeat(currentSyncedTurnRole),
+                reason: immediate ? "move" : "turn-complete"
+              });
             };
 
             if (immediate) {
@@ -10293,6 +10512,8 @@
           onValue(currentGameStateRef, (snap) => {
             if (snap.exists()) {
               const st = snap.val();
+              gwTurnStateCache = st;
+              if (!gwRefereeArmed) { gwRefereeArmed = true; gwAttachReferee(); }
               const allScores = [
                 { r: "p1", v: Number(st.p1Score) || 0 },
                 { r: "p2", v: Number(st.p2Score) || 0 },
@@ -10311,12 +10532,7 @@
               if (/^p[1-4]$/.test(activeSlot)) {
                 if (activeSlot !== currentSyncedTurnRole) window.clearHiddenTurnPause();
                 currentSyncedTurnRole = activeSlot;
-                const isMyT = Boolean(
-                  (st.turnDeviceId && st.turnDeviceId === deviceId) ||
-                  (st.turnUid && st.turnUid === currentUserUid) ||
-                  (!st.turnDeviceId && !st.turnUid && activeSlot === myRole) ||
-                  (activeSlot === myRole)
-                );
+                const isMyT = gwIsMyTurn(st, activeSlot);
                 const seatInfo = GameWiseMasterAI.getRosterSlot(activeSlot);
                 const isAiSlotTurn = Boolean(st.turnIsAI || (seatInfo && seatInfo.isAI));
                 const holderName = isMyT ? playerName : ((seatInfo && seatInfo.name) || st.turnHolderName || opponentName);
@@ -10392,6 +10608,10 @@
                 if (!mv || processedMoveKeys.has(c.key)) return;
                 if (Number(mv.ts || 0) < roomJoinedAtTs) return;
                 processedMoveKeys.add(c.key);
+                if (!(mv.payload && mv.payload.__gwMirrorTap)) {
+                  // Referee ke liye: move commit hua par turn advance nahi hua?
+                  gwLastMoveInfo = { ts: Number(mv.ts) || 0, role: String(mv.senderRole || ""), key: c.key };
+                }
                 if (mv.senderUid !== currentUserUid && mv.senderRole !== myRole) {
                   if (f && f.contentWindow) {
                     f.contentWindow.postMessage({ gwType: "GW_REMOTE_MOVE", payload: mv.payload }, "*");
@@ -10522,20 +10742,28 @@
 
           window.playSyncedTTT = async function(i) {
             if (localState.board[i] || localState.winner || localState.turn !== myRole) return;
-            const updatedBoard = [...localState.board];
-            updatedBoard[i] = mySymbol;
-
             let winnerVal = "";
-            if (checkTTTWinner(updatedBoard, mySymbol)) winnerVal = myRole;
-            else if (!updatedBoard.includes("")) winnerVal = "draw";
-
-            const nextTurn = myRole === "p1" ? "p2" : "p1";
-            await update(currentGameStateRef, {
-              board: updatedBoard,
-              turn: nextTurn,
-              winner: winnerVal
-            });
-
+            let playable = false;
+            // v62.1: move atomic hai — turn aur khaali cell transaction ke andar
+            // verify hote hain, is liye dono players ek saath nahi khel sakte.
+            await runTransaction(currentGameStateRef, (st) => {
+              if (!st || typeof st !== "object") return st;
+              if (st.winner) return undefined;
+              if (String(st.turn || "p1") !== myRole) return undefined;
+              const b = Array.isArray(st.board) ? st.board.slice() : Array(9).fill("");
+              if (b[i]) return undefined;
+              b[i] = mySymbol;
+              if (checkTTTWinner(b, mySymbol)) winnerVal = myRole;
+              else if (!b.includes("")) winnerVal = "draw";
+              st.board = b;
+              st.turn = myRole === "p1" ? "p2" : "p1";
+              st.winner = winnerVal;
+              st.turnSeq = (Number(st.turnSeq) || 0) + 1;
+              st.turnUpdatedAt = Date.now();
+              playable = true;
+              return st;
+            }).catch(() => null);
+            if (!playable) return;
             if (winnerVal === myRole) {
               handleMatchOutcomeTriggered(currentUserUid, playerName, false);
             } else if (winnerVal === "draw") {
