@@ -84,10 +84,10 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=61"></script>
+  <script src="./gamewise-moderation.js?v=62"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=61" />
+  <link rel="stylesheet" href="./styles.css?v=62" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -1725,8 +1725,12 @@
   <!-- Non-blocking Toast Notification Banner -->
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
+  <!-- GameWise Resilience Layer v62: connection watchdog, presence keeper,
+       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
+  <script src="./gamewise-resilience.js?v=62"></script>
+
   <!-- Firebase Modular SDK Integration -->
-  <script type="module" src="./app.js?v=61"></script>
+  <script type="module" src="./app.js?v=62"></script>
 
 
 
@@ -2215,7 +2219,7 @@
   <script>
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
+        navigator.serviceWorker.register('./sw.js?v=62', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
       });
     }
   </script>
