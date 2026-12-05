@@ -3150,7 +3150,9 @@
 
     // ==================== HIGH-SCALE 1,000+ PLAYER PRESENCE ENGINE (ZERO-LAG DEBOUNCED) ====================
     const DEVICE_KEY_RE = /^GW-DEV-[A-Z0-9]{6,}$/;
-    const PRESENCE_STALE_MS = 35000;
+    // v62: background tabs and mobile screens throttle timers to 60s+, so a 35s
+    // window declared very-much-online players "stale" and removed them.
+    const PRESENCE_STALE_MS = 75000;
     let presenceRenderTimer = null;
     let connectedListenerAttached = false;
     let anonSignInAttempted = false;
@@ -3172,8 +3174,12 @@
           const lastPing = Number(p && p.ts) || 0;
           const isFresh = (now - lastPing) <= PRESENCE_STALE_MS;
 
-          if (!isValidDeviceKey || !isValidPayload || !isFresh) {
-            // Purge legacy UID-keyed entries, corrupted ghosts, and stale entries immediately
+          // v62: a stale timestamp is NOT proof that a player left. Browsers throttle
+          // timers in background tabs (60s+) and a VPN can delay a write by seconds,
+          // so deleting these nodes kicked live players out of the online list and
+          // out of matchmaking. Hide locally; only genuinely corrupt nodes are purged.
+          if (!isFresh) return;
+          if (!isValidDeviceKey || !isValidPayload) {
             if (key !== deviceId) {
               remove(ref(db, `presence/${key}`)).catch(() => {});
             }
@@ -3221,8 +3227,10 @@
       if (typeof syncLiveGamePlayerCountsFromPresence === "function") {
         syncLiveGamePlayerCountsFromPresence(activeRealUsers);
       }
-      document.getElementById("onlineCountText").innerText = count;
-      document.getElementById("adminStatOnline").innerText = count;
+      const onlineCountEl = document.getElementById("onlineCountText");
+      if (onlineCountEl) onlineCountEl.innerText = count;
+      const adminOnlineEl = document.getElementById("adminStatOnline");
+      if (adminOnlineEl) adminOnlineEl.innerText = count;
 
       // Debounce DOM rendering so 1,000+ concurrent devices never cause frame drops
       if (!presenceRenderTimer) {
@@ -3233,15 +3241,42 @@
       }
     }
 
-    onAuthStateChanged(auth, async (user) => {
+    onAuthStateChanged(auth, (user) => {
+      // v62: session setup runs through one retrying wrapper. Previously a single
+      // failed network call anywhere in this callback (Google profile read, a
+      // missing DOM node, a VPN drop) aborted everything below it: no presence
+      // write, no listeners, no matchmaking — the player stayed invisible forever.
+      handleAuthSession(user).catch((err) => {
+        console.warn("GameWise session setup failed, retrying:", err && (err.code || err.message));
+        if (window.GameWiseNet && typeof window.GameWiseNet.forceReconnect === "function") {
+          window.GameWiseNet.forceReconnect("auth-setup-failed");
+        }
+        const st = document.getElementById("dbConnectionStatus");
+        if (st) {
+          st.innerText = "● Reconnecting...";
+          st.className = "text-[10px] text-amber-300 font-semibold";
+        }
+        setTimeout(() => {
+          const u = auth.currentUser;
+          if (u) handleAuthSession(u).catch(() => {});
+        }, 4000);
+      });
+    });
+
+    async function handleAuthSession(user) {
       // Wait for persisted session (e.g., Owner/Developer Gmail) before creating an anonymous session!
       if (!user) {
         if (!anonSignInAttempted) {
           anonSignInAttempted = true;
           signInAnonymously(auth).catch(err => {
+            // v62: allow a retry. Before, one failed attempt disabled anon login
+            // for the whole session, which is why a player stayed on "Connecting...".
+            anonSignInAttempted = false;
             const statusEl = document.getElementById("dbConnectionStatus");
-            statusEl.innerText = "● Reconnecting...";
-            statusEl.className = "text-[10px] text-rose-400 font-semibold";
+            if (statusEl) {
+              statusEl.innerText = "● Reconnecting...";
+              statusEl.className = "text-[10px] text-rose-400 font-semibold";
+            }
             console.error(err);
           });
         }
@@ -3260,11 +3295,14 @@
       }
 
       const statusEl = document.getElementById("dbConnectionStatus");
-      statusEl.innerText = "● Live Synced";
+      if (statusEl) {
+        // v62: never claim "Live Synced" before the socket is actually connected.
+        statusEl.innerText = "● Connecting...";
+        statusEl.className = "text-[10px] text-amber-300 font-semibold";
+      }
       attachPendingGamesListener();
       bindUserFriendListeners(user.uid);
       if (typeof initPlayerCoinWallet === "function") initPlayerCoinWallet(user.uid);
-      statusEl.className = "text-[10px] text-emerald-400 font-semibold";
 
       if (isVerifiedGmailAccount(user)) {
         await handleVerifiedGoogleUser(user, false);
@@ -3305,11 +3343,21 @@
       if (!connectedListenerAttached) {
         connectedListenerAttached = true;
         onValue(ref(db, ".info/connected"), (connSnap) => {
-          if (connSnap && connSnap.val() === true && currentUserUid && deviceId) {
+          const isUp = Boolean(connSnap && connSnap.val() === true);
+          // v62: the header dot now tells the truth (Live / Reconnecting), and
+          // presence is re-armed on EVERY reconnect, including VPN drops.
+          const dot = document.getElementById("dbConnectionStatus");
+          if (dot) {
+            dot.innerText = isUp ? "● Live Synced" : "● Reconnecting...";
+            dot.className = isUp
+              ? "text-[10px] text-emerald-400 font-semibold"
+              : "text-[10px] text-amber-300 font-semibold";
+          }
+          if (isUp && currentUserUid && deviceId) {
             onDisconnect(ref(db, `presence/${deviceId}`)).remove().catch(() => {});
             writeMyPresence();
           }
-        });
+        }, () => {});
       }
 
       onDisconnect(devicePresenceRef).remove().catch(() => {});
@@ -3330,8 +3378,9 @@
             if (k === deviceId) return;
             const invalidKey = !DEVICE_KEY_RE.test(k);
             const invalidData = !v || typeof v !== "object" || v.online !== true || v.deviceId !== k;
-            const isStale = (now - (Number(v && v.ts) || 0)) > PRESENCE_STALE_MS;
-            if (invalidKey || invalidData || isStale) {
+            // v62: staleness alone is not proof of a dead device (throttled timers),
+            // so this sweep only removes corrupt/legacy nodes.
+            if (invalidKey || invalidData) {
               remove(ref(db, `presence/${k}`)).catch(() => {});
             }
           });
@@ -3377,7 +3426,7 @@
         });
         initRealtimeListeners();
       }
-    });
+    }
 
     let boundFriendsUid = null;
     let friendsListRef = null;
