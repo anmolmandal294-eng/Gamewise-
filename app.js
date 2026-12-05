@@ -3267,10 +3267,13 @@
 
       // Debounce DOM rendering so 1,000+ concurrent devices never cause frame drops
       if (!presenceRenderTimer) {
-        presenceRenderTimer = setTimeout(() => {
-          presenceRenderTimer = null;
-          renderOnlinePlayers(latestOnlineList.slice(0, 60));
-        }, 300);
+                presenceRenderTimer = setTimeout(() => {
+            presenceRenderTimer = null;
+            // v68 FIX: this hard cap was 60. Once 60+ real devices were online the
+            // list silently dropped the rest, so those players could never be found
+            // or invited. Render everyone (presence is already debounced).
+            renderOnlinePlayers(latestOnlineList.slice(0, 300));
+          }, 300);
       }
     }
 
@@ -3346,6 +3349,14 @@
         devGoogleProfile = null;
         isOwnerVerified = false;
         updateDeveloperAndOwnerUI();
+        // v68 FIX: a guest's name was never persisted, so every reload minted a new
+        // random "Player_xxx" while keeping the same uid — friends/chat/leaderboard
+        // saw a renamed person. Remember it once, like the profile-rename path does.
+        if (playerName) {
+          safeSetStorage("gw_player_name", playerName);
+          safeSetStorage("gw_guest_name_backup", playerName);
+        }
+        updateHeaderPlayerTagUI();
       }
 
       // STRICT 1-DEVICE = 1-ONLINE-PLAYER: Presence is keyed solely by persistent deviceId!
@@ -4473,19 +4484,25 @@
     window.acceptFriendRequest = async function(fromUid, fromName) {
       if (!currentUserUid) return;
       const chatId = [currentUserUid, fromUid].sort().join("_");
-      await set(ref(db, `friends/${currentUserUid}/${fromUid}`), {
-        uid: fromUid,
-        name: fromName,
-        chatId,
-        since: Date.now()
-      });
-      await set(ref(db, `friends/${fromUid}/${currentUserUid}`), {
-        uid: currentUserUid,
-        name: playerName,
-        chatId,
-        since: Date.now()
-      });
-      await remove(ref(db, `friend_requests/${currentUserUid}/${fromUid}`));
+      const nowTs = Date.now();
+      // v67 FIX: do not let one denied write (old rules / offline peer) abort the whole accept
+      try {
+        await set(ref(db, `friends/${currentUserUid}/${fromUid}`), {
+          uid: fromUid,
+          name: fromName,
+          chatId,
+          since: nowTs
+        });
+      } catch (e) { console.warn("friends self write:", e && e.code); }
+      try {
+        await set(ref(db, `friends/${fromUid}/${currentUserUid}`), {
+          uid: currentUserUid,
+          name: playerName,
+          chatId,
+          since: nowTs
+        });
+      } catch (e) { console.warn("friends peer write:", e && e.code); }
+      try { await remove(ref(db, `friend_requests/${currentUserUid}/${fromUid}`)); } catch (e) { console.warn("friend request remove:", e && e.code); }
       openPrivateChat(fromUid, fromName, chatId);
       showToast(`🤝 You and ${fromName} are now friends!`);
     };
@@ -5604,7 +5621,9 @@
           } catch (e) {}
         }
         if (!loadedFromFs) {
-          const snap = await get(query(ref(db, `weekly_leaderboard/${weekKey}`), limitToLast(50)));
+          // v67 FIX: gtk-style key order made limitToLast(50) drop players at random once a week
+          // crossed 50 entries. Read the whole (tiny) week node so the real Top 10 always shows.
+          const snap = await get(ref(db, `weekly_leaderboard/${weekKey}`));
           if (snap && snap.exists()) {
             snap.forEach(c => {
               const v = c.val();
@@ -8742,7 +8761,12 @@
     async function claimHiddenFourPlayerShard(game) {
       const capLimit = getGameCapacity(game);
       const now = Date.now();
-      const shardsRootRef = query(ref(db, `game_shards/${game.id}`), limitToLast(12));
+      // v66 FIX: shard keys are shard_1..shard_N, and `limitToLast(12)` orders keys
+      // LEXICOGRAPHICALLY (shard_10 < shard_2 < shard_9). As soon as 10+ shards existed the
+      // newest shard fell outside that window, so a second searching player could not see the
+      // first player's shard and both created their own room — Random Match never paired.
+      // Read the shard list and sort numerically instead.
+      const shardsRootRef = ref(db, `game_shards/${game.id}`);
       let snap = null;
       try {
         snap = await Promise.race([
@@ -8767,6 +8791,19 @@
           }
         });
         candidateShards.sort((a, b) => a.idx - b.idx);
+      }
+
+      // v66: shards used to pile up forever (only their player slots were pruned), which is what
+      // made the old limited scan miss live shards. Drop shards nobody touched for 5+ minutes.
+      const shardStaleCutoff = Date.now() - 300000;
+      const staleShardKeys = candidateShards.filter((entry) => {
+        const pl = entry.val && entry.val.players && typeof entry.val.players === "object" ? Object.values(entry.val.players) : [];
+        const hasAlivePlayer = pl.some((p) => p && (Date.now() - (Number(p.ts) || 0) < 30000));
+        return !hasAlivePlayer && (Number(entry.val && entry.val.updatedAt) || 0) < shardStaleCutoff;
+      }).slice(0, 6).map((entry) => entry.key);
+      if (staleShardKeys.length) {
+        candidateShards = candidateShards.filter((entry) => !staleShardKeys.includes(entry.key));
+        staleShardKeys.forEach((key) => { remove(ref(db, `game_shards/${game.id}/${key}`)).catch(() => {}); });
       }
 
       // Scan shards in ascending order (shard_1 -> shard_2 -> shard_3...) to fill up to 4 players before spilling over
@@ -8945,7 +8982,10 @@
         if (joined) return;
       }
       if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
-      await setupRoomHost(shardResult.roomId || getOrCreateHiddenRoomId(), false);
+      // v66: if we had claimed a shard slot but its host room was already gone, start a brand new
+      // room instead of re-hosting the dead room id.
+      const ownRoomId = (shardResult.joinedExisting ? "" : shardResult.roomId) || getOrCreateHiddenRoomId();
+      await setupRoomHost(ownRoomId, false);
     };
 
     let activeLobbyPlayersWatchRef = null;
@@ -10948,7 +10988,7 @@
               ${!isMe ? avatarCircleBtn : ''}
               <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[78%]">
                 <div class="flex items-center gap-1.5 mb-0.5">
-                  <span class="text-[10px] ${m.roleBadge === 'admin' ? 'text-amber-300 font-bold' : 'text-slate-400'} flex items-center gap-0.5">${escapeHTML(m.user)} ${badgeHtml}</span>
+                  <span class="text-[10px] ${m.roleBadge === 'admin' ? 'text-amber-300 font-bold' : 'text-slate-400'} flex items-center gap-0.5">${escapeHTML(m.user || "Player")} ${badgeHtml}</span>
                   ${!isMe && m.uid && !isFr ? `<button type="button" onclick="sendFriendRequest('${escapeHTML(m.uid)}', '${escapeHTML(m.user)}')" class="text-[9px] text-pink-400 hover:underline">+Add</button>` : ''}
                 </div>
                 <div class="px-3 py-2 rounded-2xl w-fit max-w-full text-xs break-words ${isMe ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">
