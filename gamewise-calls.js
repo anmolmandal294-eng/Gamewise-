@@ -30,7 +30,7 @@ import {
   getDatabase, ref, set, remove, get, onValue, onDisconnect, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-const VERSION = "64.0.0";
+const VERSION = "64.1.0";
 const RING_TIMEOUT_MS = 35000;      // nobody answered -> auto cancel
 const STALE_MS = 120000;            // crashed peer leftover -> sweep
 const MAX_CALL_MS = 45 * 60 * 1000; // hard cap, keeps devices/DB healthy
@@ -188,6 +188,9 @@ function handleInboxEntry(id, node) {
 
   // Callee side: a new incoming ring.
   if (state === "ringing" && node.offer && node.offer.sdp) {
+    // अपनी ही चालू कॉल का ring node दोबारा मिले तो ignore करें, वरना
+    // accept के बाद ऐप खुद को "busy" बताकर call काट देता था.
+    if (S.callId === id) return;
     if (S.phase !== "idle") {
       // Already busy -> politely tell the caller and delete their node.
       declineRemote(id, from, "busy");
@@ -298,8 +301,22 @@ export async function startCall(opts) {
     updateBar();
   } catch (err) {
     S.stats.failed++;
-    finishCall(err && err.name === "NotAllowedError" ? "permission" : "failed", true);
+    S.lastError = errCode(err);
+    finishCall(callFailReason(err), true);
   }
+}
+
+function errCode(err) {
+  if (!err) return "";
+  return String(err.code || err.name || err.message || "error").slice(0, 60);
+}
+function callFailReason(err) {
+  const name = (err && err.name) || "";
+  const code = errCode(err);
+  if (name === "NotAllowedError" || name === "SecurityError") return "permission";
+  if (/permission_denied/i.test(code)) return "rules";
+  if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") return "mic-device";
+  return "failed";
 }
 
 export async function acceptCall() {
@@ -310,6 +327,8 @@ export async function acceptCall() {
   S.phase = "active";
   S.stats.answered++;
   S.seenIncoming.delete(inc.id);
+  // अपना ring node तुरंत हटाएँ: accept के बाद यही node inbox में बचा रह जाता था.
+  removePath("calls/" + S.uid + "/" + inc.id);
   ensureUi();
   showBar("Connecting…");
   try {
@@ -333,8 +352,10 @@ export async function acceptCall() {
     updateBar();
   } catch (err) {
     S.stats.failed++;
-    await reportEnd(inc.from, inc.id, "failed");
-    finishCall("failed", true);
+    S.lastError = errCode(err);
+    const reason = callFailReason(err);
+    await reportEnd(inc.from, inc.id, reason);
+    finishCall(reason, true);
   }
 }
 
@@ -401,6 +422,9 @@ function newPeer() {
   S.pc = pc;
   S.remoteStream = new MediaStream();
   if (els.remote) els.remote.srcObject = S.remoteStream;
+  // Voice call में remote audio सिर्फ़ hidden <video> पर था; कुछ Android browsers
+  // पर वो बजता नहीं, इसलिए dedicated <audio> element को भी दें.
+  if (els.audio && S.kind !== "video") { try { els.audio.srcObject = S.remoteStream; els.audio.play().catch(() => {}); } catch (e) {} }
 
   if (S.localStream) {
     S.localStream.getTracks().forEach((t) => {
@@ -415,6 +439,7 @@ function newPeer() {
       try { S.remoteStream.addTrack(t); } catch (e) {}
     });
     if (els.remote) els.remote.play().catch(() => {});
+    if (els.audio && S.kind !== "video") els.audio.play().catch(() => {});
   };
 
   pc.onconnectionstatechange = () => {
@@ -619,6 +644,7 @@ function finishCall(reason, notifyPeer, silent) {
   S.localStream = null;
   S.remoteStream = null;
   if (els.remote) { try { els.remote.srcObject = null; } catch (e) {} }
+  if (els.audio) { try { els.audio.srcObject = null; } catch (e) {} }
 
   if (callId && peerUid && S.db) {
     if (notifyPeer) reportEnd(peerUid, callId, reason);
@@ -650,13 +676,16 @@ function finishCall(reason, notifyPeer, silent) {
       busy: "📵 Saamne wala vyakti abhi call par hai",
       permission: "🎤 Mic/camera permission chahiye — browser settings me allow karein",
       network: "📡 Network ne call drop ki — dobara try karein (VPN off karke dekhein)",
+      "mic-device": "🎙️ Mic/camera busy ya missing — doosra app band karke try karein",
+      rules: "🔒 Firebase rules call block kar rahe hain — 'calls' node update karein (database.rules.json)",
       failed: "⚠️ Call connect nahi ho payi",
       limit: "⏱️ Call 45 minute ki limit par band hui",
       ended: "📴 Call ended"
     }[reason];
-    if (msg) toast(msg);
+    if (msg) toast(msg + (reason === "failed" && S.lastError ? " (" + S.lastError + ")" : ""));
   }
   S.endedReason = reason;
+  S.lastError = "";
 }
 
 /* --------------------------------------------------------------------- ui -- */
