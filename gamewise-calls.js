@@ -244,7 +244,7 @@ function armRingTimeout() {
   S.timers.ring = setTimeout(() => {
     if (S.phase === "incoming") {
       declineRemote(S.callId, S.peerUid, "missed");
-      toast("📞 Call missed — koi jawab nahi aaya");
+      toast("Call missed — no answer");
       finishCall("missed", true, true);
     } else if (S.phase === "outgoing") {
       finishCall("no-answer", true);
@@ -253,12 +253,12 @@ function armRingTimeout() {
 }
 
 export async function startCall(opts) {
-  if (!isSupported()) return toast("❌ Is browser me calling support nahi hai");
-  if (!S.ready) return toast("⏳ Thoda ruk kar dobara try karein (connecting...)");
-  if (S.phase !== "idle") return toast("📵 Ek call pehle se chal rahi hai");
+  if (!isSupported()) return toast("Calls are not supported in this browser");
+  if (!S.ready) return toast("Still connecting. Try again in a moment.");
+  if (S.phase !== "idle") return toast("A call is already in progress");
   const peerUid = opts && opts.uid;
   const peerName = (opts && opts.name) || "Player";
-  if (!peerUid || peerUid === S.uid) return toast("❌ Call ke liye doosra player chahiye");
+  if (!peerUid || peerUid === S.uid) return toast("A call needs another player");
 
   S.role = "caller";
   S.peerUid = peerUid;
@@ -672,14 +672,14 @@ function finishCall(reason, notifyPeer, silent) {
       hangup: "📴 Call ended",
       declined: "📵 Call declined",
       missed: "📞 Call missed",
-      "no-answer": "📞 Koi jawab nahi aaya",
-      busy: "📵 Saamne wala vyakti abhi call par hai",
-      permission: "🎤 Mic/camera permission chahiye — browser settings me allow karein",
-      network: "📡 Network ne call drop ki — dobara try karein (VPN off karke dekhein)",
-      "mic-device": "🎙️ Mic/camera busy ya missing — doosra app band karke try karein",
-      rules: "🔒 Firebase rules call block kar rahe hain — 'calls' node update karein (database.rules.json)",
+      "no-answer": "No answer",
+      busy: "The other player is on another call",
+      permission: "Microphone and camera permission is required. Allow it in your browser settings.",
+      network: "The network dropped the call. Try again with the VPN off.",
+      "mic-device": "Microphone or camera is busy or missing. Close other apps and retry.",
+      rules: "Firebase rules are blocking the call. Update the 'calls' node (database.rules.json).",
       failed: "⚠️ Call connect nahi ho payi",
-      limit: "⏱️ Call 45 minute ki limit par band hui",
+      limit: "The call ended at the 45-minute limit",
       ended: "📴 Call ended"
     }[reason];
     if (msg) toast(msg + (reason === "failed" && S.lastError ? " (" + S.lastError + ")" : ""));
@@ -703,7 +703,7 @@ function ensureUi() {
         <button type="button" class="gwc-btn gwc-decline" id="gwcDeclineBtn"><span>✕</span><em>Decline</em></button>
         <button type="button" class="gwc-btn gwc-accept" id="gwcAcceptBtn"><span>✓</span><em>Accept</em></button>
       </div>
-      <p class="gwc-privacy">🔒 P2P call · koi recording nahi · history save nahi hoti</p>
+      <p class="gwc-privacy">P2P call · no recording · no history</p>
     </div>
   </div>
 
@@ -800,7 +800,7 @@ function onVisibility() {
   } else if (!hidden && S.autoMuted) {
     S.autoMuted = false;
     S.localStream.getAudioTracks().forEach((t) => { t.enabled = !S.muted; });
-    toast("🤖 AI Manager: mic wapas on (background me auto-mute tha)");
+    toast("AI manager: microphone back on (it was auto-muted in the background)");
   }
   updateBar();
 }
@@ -864,10 +864,10 @@ function armButtons() {
 }
 
 async function callOpponent() {
-  if (S.phase !== "idle") return toast("📵 Call pehle se chal rahi hai");
+  if (S.phase !== "idle") return toast("A call is already in progress");
   const roomId = br() && br().getRoomId && br().getRoomId();
-  if (!roomId) return toast("Pehle match join karein, phir call karein");
-  if (!S.ready) return toast("⏳ Connecting… dobara try karein");
+  if (!roomId) return toast("Join a match first, then start a call");
+  if (!S.ready) return toast("Connecting… try again");
   try {
     let players = null;
     try {
@@ -890,14 +890,14 @@ async function callOpponent() {
         if (!oppUid && seats[seat] && seats[seat] !== S.uid) oppUid = seats[seat];
       });
     }
-    if (!oppUid) return toast("Opponent abhi room me nahi hai");
+    if (!oppUid) return toast("Your opponent is not in the room yet");
     if (!oppName) {
       const b = document.getElementById("opponentBadge");
       oppName = b ? b.innerText.replace(/^.*vs\s*/i, "").trim() || "Opponent" : "Opponent";
     }
     startCall({ uid: oppUid, name: oppName, kind: "voice", ctx: "game", roomId });
   } catch (e) {
-    toast("⚠️ Opponent ki details nahi mili");
+    toast("Could not load the opponent's details");
   }
 }
 
