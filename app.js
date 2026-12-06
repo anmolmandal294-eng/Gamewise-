@@ -186,66 +186,66 @@
     // ==================== MULTI-LANGUAGE DICTIONARY ====================
     const translations = {
       en: {
-        menuArcade: "GameWise Arcade",
-        menuFriends: "Friends & Private Chat",
+        menuArcade: "Arcade",
+        menuFriends: "Friends & Chat",
         menuLounge: "Global",
         menuStudio: "Developer Studio",
         menuAdmin: "Admin Panel",
         lblLanguage: "Language",
-        lblTheme: "Theme Mode",
-        onlineLabel: "Online",
+        lblTheme: "Appearance",
+        onlineLabel: "online",
         tabArcade: "Arcade",
         tabFriends: "Friends",
         tabLounge: "Global",
         tabStudio: "Studio",
-        heroBadge: "Zero-Lag Global Sync Engine",
-        heroTitle: "Play Live With Anyone",
-        heroSubtitle: "Match with global players in real-time, send friend requests, and chat privately.",
-        btnRandomMatch: "Random Match",
-        btnRoomCode: "Room Code",
-        gamesSectionTitle: "🔥 Zero-Lag Multiplayer Games",
-        btnPlayLive: "🎮 Play Live 1v1",
-        incomingReqTitle: "🔔 Incoming Friend Requests",
-        myFriendsTitle: "My Friends",
-        myFriendsSub: "Tap a friend to open private chat.",
-        noFriendsMsg: "No friends yet. Send requests from Online list or matches!",
-        liveOnlineTitle: "🟢 Live Online Players",
-        onlyYouOnline: "No other real players online right now. Share link to invite friends!",
-        privateChatTitle: "🔒 Private Chat",
-        privateChatSub: "Select a friend from the left list",
-        privateChatEmpty: "Once your friend request is accepted, you can chat 100% privately here.",
+        heroBadge: "Live multiplayer",
+        heroTitle: "Play live with anyone",
+        heroSubtitle: "Find a match in seconds, add friends and chat privately.",
+        btnRandomMatch: "Random match",
+        btnRoomCode: "Room code",
+        gamesSectionTitle: "Games",
+        btnPlayLive: "Play 1v1",
+        incomingReqTitle: "Friend requests",
+        myFriendsTitle: "Friends",
+        myFriendsSub: "Tap a friend to open a private chat.",
+        noFriendsMsg: "No friends yet. Send a request from the online list or after a match.",
+        liveOnlineTitle: "Online players",
+        onlyYouOnline: "No other players are online right now. Share the link to invite friends.",
+        privateChatTitle: "Private chat",
+        privateChatSub: "Select a friend on the left",
+        privateChatEmpty: "Once a friend request is accepted, your private chat appears here.",
         btnChallenge: "Challenge",
         btnSend: "Send",
-        statusTitle: "✨ GameWise 24h Text Status",
-        statusSub: "Share your mood or game challenge (Live synced)",
-        btnPostStatus: "+ Post Status",
-        btnChallengeNow: "⚔️ Challenge Now",
-        studioTitle: "🛠️ GameWise Developer Studio",
-        studioSub: "Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.",
-        lblGameTitle: "Game Title *",
+        statusTitle: "24-hour status",
+        statusSub: "Share a mood or a game challenge",
+        btnPostStatus: "Post status",
+        btnChallengeNow: "Challenge now",
+        studioTitle: "Developer Studio",
+        studioSub: "Upload a single-file HTML5 game and test it in full screen before publishing.",
+        lblGameTitle: "Game title *",
         lblCategory: "Category",
-        lblSubType: "Submission Type",
-        lblPasteCode: "Single-File HTML/JS Game Code *",
-        btnPreview: "Full-Screen Optimized Preview",
-        btnUploadGame: "Submit Game for Approval",
+        lblSubType: "Submission type",
+        lblPasteCode: "Single-file HTML/JS game code *",
+        btnPreview: "Full-screen preview",
+        btnUploadGame: "Submit for approval",
         btnExit: "Exit",
-        btnAddFriend: "Add Friend",
-        searchingTitle: "Connecting Zero-Lag Match...",
-        btnPlayBot: "Play Instantly vs AI Bot",
-        liveMatchChat: "Live Match Chat",
-        privateRoomTitle: "🔑 Private Room Match",
-        selectGameLabel: "Select Game:",
-        btnCreateRoom: "Create Room",
+        btnAddFriend: "Add friend",
+        searchingTitle: "Finding a match…",
+        btnPlayBot: "Play vs AI",
+        liveMatchChat: "Match chat",
+        privateRoomTitle: "Private room",
+        selectGameLabel: "Game:",
+        btnCreateRoom: "Create room",
         btnJoin: "Join",
-        postStatusModalTitle: "Post 24h Text Status",
+        postStatusModalTitle: "New status",
         btnCancel: "Cancel",
-        btnPostLive: "Post Live",
-        quickChips: ["Let's play a game!", "Send friend request!", "Good game!"],
-        yourTurn: "🟢 Your Turn",
-        oppTurn: "Turn...",
-        youWon: "🎉 You Won the Match!",
-        matchDraw: "🤝 Match Draw!",
-        rematch: "🔄 Rematch"
+        btnPostLive: "Post",
+        quickChips: ["Let's play a game!", "Send a friend request!", "Good game!"],
+        yourTurn: "Your turn",
+        oppTurn: "Waiting for opponent…",
+        youWon: "You won the match",
+        matchDraw: "Match drawn",
+        rematch: "Rematch"
       },
       hi: {
         menuArcade: "गेमवाइज़ आर्केड",
@@ -527,20 +527,20 @@
       const isAdmin = (clean === OWNER_EMAIL || roleHint === "admin");
       if (isAdmin) {
         return compact
-          ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-amber-300" title="GameWise Owner & Verified Admin">👑<span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`
-          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-admin" title="Official Verified Admin">👑 Admin <span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`;
+          ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-amber-300" title="GameWise Owner & Verified Admin"><span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`
+          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-admin" title="Official Verified Admin">Admin <span class="gw-verified-tick gw-verified-tick-gold">✓</span></span>`;
       }
       const isDev = Boolean((clean && clean.endsWith("@gmail.com")) || roleHint === "dev");
       const isVerDev = Boolean(verifiedHint || isEmailVerifiedDeveloper(clean));
       if (isDev) {
         if (compact) {
           return isVerDev
-            ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-sky-300" title="Verified Developer">🛠️<span class="gw-verified-tick">✓</span></span>`
-            : `<span class="inline-flex items-center text-[9px] font-bold text-indigo-300" title="GameWise Developer">🛠️</span>`;
+            ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-sky-300" title="Verified Developer"><span class="gw-verified-tick">✓</span></span>`
+            : `<span class="inline-flex items-center text-[9px] font-semibold text-indigo-300" title="GameWise Developer">Dev</span>`;
         }
         return isVerDev
-          ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Admin-Verified Developer">🛠️ Dev <span class="gw-verified-tick">✓</span></span>`
-          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Registered Developer">🛠️ Developer</span>`;
+          ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Admin-Verified Developer">Dev <span class="gw-verified-tick">✓</span></span>`
+          : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full gw-badge-dev" title="Registered Developer">Developer</span>`;
       }
       return "";
     }
@@ -552,11 +552,11 @@
         const display = escapeHTML(devGoogleProfile.name || playerName);
         if (isOwnerVerified) {
           tagBtn.className = "text-xs gw-badge-admin px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer shadow";
-          tagBtn.innerHTML = `<span>👑</span><span class="truncate">${display}</span><span class="gw-verified-tick gw-verified-tick-gold shrink-0">✓</span>`;
+          tagBtn.innerHTML = `<span class="truncate">${display}</span><span class="gw-verified-tick gw-verified-tick-gold shrink-0">✓</span>`;
         } else {
           const devVerified = isEmailVerifiedDeveloper(devGoogleProfile.email);
           tagBtn.className = "text-xs gw-badge-dev px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer";
-          tagBtn.innerHTML = `<span>🛠️</span><span class="truncate">${display}</span>${devVerified ? '<span class="gw-verified-tick shrink-0">✓</span>' : ''}`;
+          tagBtn.innerHTML = `<span class="truncate">${display}</span>${devVerified ? '<span class="gw-verified-tick shrink-0">✓</span>' : ''}`;
         }
       } else if (registeredPlayerProfile && registeredPlayerProfile.email) {
         tagBtn.className = "text-[10px] sm:text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-extrabold text-emerald-300 transition flex items-center gap-1 max-w-[110px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
@@ -719,16 +719,16 @@
         })),
         ...myRejected.map(g => {
           let rLabel = "❌ Rejected";
-          let rReason = g.adminFeedback || "Admin ne reject kiya hai.";
+          let rReason = g.adminFeedback || "Rejected by the admin.";
           if (g.rejectType === "icon" || (g.iconRejected && !g.gameRejected)) {
             rLabel = "🖼️ Icon Rejected";
-            rReason = "Sirf Icon mein problem hai — yahan 'Edit Icon' se sirf icon badlein.";
+            rReason = "The icon was the issue. Use 'Edit Icon' to replace only the icon.";
           } else if (g.rejectType === "game" || (g.gameRejected && !g.iconRejected)) {
-            rLabel = "🕹️ Game Rejected";
-            rReason = "Game mein problem hai — code/URL/gameplay check karke Studio se dobara submit karein.";
+            rLabel = "Game Rejected";
+            rReason = "The game was the issue. Fix the code, URL or gameplay and submit it again from Studio.";
           } else if (g.rejectType === "both" || (g.iconRejected && g.gameRejected)) {
             rLabel = "⛔ Icon & Game Rejected";
-            rReason = "Icon aur Game dono mein problem hai — icon badlein aur game bhi sudhar kar submit karein.";
+            rReason = "Both the icon and the game were the issue. Replace the icon, fix the game and submit again.";
           }
           return {
             idOrKey: g.key,
@@ -755,7 +755,7 @@
       listBox.innerHTML = rows.map(item => {
         const thumbHtml = item.iconData
           ? `<img src="${escapeHTML(item.iconData)}" alt="Icon" class="w-10 h-10 rounded-lg object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
-          : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">🕹️</div>`;
+          : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0"><span class="gw-ico text-lg text-slate-400" aria-hidden="true">sports_esports</span></div>`;
         return `
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-profile-in">
           <div class="flex items-center gap-3 min-w-0">
@@ -869,7 +869,7 @@
           menuAdminStatusPill.innerText = "✓ Owner";
           menuAdminStatusPill.className = "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded";
         } else {
-          menuAdminStatusPill.innerText = "🔒 Gmail Auth";
+          menuAdminStatusPill.innerText = "Google";
           menuAdminStatusPill.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
         }
       }
@@ -878,7 +878,7 @@
         nameEl.innerText = devGoogleProfile.name || playerName;
         emailEl.innerText = devGoogleProfile.email;
         pillEl.innerHTML = isOwnerVerified
-          ? `👑 Owner Admin <span class="gw-verified-tick gw-verified-tick-gold ml-0.5">✓</span>`
+          ? `Owner <span class="gw-verified-tick gw-verified-tick-gold ml-0.5">✓</span>`
           : (isEmailVerifiedDeveloper(devGoogleProfile.email)
               ? `🛠️ Verified Developer <span class="gw-verified-tick ml-0.5">✓</span>`
               : `🛠️ Verified Gmail Developer`);
@@ -918,7 +918,7 @@
         unlockedWorkspace.classList.add("hidden");
         if (studioTabIcon) studioTabIcon.innerText = "🔒";
         if (menuStudioLockBadge) {
-          menuStudioLockBadge.innerText = "🔒 Gmail";
+          menuStudioLockBadge.innerText = "Google";
           menuStudioLockBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
         }
         updateHeaderPlayerTagUI();
@@ -2828,7 +2828,7 @@
       const titleInput = document.getElementById("devGameTitle");
       const title = (titleInput && titleInput.value.trim()) || "";
       if (!title) {
-        showToast("⚠️ Game ka naam (Game Title) dalna zaroori hai! Pehle naam dalein.");
+        showToast("Enter a game title first.");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -3055,7 +3055,7 @@
         }
       } else if (event.data.gwType === "GW_GAME_FATAL_ERROR") {
         if (typeof window.gwShowOopsNotice === "function") {
-          window.gwShowOopsNotice("Is game ko open karne mein kuch problem aa gayi hai. Dobara try karein ya Home par jayein.", true);
+          window.gwShowOopsNotice("This game could not be opened. Try again or go back home.", true);
         }
       }
     });
@@ -3089,7 +3089,7 @@
     window.addEventListener("error", function(ev) {
       if (ev && ev.message && /ResizeObserver|Script error|Non-Error/i.test(String(ev.message))) return;
       if (!document.body.classList.contains("gw-app-ready")) {
-        window.gwShowOopsNotice("App load hone mein kuch problem aa gayi hai. Internet check karein aur dobara koshish karein.", false);
+        window.gwShowOopsNotice("GameWise could not finish loading. Check your connection and try again.", false);
       }
     });
 
@@ -3304,7 +3304,7 @@
       if (!user) {
         if (!anonSignInAttempted) {
           anonSignInAttempted = true;
-          signInAnonymously(auth).catch(err => {
+          const startAnonSession = () => signInAnonymously(auth).catch(err => {
             // v62: allow a retry. Before, one failed attempt disabled anon login
             // for the whole session, which is why a player stayed on "Connecting...".
             anonSignInAttempted = false;
@@ -3315,6 +3315,20 @@
             }
             console.error(err);
           });
+          // v69 FIX: multi-tab / slow-IndexedDB race. A second tab could see `null`
+          // here and mint a brand-new anonymous UID, orphaning the player's friends,
+          // chats and wallet. Wait for the persisted session to settle first.
+          const hasSavedIdentity = Boolean(safeGetStorage("gw_last_uid"));
+          const settled = (auth && typeof auth.authStateReady === "function")
+            ? auth.authStateReady().catch(() => {})
+            : Promise.resolve();
+          Promise.resolve(settled)
+            .then(() => new Promise(resolve => setTimeout(resolve, hasSavedIdentity ? 1200 : 0)))
+            .then(() => {
+              if (auth.currentUser) { anonSignInAttempted = false; return; }
+              startAnonSession();
+            })
+            .catch(() => startAnonSession());
         }
         return;
       }
@@ -3322,6 +3336,7 @@
       anonSignInAttempted = false;
       const previousUid = currentUserUid;
       currentUserUid = user.uid;
+      try { safeSetStorage("gw_last_uid", user.uid); } catch (e) {}
 
       // Immediately purge any legacy UID-keyed ghost presence nodes from older versions
       remove(ref(db, `presence/${user.uid}`)).catch(() => {});
@@ -3869,7 +3884,7 @@
       const opening = !stage.classList.contains("is-open");
       stage.classList.toggle("is-open", opening);
       if (ico) ico.innerText = opening ? "close" : "menu";
-      if (!opening && panel) panel.classList.add("hidden");
+      if (panel) panel.classList.toggle("hidden", !opening);
     };
     window.toggleGooeySettingsPanel = function(ev) {
       if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
@@ -4002,7 +4017,7 @@
       box.innerHTML = list.map(g => {
         const iconThumb = g.iconData
           ? `<img src="${escapeHTML(g.iconData)}" alt="Icon" class="w-11 h-11 rounded-xl object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
-          : `<div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0">🕹️</div>`;
+          : `<div class="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl shrink-0"><span class="gw-ico text-lg text-slate-400" aria-hidden="true">sports_esports</span></div>`;
         return `
         <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
           <div class="flex items-start justify-between gap-3">
@@ -4019,7 +4034,7 @@
             <button type="button" onclick="openAdminGamePreview('${escapeHTML(g.key)}', true)" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">🎮 Preview</button>
             <button type="button" onclick="approvePendingGame('${escapeHTML(g.key)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">✅ Approve</button>
             <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'icon')" class="bg-amber-600/90 hover:bg-amber-500 text-slate-950 text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🖼️ Reject Icon</button>
-            <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'game')" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">🕹️ Reject Game</button>
+            <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'game')" class="bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-lg cursor-pointer">Reject game</button>
             <button type="button" onclick="rejectPendingPart('${escapeHTML(g.key)}', 'both')" class="bg-rose-900/90 hover:bg-rose-800 text-rose-200 border border-rose-500/30 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">⛔ Reject Both</button>
           </div>
         </div>
@@ -4065,14 +4080,14 @@
           <div class="flex items-center gap-2.5 min-w-0">
             ${g.iconData
               ? `<img src="${escapeHTML(g.iconData)}" alt="${escapeHTML(g.title)}" class="w-10 h-10 rounded-lg object-contain bg-slate-950 p-0.5 border border-slate-700 shrink-0" />`
-              : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">🕹️</div>`
+              : `<div class="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0"><span class="gw-ico text-lg text-slate-400" aria-hidden="true">sports_esports</span></div>`
             }
             <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h4 class="text-xs font-bold text-white truncate">${escapeHTML(g.title)}</h4>
               <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">Live Community</span>
             </div>
-            <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHTML(g.category)} • By ${isAdminGameRecord(g) ? '<strong class="text-amber-300">Admin Verified 👑✓</strong>' : `@${escapeHTML(g.author)}`} (${escapeHTML(g.authorEmail || "Verified")})</p>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHTML(g.category)} • By ${isAdminGameRecord(g) ? '<strong class="text-amber-300">Admin Verified</strong>' : `@${escapeHTML(g.author)}`} (${escapeHTML(g.authorEmail || "Verified")})</p>
             </div>
           </div>
           <div class="flex gap-1.5 no-select">
@@ -4285,11 +4300,11 @@
         const iconRejected = rejectType === "icon" || rejectType === "both";
         const gameRejected = rejectType === "game" || rejectType === "both";
 
-        let feedbackMsg = "Icon aur Game dono mein problem hai. Dono sudhar kar dobara submit karein.";
+        let feedbackMsg = "Both the icon and the game need work. Fix both and submit again.";
         if (rejectType === "icon") {
-          feedbackMsg = "Sirf Icon pasand nahi aaya / icon mein problem hai. Profile mein jaakar sirf Icon badlein.";
+          feedbackMsg = "The icon was not accepted. Open your profile and replace only the icon.";
         } else if (rejectType === "game") {
-          feedbackMsg = "Game mein problem hai (code/URL/gameplay check karein). Game sudhar kar dobara submit karein.";
+          feedbackMsg = "The game needs work (check the code, URL or gameplay). Fix it and submit again.";
         }
 
         await Promise.all([
@@ -4305,11 +4320,11 @@
         ]);
 
         if (rejectType === "icon") {
-          showToast("🖼️ Icon Rejected! Pending se turant hata diya gaya.");
+          showToast("Icon rejected and removed from pending.");
         } else if (rejectType === "game") {
-          showToast("🕹️ Game Rejected! Pending se turant hata diya gaya.");
+          showToast("Game rejected and removed from pending.");
         } else {
-          showToast("⛔ Icon & Game Rejected! Pending se turant hata diya gaya.");
+          showToast("Icon and game rejected and removed from pending.");
         }
       } catch (err) {
         console.error("rejectPendingPart error:", err);
@@ -4420,7 +4435,7 @@
         if (currentUserUid && deviceId) {
           update(ref(db, `presence/${deviceId}`), { name: playerName, ts: Date.now() }).catch(() => {});
         }
-        showToast(`👤 Name updated to ${playerName}`);
+        showToast(`Name updated to ${playerName}`);
       }
       closeNameEditModal();
     };
@@ -4536,7 +4551,7 @@
           chatReqList.innerHTML = `<div class="py-12 text-center space-y-2 text-slate-400">
             <div class="text-3xl">✅</div>
             <p class="text-xs font-bold text-slate-200">No pending requests</p>
-            <p class="text-[11px] text-slate-500">Jab koi aapko friend request bhejega, woh yahan Accept / Ignore ke saath dikhega.</p>
+            <p class="text-[11px] text-slate-500">Requests arrive here with Accept and Ignore.</p>
           </div>`;
         }
         return;
@@ -4600,7 +4615,7 @@
           inp.placeholder = `Message ${friendName}...`;
         }
       }
-      showToast(nextBlocked ? `🚫 Blocked ${friendName}` : `✅ Unblocked ${friendName}`);
+      showToast(nextBlocked ? `Blocked ${friendName}` : `Unblocked ${friendName}`);
     };
 
     window.unfriendPlayer = async function(friendUid, friendName) {
@@ -4654,7 +4669,7 @@
         return;
       }
       if (reasonEl) {
-        reasonEl.innerText = banRecord.reason || "Aapke account par 10 se zyada player reports aane ki wajah se 7 dino ka auto-ban lagaya gaya hai.";
+        reasonEl.innerText = banRecord.reason || "This account received more than 10 player reports and is suspended for 7 days.";
       }
       if (cdEl) {
         cdEl.innerText = formatRemainingBan(Number(banRecord.banUntil) - Date.now());
@@ -4726,7 +4741,7 @@
             <div class="bg-slate-900/90 border ${g.count > 10 ? 'border-rose-500/60' : 'border-slate-800'} rounded-xl p-3 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 class="text-xs font-extrabold text-white">👤 ${escapeHTML(g.name)} <span class="text-rose-400">(${g.count} Reports)</span></h4>
+                  <h4 class="text-xs font-extrabold text-white">${escapeHTML(g.name)} <span class="text-rose-400">(${g.count} Reports)</span></h4>
                   <p class="text-[10px] text-slate-400">UID: ${escapeHTML(g.uid || "N/A")} ${g.count > 10 ? '• <strong class="text-rose-300">Auto-Ban Threshold Crossed (>10)</strong>' : ''}</p>
                 </div>
                 <div class="flex gap-1.5 no-select">
@@ -4806,7 +4821,7 @@
           }
           showToast(`🚫 ${targetName} crossed 10+ reports and has been auto-banned for 7 days!`);
         } else {
-          showToast(`🚩 Report submitted against ${targetName}! (${totalCount}/10)`);
+          showToast(`Report submitted against ${targetName} (${totalCount}/10).`);
         }
       } catch (err) {
         console.error("Report submit failed:", err);
@@ -4900,16 +4915,16 @@
         if (gwRewardedAdRunning) {
           watchBtn.disabled = true;
           watchBtn.classList.add("opacity-60");
-          watchBtn.innerText = "⏳ Ad Playing — Please Wait...";
+          watchBtn.innerText = "Ad playing. Please wait…";
         } else if (st.adsToday >= gwDailyAdLimit) {
           watchBtn.disabled = true;
           watchBtn.classList.add("opacity-60");
-          watchBtn.innerText = `✅ Daily Limit Reached (${gwDailyAdLimit}/${gwDailyAdLimit}) — Come Back Tomorrow`;
+          watchBtn.innerText = `Daily limit reached (${gwDailyAdLimit}/${gwDailyAdLimit}). Come back tomorrow.`;
         } else {
           const tier = getNextRewardTier(st.adsToday);
           watchBtn.disabled = false;
           watchBtn.classList.remove("opacity-60");
-          watchBtn.innerText = `🎬 Watch ${tier.label} & Earn +${tier.coins} 🪙`;
+          watchBtn.innerText = `Watch ${tier.label} and earn ${tier.coins} coins`;
         }
       }
     }
@@ -5045,7 +5060,7 @@
       // 1. Check daily cap first
       const st = loadLocalWalletState();
       if (st.adsToday >= gwDailyAdLimit) {
-        showToast(`✅ Aaj ke ${gwDailyAdLimit}/${gwDailyAdLimit} Rewarded Ads pure ho gaye hain!`);
+        showToast(`All ${gwDailyAdLimit} rewarded ads for today are done.`);
         updateCoinWalletUI();
         return;
       }
@@ -5217,7 +5232,7 @@
           gwRewardedAdTimer = null;
           if (cdPill) cdPill.classList.add("hidden");
           if (closeBtn) {
-            closeBtn.innerHTML = `<span>✕</span><span>Close (+${tier.coins} 🪙)</span>`;
+            closeBtn.innerHTML = `<span>✕</span><span>Close (+${tier.coins})</span>`;
             closeBtn.classList.remove("hidden");
           }
           grantVerifiedAdReward();
@@ -5264,21 +5279,21 @@
       const bid = gwActiveChallengeBid.bidCoins;
       const pot = bid * 2;
       if (outcome === "win") {
-        adjustPlayerCoins(pot, `🏆 Challenge Won! +${pot} 🪙 Coins credited!`);
+        adjustPlayerCoins(pot, `🏆 Challenge Won! +${pot} Coins credited!`);
         if (badgeEl) {
           badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40";
-          badgeEl.innerText = `🪙 +${pot} Coins Won!`;
+          badgeEl.innerText = `+${pot} Coins Won!`;
         }
       } else if (outcome === "draw") {
-        adjustPlayerCoins(bid, `🤝 Match Draw — ${bid} 🪙 Coins refunded!`);
+        adjustPlayerCoins(bid, `🤝 Match Draw — ${bid} Coins refunded!`);
         if (badgeEl) {
           badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40";
-          badgeEl.innerText = `🪙 ${bid} Coins Refunded (Draw)`;
+          badgeEl.innerText = `${bid} Coins Refunded (Draw)`;
         }
       } else {
         if (badgeEl) {
           badgeEl.className = "inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40";
-          badgeEl.innerText = `🪙 -${bid} Coins (Challenge Bid)`;
+          badgeEl.innerText = `-${bid} Coins (Challenge Bid)`;
         }
       }
     }
@@ -5288,7 +5303,7 @@
         const bid = gwActiveChallengeBid.bidCoins;
         gwActiveChallengeBid.settled = true;
         gwActiveChallengeBid = null;
-        if (bid > 0) adjustPlayerCoins(bid, `↩️ Challenge cancelled/expired — ${bid} 🪙 Coins refunded!`);
+        if (bid > 0) adjustPlayerCoins(bid, `↩️ Challenge cancelled/expired — ${bid} Coins refunded!`);
       }
     }
 
@@ -5296,7 +5311,7 @@
     // ==================== DAILY LOGIN, PLAYTIME & CHALLENGE MISSIONS (24H AUTO-RESET) ====================
     const GW_DAILY_MISSIONS_KEY = "gw_daily_missions_v1";
     const GW_TIME_MISSIONS = [
-      { id: "login_daily", title: "🌅 Daily Login Bonus", sub: "App open karne ka daily gift", reqSec: 0, coins: 5 },
+      { id: "login_daily", title: "Daily login bonus", sub: "Open the app each day to collect", reqSec: 0, coins: 5 },
       { id: "time_20m", title: "⏱️ 20 Min Active Play", sub: "Aaj app mein 20 minute bitayein", reqSec: 20 * 60, coins: 10 },
       { id: "time_40m", title: "⏱️ 40 Min Active Play", sub: "Aaj app mein 40 minute bitayein", reqSec: 40 * 60, coins: 20 },
       { id: "time_90m", title: "🏆 1.5 Hour Pro Play", sub: "Aaj app mein 90 minute bitayein", reqSec: 90 * 60, coins: 50 }
@@ -5378,8 +5393,8 @@
           const btnHtml = isClaimed
             ? `<span class="text-[10px] font-extrabold text-slate-400 bg-slate-800 px-2.5 py-1.5 rounded-lg shrink-0">✅ Claimed</span>`
             : (unlocked
-                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins} 🪙</button>`
-                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins} 🪙</span>`);
+                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins}</button>`
+                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins}</span>`);
 
           return `
             <div class="bg-slate-900/90 border ${unlocked && !isClaimed ? 'border-emerald-500/45' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
@@ -5409,8 +5424,8 @@
           const btnHtml = isClaimed
             ? `<span class="text-[10px] font-extrabold text-slate-400 bg-slate-800 px-2.5 py-1.5 rounded-lg shrink-0">✅ Claimed</span>`
             : (unlocked
-                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-indigo-500 hover:bg-indigo-400 text-white px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins} 🪙</button>`
-                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins} 🪙</span>`);
+                ? `<button type="button" onclick="claimDailyMission('${m.id}')" class="text-[11px] font-black bg-indigo-500 hover:bg-indigo-400 text-white px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer shadow animate-pulse">Claim +${m.coins}</button>`
+                : `<span class="text-[10px] font-bold text-amber-300/80 bg-slate-800/90 border border-slate-700 px-2.5 py-1.5 rounded-lg shrink-0">+${m.coins}</span>`);
 
           return `
             <div class="bg-slate-900/90 border ${unlocked && !isClaimed ? 'border-indigo-500/45' : 'border-slate-800'} rounded-xl p-2.5 flex items-center justify-between gap-2">
@@ -5441,17 +5456,17 @@
       if (!m) return;
 
       if (mTime && st.activeSec < mTime.reqSec) {
-        showToast("⏳ Abhi is task ka time pura nahi hua hai!");
+        showToast("This task is not unlocked yet.");
         return;
       }
       if (mCh && st.challenges < mCh.reqCount) {
-        showToast("⚔️ Pehle required challenge matches poore karein!");
+        showToast("Complete the required challenge matches first.");
         return;
       }
 
       st.claimed[missionId] = true;
       saveDailyMissionsState(st);
-      adjustPlayerCoins(m.coins, `🎉 ${m.title} Claimed! +${m.coins} 🪙 Coins added!`);
+      adjustPlayerCoins(m.coins, `🎉 ${m.title} Claimed! +${m.coins} Coins added!`);
       renderDailyMissionsUI();
     };
 
@@ -5572,7 +5587,7 @@
         if (!items.length) {
           listEl.innerHTML = `<div class="py-8 text-center space-y-1.5 text-slate-400">
             <div class="text-3xl">🏆</div>
-            <p class="text-xs font-bold text-slate-200">Is hafte ka leaderboard abhi khali hai</p>
+            <p class="text-xs font-bold text-slate-200">This week's leaderboard is still empty</p>
             <p class="text-[11px] text-slate-500">Koi bhi match jeetein aur #1 rank par aayein!</p>
           </div>`;
           return;
@@ -5795,7 +5810,7 @@
       const ov = document.getElementById("userBanOverlay");
       const rEl = document.getElementById("userBanReasonText");
       const cEl = document.getElementById("userBanCountdownText");
-      if (rEl) rEl.innerText = reasonText || "Bar-bar abusive/violation words use karne ki wajah se is device ko permanently ban kar diya gaya hai.";
+      if (rEl) rEl.innerText = reasonText || "This device is permanently banned for repeated policy violations.";
       if (cEl) cEl.innerText = "Permanent Device Ban";
       if (ov) ov.classList.remove("hidden");
     }
@@ -5812,13 +5827,13 @@
         if (ic) ic.innerText = "🔇";
         if (pill) pill.innerText = "STRIKE 5 / 5 • 24H MUTED";
         if (title) title.innerText = "Chat Muted for 24 Hours";
-        if (body) body.innerText = "Aapne 5 baar GameWise Privacy & Community Policy ka violation kiya hai. Aapka chat 24 ghante ke liye mute kar diya gaya hai.";
-        if (warn) warn.innerText = "⚠️ Warning: 24h mute ke baad agar aap phir se abusive word use karenge, toh aapka device permanently ban ho jayega.";
+        if (body) body.innerText = "You have violated the GameWise Community Policy five times, so your chat is muted for 24 hours.";
+        if (warn) warn.innerText = "Warning: one more violation after this mute permanently bans the device.";
       } else {
         if (ic) ic.innerText = "⚠️";
         if (pill) pill.innerText = `STRIKE ${strikeNum} / 5`;
         if (title) title.innerText = "Don't Use This Word on GameWise";
-        if (body) body.innerText = "Abusive, bad, ya violation words GameWise Privacy & Community Policy ke khilaf hain. Aapka message censor kar diya gaya hai.";
+        if (body) body.innerText = "This message contained language that breaks the GameWise Community Policy, so it was censored.";
         if (warn) warn.innerText = `${5 - strikeNum} more strike${(5 - strikeNum) === 1 ? "" : "s"} will auto-mute your chat for 24 hours.`;
       }
       m.classList.remove("hidden");
@@ -5854,7 +5869,7 @@
 
       // 2.5 Anti-Scam & Phishing Shield: block external links & phone numbers to protect player safety
       if (/(https?:\/\/|www\.|bit\.ly\/|t\.me\/|wa\.me\/|tinyurl\.com\/)/i.test(rawText) || /[6-9]\d{9}/.test(rawText.replace(/[\s\-]/g, ""))) {
-        showToast("🛡️ Safety Shield: External links aur phone numbers share karna allowed nahi hai.");
+        showToast("Links and phone numbers cannot be shared in chat.");
         return { allowed: false, text: "" };
       }
 
@@ -6831,7 +6846,7 @@
       const bidCoins = Math.max(100, Number(gwSelectedChallengeBid) || 100);
       const walletSt = loadLocalWalletState();
       if (walletSt.coins < bidCoins) {
-        showToast(`🪙 ${bidCoins} Coins chahiye! Wallet mein ${walletSt.coins} Coins hain — Ad dekh kar earn karein.`);
+        showToast(`You need ${bidCoins} coins. Your wallet has ${walletSt.coins} — watch an ad to earn more.`);
         window.closeChallengePickerModal();
         window.openCoinWalletModal();
         return;
@@ -6911,7 +6926,7 @@
 
       if (delivered) {
         if (typeof recordDailyChallengeProgress === "function") recordDailyChallengeProgress();
-        showToast(`⚔️ ${bidCoins} 🪙 Challenge sent to ${target.name} for ${gameObj.title}! (Win ${bidCoins * 2} 🪙)`);
+        showToast(`⚔️ ${bidCoins} Challenge sent to ${target.name} for ${gameObj.title}! (Win ${bidCoins * 2})`);
       } else {
         showToast(`⚠️ Could not send challenge. Share Room Code: ${roomCode}`);
       }
@@ -6940,7 +6955,7 @@
       if (requiredBid > 0) {
         const myWallet = loadLocalWalletState();
         if (myWallet.coins < requiredBid) {
-          showToast(`🪙 Accept karne ke liye ${requiredBid} Coins chahiye! Aapke paas ${myWallet.coins} Coins hain.`);
+          showToast(`Accepting this challenge needs ${requiredBid} coins. You have ${myWallet.coins}.`);
           window.openCoinWalletModal();
           return;
         }
@@ -7032,7 +7047,7 @@
         if (gBidLine) {
           const bAmt = Math.max(0, Number(topCh.bidCoins || 0));
           if (bAmt > 0) {
-            gBidLine.innerText = `🪙 Bid: ${bAmt} Coins • Winner Gets ${bAmt * 2} 🪙`;
+            gBidLine.innerText = `Bid: ${bAmt} Coins • Winner Gets ${bAmt * 2}`;
             gBidLine.classList.remove("hidden");
           } else {
             gBidLine.classList.add("hidden");
@@ -7050,7 +7065,7 @@
           <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <p class="text-xs font-extrabold text-white">🎮 ${escapeHTML(ch.gameTitle || "Game")} <span class="text-amber-300 font-bold">(${secsLeft}s left)</span></p>
-              <p class="text-[11px] text-slate-300">Challenged by <strong>${escapeHTML(ch.fromName || "Player")}</strong>${Number(ch.bidCoins || 0) > 0 ? ` • <span class="text-amber-300 font-extrabold">🪙 Bid ${Number(ch.bidCoins)} (Win ${Number(ch.bidCoins) * 2})</span>` : ""}</p>
+              <p class="text-[11px] text-slate-300">Challenged by <strong>${escapeHTML(ch.fromName || "Player")}</strong>${Number(ch.bidCoins || 0) > 0 ? ` • <span class="text-amber-300 font-extrabold">Bid ${Number(ch.bidCoins)} (Win ${Number(ch.bidCoins) * 2})</span>` : ""}</p>
             </div>
             <div class="flex gap-1.5 no-select">
               <button type="button" onclick="acceptGameChallenge('${escapeHTML(ch.fromUid)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer">✅ Accept (${secsLeft}s)</button>
@@ -7075,7 +7090,7 @@
         return `
         <div class="bg-slate-900/90 border ${activePrivateFriend?.uid === f.uid ? 'border-pink-500' : 'border-slate-800'} rounded-xl p-2.5 space-y-2 transition">
           <button type="button" onclick="openPrivateChat('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}', '${escapeHTML(f.chatId)}')" class="w-full text-left flex items-center justify-between cursor-pointer">
-            <span class="text-xs font-bold text-white truncate">👤 ${escapeHTML(f.name)} ${isBlocked ? '<span class="text-[10px] text-rose-400">(Blocked)</span>' : ''}</span>
+            <span class="text-xs font-bold text-white truncate">${escapeHTML(f.name)} ${isBlocked ? '<span class="text-[10px] text-rose-400">(Blocked)</span>' : ''}</span>
             <span class="text-[10px] text-pink-400 font-semibold shrink-0">Chat →</span>
           </button>
           <div class="flex flex-wrap gap-1 no-select">
@@ -7083,10 +7098,10 @@
               ⚔️ Challenge
             </button>
             <button type="button" onclick="toggleBlockFriend('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] ${isBlocked ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/30' : 'bg-amber-600/20 text-amber-300 border-amber-500/30'} border font-bold px-2 py-0.5 rounded-lg cursor-pointer">
-              ${isBlocked ? '🔓 Unblock' : '🚫 Block'}
+              ${isBlocked ? 'Unblock' : 'Block'}
             </button>
             <button type="button" onclick="openReportFriendModal('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] bg-rose-600/20 text-rose-300 border border-rose-500/30 font-bold px-2 py-0.5 rounded-lg cursor-pointer">
-              🚩 Report
+              Report
             </button>
             <button type="button" onclick="unfriendPlayer('${escapeHTML(f.uid)}', '${escapeHTML(f.name)}')" class="text-[10px] bg-slate-800 text-slate-300 border border-slate-700 font-bold px-2 py-0.5 rounded-lg cursor-pointer">
               ✕ Unfriend
@@ -7253,7 +7268,7 @@
         box.innerHTML = `<div class="py-10 text-center space-y-2 text-slate-400">
           <div class="text-3xl">💬</div>
           <p class="text-xs font-bold text-slate-200">No messages yet</p>
-          <p class="text-[11px] text-slate-500">Online players ko friend request bhejein — Accept hote hi yahan chat list mein aa jayenge.</p>
+          <p class="text-[11px] text-slate-500">Send a friend request to any online player. Accepted friends appear here.</p>
         </div>`;
       } else {
         box.innerHTML = allFriends.map((f, idx) => {
@@ -7378,7 +7393,7 @@
         if (activePrivateFriend) {
           const isB = Boolean(blockedUsersMap[activePrivateFriend.uid] || (myFriendsMap[activePrivateFriend.uid] && myFriendsMap[activePrivateFriend.uid].blocked));
           const blkBtn = document.getElementById("chatActionBlockBtn");
-          if (blkBtn) blkBtn.innerText = isB ? "🔓 Unblock" : "🚫 Block";
+          if (blkBtn) blkBtn.innerText = isB ? "Unblock" : "Block";
         }
       }, 250);
     };
@@ -7622,12 +7637,12 @@
         renderProfileAvatarIntoEl(avEl, liveF.avatarUrl || "", friendName || "P");
       }
       const blkBtn = document.getElementById("chatActionBlockBtn");
-      if (blkBtn) blkBtn.innerText = isBlockedNow ? "🔓 Unblock" : "🚫 Block";
+      if (blkBtn) blkBtn.innerText = isBlockedNow ? "Unblock" : "Block";
       document.getElementById("privateChatHeader").innerText = (gwChatNicknamesMap && gwChatNicknamesMap[friendUid]) ? gwChatNicknamesMap[friendUid] : friendName;
       const subEl = document.getElementById("privateChatSub");
       if (subEl) {
         if (isBlockedNow) {
-          subEl.innerText = "🚫 Blocked — Unblock to chat";
+          subEl.innerText = "Blocked — unblock to chat";
           subEl.className = "text-[10px] text-rose-400 truncate";
         } else {
           const isOnlineNow = (latestOnlineList || []).some(p => p && p.uid === friendUid);
@@ -7878,6 +7893,38 @@
       });
     }
 
+    // Scroll-reveal: game tiles rise in as they enter the viewport (v69).
+    const gwRevealedTileIds = new Set();
+    const gwPrefersReducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gwTileRevealObserver = (typeof window.IntersectionObserver === "function")
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            el.classList.add("gw-in");
+            if (el.dataset.gwRid) gwRevealedTileIds.add(el.dataset.gwRid);
+            gwTileRevealObserver.unobserve(el);
+          });
+        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 })
+      : null;
+    function applyArcadeScrollReveal(grid) {
+      if (!grid || !gwTileRevealObserver || gwPrefersReducedMotion()) return;
+      Array.prototype.forEach.call(grid.children, (el, idx) => {
+        const rid = el.dataset.gwRid || (el.getAttribute("onclick") || "tile-" + idx);
+        el.dataset.gwRid = rid;
+        if (gwRevealedTileIds.has(rid)) {
+          el.classList.remove("gw-reveal");
+          el.classList.add("gw-in");
+          return;
+        }
+        if (el.classList.contains("gw-in")) return;
+        el.classList.add("gw-reveal");
+        el.style.transitionDelay = Math.min(idx * 28, 240) + "ms";
+        gwTileRevealObserver.observe(el);
+      });
+    }
+    window.applyArcadeScrollReveal = applyArcadeScrollReveal;
+
     function renderGames() {
       const grid = document.getElementById("gamesGrid");
       if (!grid) return;
@@ -7910,7 +7957,7 @@
           : `
           <div class="col-span-full glass rounded-2xl p-6 text-center space-y-2">
             <p class="text-2xl">🎮</p>
-            <p class="text-xs font-bold text-slate-300">${!hasAnyFilter ? "No games live yet. Upload a game from Studio!" : "Is filter mein abhi koi game nahi hai."}</p>
+            <p class="text-xs font-bold text-slate-300">${!hasAnyFilter ? "No games live yet. Upload a game from Studio!" : "No games match this filter."}</p>
             ${hasAnyFilter ? `<button type="button" onclick="resetAllArcadeFilters()" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white gw-force-white font-bold px-3 py-1.5 rounded-lg cursor-pointer">Show All Games</button>` : ""}
           </div>
         `;
@@ -7945,6 +7992,8 @@
           `;
         }).join("");
       }
+
+      applyArcadeScrollReveal(grid);
 
       const sel = document.getElementById("roomGameSelect");
       if (sel) {
@@ -8322,7 +8371,7 @@
                 <div class="flex items-center justify-between bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-3 py-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <button type="button" onclick="openChatProfileRing(event, this)" data-uid="${escapeHTML(p.uid)}" data-name="${escapeHTML(p.name || "Player")}" data-avatar="${escapeHTML(crAv)}" class="w-7 h-7 rounded-full bg-slate-900 border border-emerald-400/50 text-white text-[10px] font-black flex items-center justify-center overflow-hidden shrink-0 cursor-pointer">${crAv ? `<img src="${escapeHTML(crAv)}" alt="" class="w-full h-full object-cover" />` : crInit}</button>
-                    <span class="text-xs font-extrabold text-emerald-200 truncate">P${i + 1}: ${escapeHTML(p.name || "Player")} ${p.uid === r.hostUid ? "👑" : ""}</span>
+                    <span class="text-xs font-extrabold text-emerald-200 truncate">P${i + 1}: ${escapeHTML(p.name || "Player")}${p.uid === r.hostUid ? ' <span class="text-[9px] font-semibold text-sky-300">host</span>' : ""}</span>
                   </div>
                   <span class="text-[10px] font-black ${isPlayerReady ? 'text-emerald-300' : 'text-amber-300'}">${p.uid === r.hostUid ? 'HOST' : (isPlayerReady ? '✅ READY' : '⏳ WAIT')}</span>
                 </div>
@@ -9005,7 +9054,7 @@
       for (let i = 0; i < capLimit; i++) {
         const h = humans[i];
         if (h) {
-          rows.push(`<div class="flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1"><span class="font-bold text-emerald-300">P${i + 1}: 👤 ${escapeHTML(h.name || "Player")}</span><span class="text-[10px] text-emerald-400 font-extrabold">REAL</span></div>`);
+          rows.push(`<div class="flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1"><span class="font-bold text-emerald-300">P${i + 1}: ${escapeHTML(h.name || "Player")}</span><span class="text-[10px] text-emerald-400 font-extrabold">REAL</span></div>`);
         } else {
           rows.push(`<div class="flex items-center justify-between text-[11px] bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1"><span class="font-semibold text-slate-300">P${i + 1}: 🤖 Master AI Slot</span><span class="text-[10px] text-amber-300 font-bold">AUTO-AI</span></div>`);
         }
@@ -9221,7 +9270,7 @@
             return;
           }
           console.warn("GameWise chat send failed", label || "", err && (err.code || err.message));
-          try { showToast("⚠️ Message send nahi hua — net check karke dobara bhejein."); } catch (e) {}
+          try { showToast("Message not sent. Check your connection and try again."); } catch (e) {}
         });
       };
       send(0);
@@ -9402,13 +9451,13 @@
           new Promise((resolve) => setTimeout(() => resolve("__timeout__"), 4500))
         ]);
         if (snap === "__timeout__") {
-          showToast("⚠️ Room connect nahi ho paya — dobara try karein.");
+          showToast("Could not connect to the room. Try again.");
           return false;
         }
         if (snap && snap.exists()) roomData = snap.val();
       }
       if (!roomData || roomData.status === "closed") {
-        showToast("⛔ Ye room band ho chuka hai — naya room banayein.");
+        showToast("This room has closed. Create a new one.");
         return false;
       }
       if (roomData) {
@@ -9446,7 +9495,7 @@
         }
       }
       if (!assignedRole) {
-        showToast(`⛔ Room full hai (${capLimit}/${capLimit} players). Naya room banayein.`);
+        showToast(`This room is full (${capLimit}/${capLimit} players). Create a new one.`);
         return false;
       }
       myRole = assignedRole;
@@ -9919,7 +9968,7 @@
       if (isSoloRun && typeof window.showOfflineGameAdIfConfigured === "function") {
         window.showOfflineGameAdIfConfigured();
       }
-      document.getElementById("opponentBadge").innerText = isSoloRun ? `👤 ${playerName} (Solo)` : `${playerName} vs ${oppName}`;
+      document.getElementById("opponentBadge").innerText = isSoloRun ? `${playerName} (Solo)` : `${playerName} vs ${oppName}`;
       document.getElementById("matchStatusText").innerText = isSoloRun
         ? "⚡ Solo Mode (1 Player)"
         : (botFlag ? `🤖 Master AI (${GameWiseMasterAI.getRosterSummaryLabel() || "1v1"})` : `● Live Synced • ${GameWiseMasterAI.getRosterSummaryLabel() || "Live"} • #${roomId.replace("GW_", "")}`);
@@ -10066,7 +10115,7 @@
               gwActiveChallengeBid.opponentJoined = true;
             }
             const namesSummary = others.map(o => o.name || "Player").join(", ");
-            const bidTag = (gwActiveChallengeBid && gwActiveChallengeBid.roomId === roomId && !gwActiveChallengeBid.settled) ? ` • 🪙 Pot ${gwActiveChallengeBid.potCoins}` : "";
+            const bidTag = (gwActiveChallengeBid && gwActiveChallengeBid.roomId === roomId && !gwActiveChallengeBid.settled) ? ` • Pot ${gwActiveChallengeBid.potCoins}` : "";
             document.getElementById("opponentBadge").innerText = `${playerName} vs ${namesSummary}`;
             document.getElementById("matchStatusText").innerText = `● ${activeList.length} Players Live • #${roomId.replace("GW_", "")}${bidTag}`;
           } else if (peakRoomPlayersCount >= 2 && activeList.length === 1 && activeList[0].uid === currentUserUid && (Date.now() - enteredRoomAt > 6500)) {
@@ -11059,7 +11108,7 @@
     function renderStatuses(items) {
       const container = document.getElementById("statusList");
       const fallback = [
-        { user: "Admin Verified", isAdmin: true, authorEmail: OWNER_EMAIL, text: "Welcome to GameWise Global! Enjoy smooth zero-lag matches 🔥" }
+        { user: "Admin Verified", isAdmin: true, authorEmail: OWNER_EMAIL, text: "Welcome to GameWise. Pick a game and jump into a match." }
       ];
       const rawList = items.length ? items : fallback;
       // Pin Golden Admin Status cards first so Admin posts always stand out!
@@ -11067,7 +11116,7 @@
         s && (s.isAdmin === true || String(s.authorEmail || "").toLowerCase() === OWNER_EMAIL || s.user === "Arvind_Owner" || s.user === "Admin Verified")
       );
       const displayList = [...rawList].sort((a, b) => Number(isAdminStatus(b)) - Number(isAdminStatus(a)));
-      const colors = ["from-pink-600 to-rose-600", "from-indigo-600 to-sky-600", "from-violet-600 to-fuchsia-600"];
+      const colors = ["gw-status-card", "gw-status-card", "gw-status-card"];
 
       container.innerHTML = displayList.map((s, idx) => {
         if (isAdminStatus(s)) {
@@ -11076,7 +11125,7 @@
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-1">
                   <span class="inline-flex items-center gap-1 text-[10px] font-extrabold bg-slate-950/90 text-amber-300 px-2.5 py-0.5 rounded-full shadow-sm">
-                    👑 ${escapeHTML(s.user === "Arvind_Owner" ? "Admin Verified" : (s.user || "Admin Verified"))} <span class="gw-verified-tick gw-verified-tick-gold">✓</span>
+                    ${escapeHTML(s.user === "Arvind_Owner" ? "Admin Verified" : (s.user || "Admin Verified"))} <span class="gw-verified-tick gw-verified-tick-gold">✓</span>
                   </span>
                   <span class="text-[9px] font-black uppercase tracking-wider text-slate-900/80">ADMIN</span>
                 </div>
@@ -11086,7 +11135,7 @@
           `;
         }
         return `
-          <div class="shrink-0 w-48 rounded-2xl p-3.5 bg-gradient-to-br ${colors[idx % colors.length]} flex flex-col justify-between shadow border border-white/15">
+          <div class="shrink-0 w-48 rounded-2xl p-3.5 ${colors[idx % colors.length]} flex flex-col justify-between">
             <div>
               <span class="text-[10px] font-extrabold bg-black/30 text-white gw-force-white px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                 @${escapeHTML(s.user)} ${getPublicRoleBadgeHtml(s.authorEmail || "", s.roleBadge || "", Boolean(s.isVerifiedBadge), true)}
@@ -11117,7 +11166,7 @@
       });
       document.getElementById("statusInput").value = "";
       closeStatusModal();
-      showToast(isOwnerVerified ? "👑 Golden Admin Status posted live!" : "✨ Status posted live!");
+      showToast(isOwnerVerified ? "Admin status posted live." : "Status posted live.");
     };
 
     // ==================== GMAIL-PROTECTED DEVELOPER STUDIO ====================
@@ -11167,12 +11216,12 @@
       if (!codeEl) return;
       let raw = codeEl.value.trim();
       if (!raw) {
-        showToast("⚠️ Pehle apna HTML game code paste karein!");
+        showToast("Paste your HTML game code first.");
         return;
       }
       if (hasGameWiseSdkInCode(raw)) {
         updateStudioSdkBadge();
-        showToast("✅ GameWise SDK pehle se integrated hai!");
+        showToast("The GameWise SDK is already included.");
         return;
       }
       if (/<head[^>]*>/i.test(raw)) {
@@ -11202,7 +11251,7 @@
       const titleInput = document.getElementById("devGameTitle");
       const title = (titleInput && titleInput.value.trim()) || "";
       if (!title) {
-        showToast("⚠️ Game ka naam (Game Title) dalna zaroori hai! Pehle naam dalein.");
+        showToast("Enter a game title first.");
         if (titleInput) titleInput.focus();
         return;
       }
@@ -11268,7 +11317,7 @@
         document.getElementById("devGameTitle").value = "";
         document.getElementById("devGameUrl").value = "";
         clearStudioIconSelection();
-        showToast("✅ Game submitted! Admin Panel ke Pending mein show ho gaya hai.");
+        showToast("Game submitted. It is now waiting for approval.");
       }).catch((err) => {
         console.error("pending_games push error:", err);
         showToast(`⚠️ Submit error (${err.code || "permission"}): ${err.message}`);
@@ -11340,7 +11389,7 @@
       return new Promise((resolve, reject) => {
         if (!file) return reject(new Error("No file"));
         if (file.size > MAX_RAW_ICON_BYTES) {
-          return reject(new Error("Icon size 500 KB se zyada nahi ho sakta! Chhota icon chunein."));
+          return reject(new Error("Icons must be 500 KB or smaller. Choose a smaller image."));
         }
         const reader = new FileReader();
         reader.onload = function(ev) {
@@ -11396,7 +11445,7 @@
             if (bestUrl && new Blob([bestUrl]).size <= MAX_STORED_ICON_BYTES) {
               return resolve(bestUrl);
             }
-            return reject(new Error("Icon compress hone ke baad bhi 32 KB se bada hai. Thoda simple icon chunein."));
+            return reject(new Error("This icon is still over 32 KB after compression. Try a simpler image."));
           };
           img.onerror = () => reject(new Error("Invalid image file."));
           img.src = ev.target.result;
@@ -11482,7 +11531,7 @@
     window.saveEditedGameIcon = async function() {
       const { pathType, idOrKey, newIconData } = editingIconContext;
       if (!pathType || !idOrKey || !newIconData) {
-        showToast("⚠️ Pehle naya icon select karein!");
+        showToast("Select a new icon first.");
         return;
       }
       try {
@@ -11516,7 +11565,7 @@
         }
         refreshDeveloperProfileWindow();
         closeDevIconEditModal();
-        showToast("✅ Game ka icon update ho gaya!");
+        showToast("Game icon updated.");
       } catch (err) {
         showToast(`⚠️ Icon update error: ${err.message}`);
       }
