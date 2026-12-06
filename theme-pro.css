@@ -544,3 +544,94 @@ html.light-theme #gwToast { background: #0b1220 !important; border-color: #0b122
 html.light-theme #gwStickyCopyrightFooter { background: rgba(255, 255, 255, 0.95) !important; border-top-color: rgba(15, 23, 42, 0.08) !important; }
 html.light-theme #gw-splash-screen { background: radial-gradient(circle at 50% 40%, #eaf3ff 0%, #ffffff 72%) !important; }
 html.light-theme .gw-splash-title, html.light-theme .gw-splash-sub { color: #0b1220 !important; }
+
+/* ============================================================================
+   v73 — Scroll performance
+   ----------------------------------------------------------------------------
+   The Frozen Liquid Glass look is unchanged at rest. What changes is how much
+   work the phone does per scroll frame, which is what made the home feed feel
+   sticky:
+     1. the page glow is a fixed pseudo-element, so it is painted once instead
+        of being re-drawn from a `background-attachment: fixed` canvas;
+     2. nothing inside the scrolling area uses backdrop-filter any more (blur
+        over a flat dark backdrop is invisible, but it costs a full GPU pass
+        per element per frame);
+     3. the three fixed glass bars drop their blur only while the page is
+        actually moving (body.gw-scrolling), courtesy of gw-perf.js;
+     4. the per-tile scroll-reveal animation (opacity + transform + a
+        will-change layer per tile) is off on touch devices.
+   ========================================================================== */
+
+/* 1. Frozen backdrop, painted once ---------------------------------------- */
+
+html body {
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(60% 42% at 12% 4%, rgba(56, 189, 248, 0.14) 0%, rgba(5, 8, 17, 0) 68%),
+    radial-gradient(55% 40% at 88% 8%, rgba(99, 102, 241, 0.15) 0%, rgba(5, 8, 17, 0) 70%),
+    radial-gradient(50% 45% at 50% 96%, rgba(14, 165, 233, 0.09) 0%, rgba(5, 8, 17, 0) 72%);
+}
+html.light-theme body::before {
+  background-image:
+    radial-gradient(60% 45% at 15% 5%, rgba(56, 189, 248, 0.16) 0%, rgba(238, 242, 249, 0) 70%),
+    radial-gradient(55% 45% at 85% 10%, rgba(99, 102, 241, 0.14) 0%, rgba(238, 242, 249, 0) 70%);
+}
+
+/* 2. No per-element blur inside the scrolling surface ---------------------- */
+
+/* Doubled ids are deliberate: they lift this rule above every
+   `#id`/`.class` blur declaration that styles.css and this file already set,
+   without touching those files. */
+#gwMain#gwMain,
+#gwMain#gwMain *,
+#gwMain#gwMain *::before,
+#gwMain#gwMain *::after,
+#chatsThreadScreen#chatsThreadScreen,
+#chatsThreadScreen#chatsThreadScreen *,
+#arcadeScreen#arcadeScreen,
+#arcadeScreen#arcadeScreen * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 3. Fixed glass chrome gives up its blur only while the page moves -------- */
+
+body.gw-scrolling header.glass,
+body.gw-scrolling #gwStickyCopyrightFooter,
+body.gw-scrolling #gwBottomNavDock .gw-float-nav-pill,
+body.gw-scrolling #cornerMenuDropdown,
+body.gw-scrolling #gwGooeyStage {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.gw-scrolling header.glass {
+  background: linear-gradient(180deg, rgba(13, 18, 30, 0.96) 0%, rgba(8, 12, 21, 0.97) 100%) !important;
+}
+html.light-theme body.gw-scrolling header.glass {
+  background: linear-gradient(180deg, rgba(252, 253, 255, 0.97) 0%, rgba(243, 246, 251, 0.98) 100%) !important;
+}
+
+/* 4. Cheap tiles on touch ------------------------------------------------ */
+
+@media (hover: none), (max-width: 1024px) {
+  .gw-game-tile.gw-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+  .gw-game-tile {
+    transition: border-color 0.12s ease !important;
+  }
+  .gw-game-tile:hover {
+    transform: none !important;
+  }
+}
