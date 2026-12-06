@@ -339,6 +339,24 @@
     .gw-game-tile {
       transition: transform 0.12s ease, border-color 0.12s ease;
     }
+    /* v69: scroll-reveal for game tiles (progressive enhancement) */
+    .gw-game-tile.gw-reveal {
+      opacity: 0;
+      transform: translateY(16px) scale(0.985);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s ease;
+      will-change: opacity, transform;
+    }
+    .gw-game-tile.gw-in {
+      opacity: 1;
+      transform: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gw-game-tile.gw-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
     @media (hover: hover) {
       .gw-game-tile:hover {
         transform: translateY(-2px);
