@@ -314,7 +314,13 @@ function callFailReason(err) {
   const name = (err && err.name) || "";
   const code = errCode(err);
   if (name === "NotAllowedError" || name === "SecurityError") return "permission";
-  if (/permission_denied/i.test(code)) return "rules";
+  if (/permission_denied/i.test(code)) {
+    try {
+      console.warn("[GameWise Calls] permission_denied on calls/* — the deployed Realtime Database rules do not allow calls yet. " +
+        "Publish site/database.rules.json: Firebase Console → Realtime Database → Rules → paste → Publish.");
+    } catch (e) {}
+    return "rules";
+  }
   if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") return "mic-device";
   return "failed";
 }
@@ -677,7 +683,7 @@ function finishCall(reason, notifyPeer, silent) {
       permission: "Microphone and camera permission is required. Allow it in your browser settings.",
       network: "The network dropped the call. Try again with the VPN off.",
       "mic-device": "Microphone or camera is busy or missing. Close other apps and retry.",
-      rules: "Firebase rules are blocking the call. Update the 'calls' node (database.rules.json).",
+      rules: "Calls are blocked by Firebase rules. Realtime Database → Rules me database.rules.json publish karein (calls node).",
       failed: "⚠️ Call connect nahi ho payi",
       limit: "The call ended at the 45-minute limit",
       ended: "📴 Call ended"
