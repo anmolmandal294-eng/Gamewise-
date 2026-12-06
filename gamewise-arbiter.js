@@ -237,7 +237,7 @@
     if (s.repairAttempts > MAX_CAS_FAILS + 4) {
       if (!s.warnedStuck) {
         s.warnedStuck = true;
-        notify(s, "🛡️ Match sync atak gaya — ek baar game dobara kholein.");
+        notify(s, "Match sync stalled. Reopen the game once.");
         logEvent(s, { at: now, type: "stuck", reason: ctx.reason, attempts: s.repairAttempts });
       }
       return false;
