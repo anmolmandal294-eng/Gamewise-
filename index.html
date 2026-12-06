@@ -55,60 +55,61 @@
   <link rel="icon" type="image/png" sizes="512x512" href="https://anmolmandal294-eng.github.io/Gamewise-/icons/icon-512.png" />
   <link rel="shortcut icon" href="https://anmolmandal294-eng.github.io/favicon.ico" />
   <style id="gw-critical-boot-css">
-    html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    button, a, input, select, textarea, [onclick], [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    button:active:not(:disabled), [role="button"]:active { transform: scale(0.97); transition: transform 0.06s ease-out; }
+   html, body { background-color: #020617; color: #f8fafc; margin: 0; padding: 0; overflow-x: clip; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+   button, a, input, select, textarea, [onclick], [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+   button:active:not(:disabled), [role="button"]:active { transform: scale(0.97); transition: transform 0.06s ease-out; }
     .hidden { display: none !important; }
-    body.gw-booting > *:not(#gwBootCurtain) { opacity: 0 !important; pointer-events: none !important; }
+   body.gw-booting > *:not(#gwBootCurtain) { opacity: 0 !important; pointer-events: none !important; }
     #gwBootCurtain {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: #020617;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      transition: opacity 0.2s ease;
+     position: fixed;
+     inset: 0;
+     z-index: 99999;
+     background: #020617;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     gap: 12px;
+     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+     transition: opacity 0.2s ease;
     }
-    body:not(.gw-booting) #gwBootCurtain {
-      opacity: 0;
-      pointer-events: none;
+   body:not(.gw-booting) #gwBootCurtain {
+     opacity: 0;
+     pointer-events: none;
     }
     .gw-solid-modal-card {
-      background: linear-gradient(160deg, #0f172a 0%, #070d1d 100%) !important;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-      overscroll-behavior: contain;
+     background: linear-gradient(160deg, #0f172a 0%, #070d1d 100%) !important;
+     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+     overscroll-behavior: contain;
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=68"></script>
+  <script src="./gamewise-moderation.js?v=72"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=68" />
+  <link rel="stylesheet" href="./styles.css?v=72" />
+  <link rel="stylesheet" href="./theme-pro.css?v=72" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
   <div id="gwBootCurtain" aria-hidden="true"></div>
   <script>
     (function(){
-      var done = false;
-      function revealApp() {
-        if (done) return;
-        done = true;
-        document.body.classList.remove('gw-booting');
-        var c = document.getElementById('gwBootCurtain');
-        if (c) setTimeout(function(){ c.style.display = 'none'; }, 220);
+     var done = false;
+     function revealApp() {
+       if (done) return;
+       done = true;
+       document.body.classList.remove('gw-booting');
+       var c = document.getElementById('gwBootCurtain');
+       if (c) setTimeout(function(){ c.style.display = 'none'; }, 220);
       }
-      if (document.readyState === 'complete') {
-        requestAnimationFrame(function(){ requestAnimationFrame(revealApp); });
+     if (document.readyState === 'complete') {
+       requestAnimationFrame(function(){ requestAnimationFrame(revealApp); });
       } else {
-        window.addEventListener('load', function(){ requestAnimationFrame(revealApp); }, { once: true });
-        document.addEventListener('DOMContentLoaded', function(){ setTimeout(revealApp, 180); }, { once: true });
+       window.addEventListener('load', function(){ requestAnimationFrame(revealApp); }, { once: true });
+       document.addEventListener('DOMContentLoaded', function(){ setTimeout(revealApp, 180); }, { once: true });
       }
-      setTimeout(revealApp, 450);
+     setTimeout(revealApp, 450);
     })();
   </script>
   <!-- GameWise Smooth Animated Splash Screen -->
@@ -119,67 +120,67 @@
       <svg class="gw-splash-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="gwSplashGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="50%" stop-color="#6366f1"/>
-            <stop offset="100%" stop-color="#ec4899"/>
+            <stop offset="0%" stop-color="#9FD8FF"/>
+            <stop offset="50%" stop-color="#5B8DEF"/>
+            <stop offset="100%" stop-color="#2F5FCB"/>
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill="url(#gwSplashGrad)"/>
-        <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#FBBF24"/>
+        <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#E7BE84"/>
         <rect x="14" y="28" width="36" height="22" rx="11" fill="#0F172A"/>
-        <path d="M23 35V43M19 39H27" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="41" cy="37" r="2.3" fill="#F472B6"/>
-        <circle cx="45" cy="41" r="2.3" fill="#34D399"/>
+        <path d="M23 35V43M19 39H27" stroke="#9FD8FF" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="41" cy="37" r="2.3" fill="#BFE4FF"/>
+        <circle cx="45" cy="41" r="2.3" fill="#41BF9B"/>
       </svg>
     </div>
     <h1 class="gw-splash-title">Game<span>Wise</span></h1>
-    <p class="gw-splash-sub">Zero-Lag Multiplayer Arcade</p>
+    <p class="gw-splash-sub">Multiplayer Arcade</p>
     <div class="gw-splash-bar-track"><div id="gwSplashBarFill" class="gw-splash-bar-fill"></div></div>
     <p id="gwSplashStatusText" class="gw-splash-status">Preparing live games...</p>
   </div>
   <script>
     (function () {
-      document.body.classList.add('gw-app-booting');
-      var bootAt = Date.now();
-      var MIN_SPLASH_MS = 2800; // Slow, smooth ~2.8s animated logo while games & ads load behind it
-      var MAX_SPLASH_MS = 12000; // Wait up to 12s on very first slow network so "Loading live games..." never flashes!
-      var gamesReady = false;
-      var dismissed = false;
+     document.body.classList.add('gw-app-booting');
+     var bootAt = Date.now();
+     var MIN_SPLASH_MS = 2800; // Slow, smooth ~2.8s animated logo while games & ads load behind it
+     var MAX_SPLASH_MS = 12000; // Wait up to 12s on very first slow network so "Loading live games..." never flashes!
+     var gamesReady = false;
+     var dismissed = false;
 
-      function doSmoothReveal() {
-        if (dismissed) return;
-        dismissed = true;
-        var bar = document.getElementById('gwSplashBarFill');
-        if (bar) bar.classList.add('gw-bar-done');
-        var el = document.getElementById('gw-splash-screen');
-        document.body.classList.remove('gw-app-booting');
-        document.body.classList.add('gw-app-ready');
-        if (el) {
-          setTimeout(function () {
-            el.classList.add('gw-splash-hide');
+     function doSmoothReveal() {
+       if (dismissed) return;
+       dismissed = true;
+       var bar = document.getElementById('gwSplashBarFill');
+       if (bar) bar.classList.add('gw-bar-done');
+       var el = document.getElementById('gw-splash-screen');
+       document.body.classList.remove('gw-app-booting');
+       document.body.classList.add('gw-app-ready');
+       if (el) {
+         setTimeout(function () {
+           el.classList.add('gw-splash-hide');
           }, 120);
-          setTimeout(function () {
-            if (el && el.parentNode) el.parentNode.removeChild(el);
+         setTimeout(function () {
+           if (el && el.parentNode) el.parentNode.removeChild(el);
           }, 880);
         }
       }
 
-      function tryDismissIfReady() {
-        if (dismissed || !gamesReady) return;
-        var elapsed = Date.now() - bootAt;
-        var remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
-        setTimeout(doSmoothReveal, remaining);
+     function tryDismissIfReady() {
+       if (dismissed || !gamesReady) return;
+       var elapsed = Date.now() - bootAt;
+       var remaining = Math.max(0, MIN_SPLASH_MS - elapsed);
+       setTimeout(doSmoothReveal, remaining);
       }
 
-      window.__gwNotifyGamesReady = function () {
-        if (gamesReady) return;
-        gamesReady = true;
-        var st = document.getElementById('gwSplashStatusText');
-        if (st) st.textContent = 'Ready to play!';
-        requestAnimationFrame(tryDismissIfReady);
+     window.__gwNotifyGamesReady = function () {
+       if (gamesReady) return;
+       gamesReady = true;
+       var st = document.getElementById('gwSplashStatusText');
+       if (st) st.textContent = 'Ready to play!';
+       requestAnimationFrame(tryDismissIfReady);
       };
 
-      setTimeout(doSmoothReveal, MAX_SPLASH_MS);
+     setTimeout(doSmoothReveal, MAX_SPLASH_MS);
     })();
   </script>
 
@@ -188,7 +189,7 @@
   <aside id="leftEdgeAd" class="hidden xl:flex fixed left-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
     <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
     <div id="leftAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
-      Edge Ad 160x600
+     Edge Ad 160x600
     </div>
   </aside>
 
@@ -196,7 +197,7 @@
   <aside id="rightEdgeAd" class="hidden xl:flex fixed right-2 top-20 z-30 w-[160px] h-[600px] rounded-xl glass flex-col items-center justify-center p-2 text-center overflow-hidden">
     <span class="text-[9px] uppercase tracking-widest text-slate-500 mb-1 no-select">Sponsored</span>
     <div id="rightAdSlot" class="w-full h-full flex items-center justify-center text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-lg overflow-hidden">
-      Edge Ad 160x600
+     Edge Ad 160x600
     </div>
   </aside>
 
@@ -243,17 +244,17 @@
       <!-- Expanded Settings Panel (Opens cleanly beside Gooey Drops on Tune/Settings tap) -->
       <div id="cornerMenuDropdown" class="hidden absolute left-12 top-12 w-64 max-w-[calc(100vw-68px)] rounded-2xl bg-[#0a1020] border border-slate-700 shadow-[0_24px_60px_rgba(0,0,0,0.92)] p-2.5 z-[70] space-y-1.5">
         <button type="button" onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>🎮</span> <span data-i18n="menuArcade">GameWise Arcade</span>
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">sports_esports</span> <span data-i18n="menuArcade">GameWise Arcade</span>
         </button>
         <button type="button" onclick="switchTab('friends'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>👥</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">group</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
         </button>
         <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span>🌍</span> <span data-i18n="menuLounge">Global</span>
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">public</span> <span data-i18n="menuLounge">Global</span>
         </button>
         <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center justify-between">
-          <span class="flex items-center gap-2"><span>🛠️</span> <span data-i18n="menuStudio">Developer Studio</span></span>
-          <span id="menuStudioLockBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">🔒 Gmail</span>
+          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm" aria-hidden="true">code</span> <span data-i18n="menuStudio">Developer Studio</span></span>
+          <span id="menuStudioLockBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded"> Gmail</span>
         </button>
 
         <div class="my-1.5 border-t border-slate-800"></div>
@@ -261,7 +262,7 @@
         <!-- Language Option inside Menu -->
         <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
           <label for="menuLanguageSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
-            🌐 <span data-i18n="lblLanguage">Language</span>
+ <span data-i18n="lblLanguage">Language</span>
           </label>
           <select id="menuLanguageSelect" onchange="changeAppLanguage(this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none">
             <option value="en">English (EN)</option>
@@ -274,18 +275,18 @@
         <!-- Dark / Light / System Theme Toggle inside Menu -->
         <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
           <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
-            🎨 <span data-i18n="lblTheme">Theme Mode</span>
+ <span data-i18n="lblTheme">Theme Mode</span>
           </span>
           <div class="grid grid-cols-3 gap-1">
             <button type="button" onclick="setThemeMode('dark')" id="theme-btn-dark" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition">
-              🌙 Dark
-            </button>
+ Dark
+ </button>
             <button type="button" onclick="setThemeMode('light')" id="theme-btn-light" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
-              ☀️ Light
-            </button>
+ Light
+ </button>
             <button type="button" onclick="setThemeMode('system')" id="theme-btn-system" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
-              💻 Auto
-            </button>
+ Auto
+ </button>
           </div>
         </div>
 
@@ -299,7 +300,7 @@
 
         <button type="button" onclick="forceAppHardUpdate()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 flex items-center justify-between cursor-pointer">
           <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-300">refresh</span> <span>Force Update App</span></span>
-          <span class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold">v59</span>
+          <span class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold">v71</span>
         </button>
 
         <!-- Passwordless Gmail-Verified Admin Button -->
@@ -314,17 +315,17 @@
         <svg class="w-7 h-7 sm:w-9 sm:h-9 shrink-0 shadow-lg shadow-indigo-500/30 rounded-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="gwGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="50%" stop-color="#6366f1"/>
-              <stop offset="100%" stop-color="#ec4899"/>
+              <stop offset="0%" stop-color="#9FD8FF"/>
+              <stop offset="50%" stop-color="#5B8DEF"/>
+              <stop offset="100%" stop-color="#2F5FCB"/>
             </linearGradient>
           </defs>
           <rect width="64" height="64" rx="16" fill="url(#gwGrad)"/>
-          <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#FBBF24"/>
+          <path d="M22 18L27 23L32 16L37 23L42 18L40 26H24L22 18Z" fill="#E7BE84"/>
           <rect x="14" y="28" width="36" height="22" rx="11" fill="#0F172A"/>
-          <path d="M23 35V43M19 39H27" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="41" cy="37" r="2.3" fill="#F472B6"/>
-          <circle cx="45" cy="41" r="2.3" fill="#34D399"/>
+          <path d="M23 35V43M19 39H27" stroke="#9FD8FF" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="41" cy="37" r="2.3" fill="#BFE4FF"/>
+          <circle cx="45" cy="41" r="2.3" fill="#41BF9B"/>
         </svg>
         <div class="min-w-0">
           <h1 class="text-[13px] sm:text-lg font-extrabold tracking-tight leading-none whitespace-nowrap">Game<span class="gradient-text">Wise</span></h1>
@@ -359,7 +360,7 @@
       <!-- Big Hero Banner (Random Match & Room Code kept full-size) -->
       <div id="heroArcadeCard" class="rounded-2xl p-5 bg-gradient-to-r from-indigo-900/90 via-slate-900 to-sky-900/80 border border-indigo-500/25 shadow-xl shadow-indigo-950/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-bold text-sky-300 bg-sky-500/15 px-2.5 py-0.5 rounded-full">Zero-Lag Global Sync Engine</span>
+          <span data-i18n="heroBadge" class="text-[11px] uppercase tracking-wider font-semibold text-sky-300 bg-sky-500/15 px-2.5 py-0.5 rounded-full">Live multiplayer</span>
           <h2 data-i18n="heroTitle" class="text-xl sm:text-2xl font-extrabold mt-1.5 text-white">Play Live With Anyone</h2>
           <p data-i18n="heroSubtitle" class="text-xs sm:text-sm text-slate-200 mt-1">Match with global players in real-time, send friend requests, and chat privately.</p>
         </div>
@@ -415,13 +416,13 @@
       <!-- Incoming 60s Game Challenges Banner -->
       <div id="incomingGameChallengesBox" class="hidden glass rounded-2xl p-4 border border-amber-500/35 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-amber-300">⚔️ Incoming Game Challenges (60s Limit)</h3>
+          <h3 class="text-sm font-extrabold text-amber-300"> Incoming Game Challenges (60s Limit)</h3>
           <span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full">Expires in 60s</span>
         </div>
         <div id="incomingGameChallengesList" class="space-y-2"></div>
       </div>
       <div id="incomingRequestsBox" class="hidden glass rounded-2xl p-4 border border-pink-500/30">
-        <h3 data-i18n="incomingReqTitle" class="text-sm font-extrabold text-pink-400 mb-2.5">🔔 Incoming Friend Requests</h3>
+        <h3 data-i18n="incomingReqTitle" class="text-sm font-extrabold text-pink-400 mb-2.5"> Incoming Friend Requests</h3>
         <div id="incomingRequestsList" class="space-y-2"></div>
       </div>
 
@@ -432,7 +433,7 @@
           <h3 data-i18n="liveOnlineTitle" class="text-sm sm:text-base font-extrabold text-emerald-400"><span class="gw-ico text-emerald-400" aria-hidden="true">sensors</span> Live Online Players</h3>
           <button type="button" onclick="switchTab('chats')" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 cursor-pointer"><span class="gw-ico gw-ico-sm" aria-hidden="true">chat_bubble</span> Go to Chats →</button>
         </div>
-        <p class="text-[11px] text-slate-400">Online players ko friend request bhejein — accepted friends aapke <strong>Chats</strong> tab mein dikhenge.</p>
+        <p class="text-[11px] text-slate-400">Send a request to any online player. Accepted friends appear in your <strong>Chats</strong> tab.</p>
         <div id="onlinePlayersList" class="space-y-2 max-h-[60dvh] smooth-scroll"></div>
       </div>
     </section>
@@ -462,7 +463,7 @@
         <div class="relative">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><span class="gw-ico gw-ico-sm" aria-hidden="true">search</span></span>
           <input id="chatsSearchInput" type="text" autocomplete="off" oninput="handleChatsInstantSearch()" placeholder="Search friends or online players..." class="w-full bg-slate-900/95 border border-slate-800 focus:border-indigo-500/60 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
-          <button type="button" id="chatsSearchClearBtn" onclick="clearChatsSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold px-1 cursor-pointer">✕</button>
+          <button type="button" id="chatsSearchClearBtn" onclick="clearChatsSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold px-1 cursor-pointer"></button>
         </div>
 
         <!-- Borderless Professional DM List -->
@@ -485,7 +486,7 @@
             <button type="button" onclick="backToChatsInbox()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white text-sm font-black flex items-center justify-center cursor-pointer">←</button>
             <div>
               <h3 class="text-sm sm:text-base font-extrabold text-white">Message &amp; Friend Requests</h3>
-              <p class="text-[10px] text-slate-400">Accept karne par player seedhe aapki Chats list mein aa jayega.</p>
+              <p class="text-[10px] text-slate-400">Accepted players move straight into your Chats list.</p>
             </div>
           </div>
           <span id="chatsReqScreenBadge" class="text-[10px] font-extrabold bg-rose-600/20 text-rose-400 border border-rose-500/35 px-2 py-0.5 rounded-full">0 Pending</span>
@@ -500,7 +501,7 @@
       <div class="glass rounded-2xl p-4">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 data-i18n="statusTitle" class="text-sm font-bold text-white">✨ GameWise 24h Text Status</h3>
+            <h3 data-i18n="statusTitle" class="text-sm font-bold text-white"> GameWise 24h Text Status</h3>
             <p data-i18n="statusSub" class="text-[11px] text-slate-400">Share your mood or game challenge (Live synced)</p>
           </div>
           <button type="button" onclick="openStatusModal()" data-i18n="btnPostStatus" class="text-xs bg-pink-600 hover:bg-pink-500 text-white font-bold px-3 py-2 rounded-lg transition no-select cursor-pointer">
@@ -514,11 +515,11 @@
         <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 no-select">
           <div class="flex gap-2">
             <button type="button" onclick="switchChatRoom('hindi')" id="chat-btn-hindi" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer">
-              🇮🇳 Hindi Chat
-            </button>
+ Hindi Chat
+ </button>
             <button type="button" onclick="switchChatRoom('global')" id="chat-btn-global" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer">
-              🌍 Global Chat
-            </button>
+ Global Chat
+ </button>
           </div>
           <span class="text-[11px] text-emerald-400 font-semibold">● Live • 24h Auto-Clear</span>
         </div>
@@ -532,7 +533,7 @@
         <form onsubmit="sendLoungeMessage(event)" class="p-3 bg-slate-950/60 border-t border-slate-800 flex gap-2">
           <input id="loungeInput" type="text" maxlength="140" placeholder="Type message in Global Chat..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
           <button type="submit" data-i18n="btnSend" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition no-select">
-            Send
+           Send
           </button>
         </form>
       </div>
@@ -543,18 +544,16 @@
       <div class="glass rounded-2xl p-4 sm:p-5 border border-indigo-500/25 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div id="devAvatarBadge" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-indigo-600 flex items-center justify-center text-lg font-extrabold text-white shrink-0">
-              🔒
-            </div>
+            <div id="devAvatarBadge" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-indigo-600 flex items-center justify-center text-lg font-extrabold text-white shrink-0"><span class="gw-ico text-lg text-white" aria-hidden="true">lock</span></div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 id="devAccountName" class="text-sm font-extrabold text-white">Developer Studio Locked</h3>
                 <span id="devVerifiedPill" class="hidden text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  ✓ Verified Gmail Account
-                </span>
+ Verified Gmail Account
+ </span>
                 <span id="devLockedPill" class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                  🔒 Gmail Login Required
-                </span>
+ Gmail Login Required
+ </span>
               </div>
               <p id="devAccountEmail" class="text-[11px] text-slate-400 mt-0.5">Verify your real @gmail.com Google account to unlock game uploading and User Profile stats.</p>
             </div>
@@ -572,44 +571,44 @@
             </button>
 
             <button id="devGoogleLogoutBtn" type="button" onclick="signOutDeveloperGoogle()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
-              Logout
+             Logout
             </button>
           </div>
         </div>
 
         <div class="rounded-xl bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-emerald-500/10 border border-amber-500/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-base">💰</span>
+            <span class="text-base"></span>
             <div>
               <p class="text-xs font-extrabold text-amber-300">External Developer Ad Revenue — Coming Soon</p>
               <p class="text-[11px] text-slate-400">Track uploaded, pending & accepted games in your User Profile window. External developer ad revenue system is Coming Soon.</p>
             </div>
           </div>
           <span id="devSubmittedCountBadge" class="text-[11px] font-bold bg-slate-900/90 border border-slate-700 text-amber-300 px-2.5 py-1 rounded-lg w-fit shrink-0">
-            🔒 Locked
-          </span>
+ Locked
+ </span>
         </div>
       </div>
 
       <div id="studioLockedGateCard" class="glass rounded-2xl p-6 sm:p-8 border border-amber-500/30 text-center space-y-4">
         <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-2xl animate-float-slow">
-          🛡️
+          <span class="gw-ico text-3xl text-amber-300" aria-hidden="true">verified_user</span>
         </div>
         <div class="max-w-md mx-auto space-y-1.5">
           <h3 class="text-base sm:text-lg font-extrabold text-white">Real Gmail Verification Required</h3>
           <p class="text-xs text-slate-400 leading-relaxed">
-            Spam aur fake email entries rokne ke liye Developer Studio aur User Profile tabhi khulenge jab aap apne asli <strong class="text-amber-300">@gmail.com</strong> Google account se verify karenge.
+           Developer Studio and your profile unlock once you verify a real <strong class="text-amber-300">@gmail.com</strong> Google account. This keeps spam and fake submissions out.
           </p>
         </div>
         <button type="button" onclick="signInDeveloperWithGoogle()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition inline-flex items-center gap-2 cursor-pointer">
-          <span>🔐</span> <span>Sign In With Google (Gmail) to Unlock</span>
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">lock_open</span> <span>Sign in with Google to unlock</span>
         </button>
       </div>
 
       <div id="studioUnlockedWorkspace" class="hidden glass rounded-2xl p-4 sm:p-6">
         <div class="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white">🛠️ GameWise Developer Studio</h2>
+            <h2 data-i18n="studioTitle" class="text-lg font-extrabold text-white"> GameWise Developer Studio</h2>
             <p data-i18n="studioSub" class="text-xs text-slate-400">Upload your single-file HTML5 game—test it in Fullscreen Zero-Lag Preview before publishing.</p>
           </div>
 
@@ -618,24 +617,24 @@
         <div class="rounded-xl bg-sky-500/10 border border-sky-500/30 p-3 mt-4 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="text-base">🔌</span>
+              <span class="text-base"></span>
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">GameWise Universal SDK v3.5 (Auto-AI & Zero-Lag Multiplayer Sync)</h4>
-                <p class="text-[11px] text-slate-300">Single-file HTML me SDK upload par <strong>automatically integrate</strong> ho jata hai. Hosted URL games ke <code>&lt;head&gt;</code> me ye script tag lagayein taaki full Auto-AI &amp; turn sync mile.</p>
+                <h4 class="text-xs font-extrabold text-sky-300">GameWise SDK v3.5</h4>
+                <p class="text-[11px] text-slate-300">Single-file uploads get the SDK <strong>injected automatically</strong>. For hosted games, add this script tag to the <code>&lt;head&gt;</code> to enable AI and turn sync.</p>
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5 no-select">
               <button type="button" onclick="autoInjectGameWiseSDK()" id="btnAutoInjectSdk" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-lg transition cursor-pointer">
-                ⚡ Auto-Inject SDK
-              </button>
+ Auto-Inject SDK
+ </button>
               <button type="button" onclick="copyGameWiseSdkSnippet()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
-                📋 Copy URL Script Tag
-              </button>
+ Copy URL Script Tag
+ </button>
             </div>
           </div>
           <div class="flex items-center justify-between text-[11px] bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
             <code class="text-[10px] text-amber-300 truncate">&lt;script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"&gt;&lt;/script&gt;</code>
-            <span id="studioSdkStatusBadge" class="text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2">✅ SDK Ready</span>
+            <span id="studioSdkStatusBadge" class="text-[10px] font-extrabold text-emerald-400 shrink-0 ml-2"> SDK Ready</span>
           </div>
         </div>
 
@@ -648,18 +647,16 @@
               </div>
               <div class="flex items-center gap-2 no-select">
                 <label class="cursor-pointer text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-bold transition">
-                  🖼️ Choose Icon
-                  <input id="devIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleStudioIconUpload(event)" class="hidden" />
+ Choose Icon
+ <input id="devIconFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleStudioIconUpload(event)" class="hidden" />
                 </label>
                 <button type="button" onclick="clearStudioIconSelection()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                  Reset
+                 Reset
                 </button>
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <div id="devIconPreviewBox" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
-                🕹️
-              </div>
+              <div id="devIconPreviewBox" class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0"><span class="gw-ico text-2xl text-slate-400" aria-hidden="true">sports_esports</span></div>
               <p id="devIconStatusText" class="text-[11px] text-emerald-400 font-semibold">Default icon active (0 KB)</p>
             </div>
           </div>
@@ -684,8 +681,8 @@
               <label class="block text-xs font-bold text-slate-300 mb-1">Screen Orientation</label>
               <select id="devGameOrientation" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
                 <option value="auto">Auto (Responsive)</option>
-                <option value="portrait">📱 Portrait (Vertical)</option>
-                <option value="landscape">📺 Landscape (Horizontal)</option>
+                <option value="portrait"> Portrait (Vertical)</option>
+                <option value="landscape"> Landscape (Horizontal)</option>
               </select>
             </div>
 
@@ -700,11 +697,11 @@
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">Player Capacity (1P / 2P / 3P / 4P)</label>
               <select id="devGameMaxPlayers" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
-                <option value="auto">🤖 Auto Detect (1P/2P/3P/4P)</option>
-                <option value="1">👤 1 Player (Solo — No Bot)</option>
-                <option value="2">👥 2 Players (1v1)</option>
-                <option value="3">👨‍👩‍👦 3 Players (1v1v1)</option>
-                <option value="4">👨‍👩‍👧‍👦 4 Players (Squad)</option>
+                <option value="auto"> Auto Detect (1P/2P/3P/4P)</option>
+                <option value="1"> 1 Player (Solo — No Bot)</option>
+                <option value="2"> 2 Players (1v1)</option>
+                <option value="3"> 3 Players (1v1v1)</option>
+                <option value="4"> 4 Players (Squad)</option>
               </select>
             </div>
           </div>
@@ -714,17 +711,17 @@
               <label data-i18n="lblPasteCode" class="text-xs font-bold text-slate-300">Single-File HTML/JS Game Code *</label>
               <div class="flex items-center gap-2 no-select">
                 <label class="cursor-pointer text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold transition">
-                  📂 Load .html File
-                  <input type="file" accept=".html,.htm,text/html" onchange="loadHtmlFileIntoStudio(event)" class="hidden" />
+ Load .html File
+ <input type="file" accept=".html,.htm,text/html" onchange="loadHtmlFileIntoStudio(event)" class="hidden" />
                 </label>
                 <button type="button" onclick="clearDevCode()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">
-                  Clear
+                 Clear
                 </button>
               </div>
             </div>
             <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"></script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Smooth scroll enabled • Supports full HTML5 Canvas, WebGL & Audio</span>
+              <span>Supports Canvas, WebGL and audio</span>
               <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
             </div>
           </div>
@@ -733,16 +730,16 @@
             <label class="block text-xs font-bold text-slate-300">Playable HTTPS Game URL (Hosted Link) *</label>
             <input id="devGameUrl" type="url" placeholder="https://username.github.io/my-game/" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
             <p class="text-[11px] text-sky-300">
-              💡 Tip: GitHub host URL ke saath upar <strong>Choose Icon</strong> se apna icon zaroor match karein taaki Arcade aur Profile mein aapka hi icon dikhe.
+             Tip: for hosted games, pick an icon above as well so your artwork appears in the arcade and on your profile.
             </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 no-select">
             <button type="button" onclick="openDeveloperFullscreenPreview()" class="bg-gradient-to-r from-sky-500 to-cyan-600 hover:opacity-95 text-slate-950 font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
-              🖥️ <span data-i18n="btnPreview">Full-Screen Optimized Preview</span>
+ <span data-i18n="btnPreview">Full-Screen Optimized Preview</span>
             </button>
             <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-extrabold text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2 cursor-pointer">
-              🚀 <span data-i18n="btnUploadGame">Submit Game for Approval</span>
+ <span data-i18n="btnUploadGame">Submit Game for Approval</span>
             </button>
           </div>
         </form>
@@ -790,22 +787,22 @@
     <div class="px-4 pb-3.5 safe-top-pad border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="profileWinAvatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-base font-extrabold text-white shrink-0 overflow-hidden animate-pulse-ring">
-          👨‍💻
-        </div>
+ 
+ </div>
         <div class="truncate">
           <div class="flex items-center gap-1.5 flex-wrap">
             <h2 id="profileWinName" class="text-sm sm:text-base font-extrabold text-white truncate">Developer Profile</h2>
             <span id="profileWinRoleBadge" class="hidden shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full"></span>
             <button type="button" id="ownerRenameDevProfileBtn" onclick="openOwnerDevRenameModal()" class="hidden shrink-0 text-[10px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg transition cursor-pointer" title="Admin Only: Rename Developer Profile">
-              ✏️ Rename
-            </button>
+ Rename
+ </button>
           </div>
           <p id="profileWinEmail" class="text-[11px] text-sky-300 truncate">verified@gmail.com</p>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" onclick="signOutDeveloperGoogle()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">
-          Logout
+         Logout
         </button>
         <button type="button" onclick="closeDeveloperProfileWindow()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
           ← Back
@@ -836,7 +833,7 @@
 
         <div class="glass rounded-2xl p-4 text-center border border-pink-500/25 transition duration-200 hover:-translate-y-0.5 hover:border-pink-400/50">
           <span class="inline-block text-[9px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full mb-1">
-            Coming Soon
+           Coming Soon
           </span>
           <p class="text-[11px] text-slate-400">Ad Revenue</p>
           <p id="profStatRevenue" class="text-lg sm:text-xl font-extrabold text-pink-400 mt-0.5">Coming Soon</p>
@@ -848,24 +845,24 @@
       <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-pink-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <span class="text-base">💼</span>
+            <span class="text-base"></span>
             <h3 class="text-xs sm:text-sm font-extrabold text-amber-300">Developer Per-Game Ad Revenue — Coming Soon</h3>
           </div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            Kis game par kitna ad revenue aaya hai, iska external developer payout & revenue system abhi <strong>Coming Soon</strong> par hai. Abhi aap apne games ke <strong>Pending</strong>, <strong>Accepted</strong> aur <strong>Total Submitted</strong> counts real-time dekh sakte hain.
+           Per-game developer payouts are <strong>coming soon</strong>. You can already track <strong>Pending</strong>, <strong>Accepted</strong> and <strong>Total Submitted</strong> counts in real time.
           </p>
         </div>
         <span class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl shrink-0">
-          ⏳ Coming Soon
-        </span>
+ Coming Soon
+ </span>
       </div>
 
       <!-- Per-Game Breakdown: Pending / Accepted + Ad Revenue (Coming Soon) -->
       <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-extrabold text-white">🕹️ My Games & Revenue Status</h3>
-            <p class="text-[11px] text-slate-400">Har game ka status (Pending / Accepted) aur developer ad revenue (Coming Soon) yahan dikhega.</p>
+            <h3 class="text-sm font-extrabold text-white"> My Games & Revenue Status</h3>
+            <p class="text-[11px] text-slate-400">Approval status and revenue for each of your games.</p>
           </div>
           <button type="button" onclick="closeDeveloperProfileWindow(); switchTab('studio');" class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
             + Add Game
@@ -887,8 +884,8 @@
           <div class="flex items-center gap-1.5">
             <h3 id="previewModalGameTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Game Full-Screen Preview</h3>
             <span id="previewModeBadge" class="hidden md:inline-block text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">
-              ⚡ Zero-Lag
-            </span>
+ Zero-Lag
+ </span>
           </div>
           <p id="previewModalSub" class="text-[10px] text-slate-400 truncate">Portrait & Landscape Full-Screen Ready</p>
         </div>
@@ -896,24 +893,24 @@
 
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 flex-wrap justify-end">
         <button type="button" id="previewOrientationToggleBtn" onclick="cyclePreviewOrientation()" class="bg-indigo-600/90 hover:bg-indigo-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition cursor-pointer" title="Switch Auto / Portrait / Landscape">
-          ✨ Auto
-        </button>
+ Auto
+ </button>
         <button type="button" id="previewTrueFullscreenBtn" onclick="togglePreviewNativeFullscreen()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Full Screen">
-          ⛶ Full
-        </button>
+ Full
+ </button>
         <button type="button" onclick="reloadDedicatedPreview()" class="bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-bold px-2 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Restart Game">
-          🔄
-        </button>
+ 
+ </button>
         <button type="button" onclick="togglePreviewHeaderCollapse(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold px-2 py-1.5 rounded-xl border border-slate-700 transition cursor-pointer" title="Hide Bar for Max Screen">
           ▲
         </button>
         <div id="adminPreviewActionGroup" class="hidden flex items-center gap-1">
           <button type="button" onclick="approveFromAdminPreview()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow transition cursor-pointer">
-            ✅ Approve
-          </button>
+ Approve
+ </button>
           <button type="button" onclick="rejectFromAdminPreview()" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow transition cursor-pointer">
-            🗑️ Reject
-          </button>
+ Reject
+ </button>
         </div>
       </div>
     </div>
@@ -921,14 +918,14 @@
     <!-- Floating Mini Pill when Header Bar is Hidden for Ultra-Clean Fullscreen -->
     <div id="previewFloatingRestoreControls" class="hidden fixed top-2 right-2 z-30 flex items-center gap-1.5 no-select">
       <button type="button" onclick="cyclePreviewOrientation()" id="previewFloatingOrientBtn" class="bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md text-sky-300 border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
-        📺 Rotate
-      </button>
+ Rotate
+ </button>
       <button type="button" onclick="togglePreviewHeaderCollapse(false)" class="bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md text-white border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
         ▼ Controls
       </button>
       <button type="button" onclick="closeDedicatedPreviewModal()" class="bg-rose-600/80 hover:bg-rose-500 backdrop-blur-md text-white border border-white/20 text-[10px] font-extrabold px-2.5 py-1.5 rounded-full shadow-lg cursor-pointer">
-        ✕
-      </button>
+ 
+ </button>
     </div>
 
     <div id="fullscreenPreviewViewport" class="flex-1 w-full h-full bg-black relative overflow-hidden gpu-layer">
@@ -942,38 +939,38 @@
   <div id="adminFullScreenWindow" class="hidden fixed inset-0 z-50 bg-[#020617] flex flex-col overflow-hidden">
     <div class="px-4 pb-3.5 safe-top-pad border-b border-slate-800 bg-slate-900 flex items-center justify-between no-select shrink-0">
       <div class="flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">🛡️</span>
+        <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg"></span>
         <div>
           <h2 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Admin Control Center</h2>
           <p class="text-[11px] text-slate-400">Owner: Arvind Kumar • Full Active Ad & App Control</p>
         </div>
       </div>
       <button type="button" onclick="closeAdminWindow()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
-        ✕ Close
-      </button>
+ Close
+ </button>
     </div>
 
     <!-- Clean Section Navigation Bar inside Admin Panel -->
     <div class="px-3 sm:px-6 py-2.5 border-b border-slate-800 bg-slate-900/90 no-select shrink-0">
       <div class="max-w-4xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button type="button" onclick="switchAdminSection('pending')" id="admin-tab-pending" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shrink-0 transition cursor-pointer">
-          ⏳ Pending Games
-        </button>
+ Pending Games
+ </button>
         <button type="button" onclick="switchAdminSection('games')" id="admin-tab-games" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
-          🎮 Active Games
-        </button>
+ Active Games
+ </button>
         <button type="button" onclick="switchAdminSection('devs')" id="admin-tab-devs" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
-          👨‍💻 Developers &amp; Badges
-        </button>
+ Developers &amp; Badges
+ </button>
         <button type="button" onclick="switchAdminSection('reports')" id="admin-tab-reports" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
-          🚩 Reports &amp; Ban
-        </button>
+ Reports &amp; Ban
+ </button>
         <button type="button" onclick="switchAdminSection('blocker')" id="admin-tab-blocker" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
-          🚫 Popup Block
-        </button>
+ Popup Block
+ </button>
         <button type="button" onclick="switchAdminSection('ads')" id="admin-tab-ads" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-300 hover:text-white shrink-0 transition cursor-pointer">
-          💰 Ads Control
-        </button>
+ Ads Control
+ </button>
       </div>
     </div>
 
@@ -1003,8 +1000,8 @@
         <div class="glass rounded-2xl p-5 border border-indigo-500/30">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h3 class="text-sm font-bold text-white">⏳ Pending Developer Game Approvals</h3>
-              <p class="text-[11px] text-slate-400">Developer logout kar de tab bhi yahan uska Gmail Name, Gmail ID aur Game Approval dikhega. Preview, Approve ya Reject karein.</p>
+              <h3 class="text-sm font-bold text-white"> Pending Developer Game Approvals</h3>
+              <p class="text-[11px] text-slate-400">Submissions keep the developer's Gmail name and ID even after they log out. Preview, approve or reject.</p>
             </div>
             <span id="pendingCount" class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Pending</span>
           </div>
@@ -1017,8 +1014,8 @@
         <div class="glass rounded-2xl p-5 border border-sky-500/30">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h3 class="text-sm font-bold text-white">🎮 All Active Games on App (Complete List)</h3>
-              <p class="text-[11px] text-slate-400">Yahan app ke sabhi live games ki list hai. Agar koi game kaam na kare toh yahan se Preview ya Remove kar sakte hain.</p>
+              <h3 class="text-sm font-bold text-white"> All Active Games on App (Complete List)</h3>
+              <p class="text-[11px] text-slate-400">Every game that is live on the platform. Preview any title or remove the ones that fail.</p>
             </div>
             <span id="allGamesAdminBadge" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Active</span>
           </div>
@@ -1031,8 +1028,8 @@
         <div class="glass rounded-2xl p-5 border border-amber-500/35 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-amber-300">🏆 Popularity &amp; Developer Verified Badge Control</h3>
-              <p class="text-[11px] text-slate-400">Jis developer ke games sabse zyada khele jaate hain, uske liye yahan automatic <strong>Verified Badge Suggestion</strong> aayega. Sirf Admin hi Verified Badge de ya hata sakte hain.</p>
+              <h3 class="text-sm font-extrabold text-amber-300"> Popularity &amp; Developer Verified Badge Control</h3>
+              <p class="text-[11px] text-slate-400">The most played developers get an automatic <strong>verified badge suggestion</strong>. Only an admin can grant or revoke the badge.</p>
             </div>
             <span id="adminVerifiedDevsCount" class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Verified</span>
           </div>
@@ -1043,8 +1040,8 @@
         <div class="glass rounded-2xl p-5 border border-emerald-500/30">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h3 class="text-sm font-bold text-white">👨‍💻 Active Gmail Logged-In Developers</h3>
-              <p class="text-[11px] text-slate-400">Jo developer Gmail se login karega woh yahan dikhega; logout karte hi yahan se turant hat jayega.</p>
+              <h3 class="text-sm font-bold text-white"> Active Gmail Logged-In Developers</h3>
+              <p class="text-[11px] text-slate-400">Developers currently signed in with Google. They disappear the moment they sign out.</p>
             </div>
             <span id="devDirectoryBadge" class="text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Active</span>
           </div>
@@ -1057,15 +1054,15 @@
         <div class="glass rounded-2xl p-5 border border-rose-500/35 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-rose-400">🚩 Player Reports &amp; 7-Day Auto-Ban Center</h3>
-              <p class="text-[11px] text-slate-400">Kisi bhi player ko <strong>10 se zyada reports (11+)</strong> milte hi woh automatically <strong>7 days</strong> ke liye ban ho jata hai. Sabhi reports aur violations yahan live dikhenge.</p>
+              <h3 class="text-sm font-extrabold text-rose-400"> Player Reports &amp; 7-Day Auto-Ban Center</h3>
+              <p class="text-[11px] text-slate-400">A player who receives <strong>more than 10 reports</strong> is suspended automatically for <strong>7 days</strong>. All reports and violations appear here in real time.</p>
             </div>
             <span id="adminReportsCountBadge" class="text-xs bg-rose-500/20 text-rose-300 px-2.5 py-0.5 rounded-full font-bold shrink-0">0 Reports</span>
           </div>
           <div id="adminReportsList" class="space-y-2.5 max-h-72 smooth-scroll"></div>
           <div class="pt-3 border-t border-slate-800 space-y-2">
             <div class="flex items-center justify-between">
-              <h4 class="text-xs font-extrabold text-amber-300">🚫 Currently Banned Players (7-Day Auto / Manual)</h4>
+              <h4 class="text-xs font-extrabold text-amber-300"> Currently Banned Players (7-Day Auto / Manual)</h4>
               <span id="adminBannedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Banned</span>
             </div>
             <div id="adminBannedPlayersList" class="space-y-2 max-h-48 smooth-scroll"></div>
@@ -1075,8 +1072,8 @@
           <div class="pt-3 border-t border-slate-800 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">🛡️ Auto-Moderation (20 Languages • 5-Strike Mute &amp; Device Ban)</h4>
-                <p class="text-[10px] text-slate-400">5 strikes par 24h chat mute, uske baad dobara violation par permanent device ban. Zero DB load.</p>
+                <h4 class="text-xs font-extrabold text-sky-300"> Auto-Moderation (20 Languages 5-Strike Mute &amp; Device Ban)</h4>
+                <p class="text-[10px] text-slate-400">Five strikes trigger a 24-hour chat mute; the next violation bans the device.</p>
               </div>
               <button type="button" id="adminAutoModToggleBtn" onclick="toggleAdminAutoModeration()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl shrink-0 cursor-pointer">● ON</button>
             </div>
@@ -1100,7 +1097,7 @@
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <h5 class="text-[11px] font-extrabold text-amber-300">🔇 24-Hour Muted Players (Strike 5/5)</h5>
+                <h5 class="text-[11px] font-extrabold text-amber-300"> 24-Hour Muted Players (Strike 5/5)</h5>
                 <span id="adminMutedCountBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">0 Muted</span>
               </div>
               <div id="adminMutedPlayersList" class="space-y-1.5 max-h-36 smooth-scroll"></div>
@@ -1108,7 +1105,7 @@
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <h5 class="text-[11px] font-extrabold text-rose-400">⛔ Permanently Device-Banned Users</h5>
+                <h5 class="text-[11px] font-extrabold text-rose-400"> Permanently Device-Banned Users</h5>
                 <span id="adminDeviceBannedCountBadge" class="text-[10px] bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full font-bold">0 Devices</span>
               </div>
               <div id="adminDeviceBannedList" class="space-y-1.5 max-h-36 smooth-scroll"></div>
@@ -1122,25 +1119,25 @@
         <div class="glass rounded-2xl p-5 border border-fuchsia-500/35 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-extrabold text-fuchsia-300">🚫 Game Internal Win / Lose / Draw Popup Blocker</h3>
-              <p class="text-[11px] text-slate-400 mt-0.5">Sabhi games ke andar ke khud ke Win, Lose, Draw aur Game Over popups ko automatic block karta hai, taaki sirf <strong>GameWise ka official animated result popup</strong> dikhe.</p>
+              <h3 class="text-sm font-extrabold text-fuchsia-300"> Game Internal Win / Lose / Draw Popup Blocker</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">Blocks the win, lose, draw and game-over screens built into each game so that only the <strong>GameWise result screen</strong> appears.</p>
             </div>
             <button type="button" id="adminPopupBlockerToggleBtn" onclick="toggleAdminPopupBlocker()" class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
-              ✅ Blocker Active (ON)
-            </button>
+ Blocker Active (ON)
+ </button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
             <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-              <p class="font-extrabold text-emerald-400">🏆 Win / Victory Popups</p>
-              <p class="text-slate-400 mt-1">Game ka apna win modal hide hoga; sirf GameWise ka official Trophy popup chalega.</p>
+              <p class="font-extrabold text-emerald-400"> Win / Victory Popups</p>
+              <p class="text-slate-400 mt-1">The game's own win modal is hidden in favour of the GameWise result screen.</p>
             </div>
             <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-              <p class="font-extrabold text-rose-400">💔 Lose / Game Over Popups</p>
-              <p class="text-slate-400 mt-1">Duplicate lose / defeat overlays automatically suppress ho jayenge.</p>
+              <p class="font-extrabold text-rose-400"> Lose / Game Over Popups</p>
+              <p class="text-slate-400 mt-1">Duplicate lose and defeat overlays are suppressed.</p>
             </div>
             <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-              <p class="font-extrabold text-amber-300">🤝 Draw / Play Again Banners</p>
-              <p class="text-slate-400 mt-1">Internal draw status popups block rahenge aur GameWise ka smooth Rematch chalega.</p>
+              <p class="font-extrabold text-amber-300"> Draw / Play Again Banners</p>
+              <p class="text-slate-400 mt-1">Internal draw screens are suppressed and the GameWise rematch flow takes over.</p>
             </div>
           </div>
         </div>
@@ -1151,8 +1148,8 @@
         <div class="glass rounded-2xl p-5 border border-amber-500/30 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-extrabold text-amber-400">💰 Owner Ad Revenue &amp; Edge-Ad Control (Adsterra / AdSense)</h3>
-              <p class="text-[11px] text-slate-400">Owner ke liye koi Coming Soon nahi — yahan se apni ad scripts paste karke jab chahein live ad revenue aur banners chalayein.</p>
+              <h3 class="text-sm font-extrabold text-amber-400"> Owner Ad Revenue &amp; Edge-Ad Control (Adsterra / AdSense)</h3>
+              <p class="text-[11px] text-slate-400">Paste your ad scripts here to run live banners and rewarded ads at any time.</p>
             </div>
             <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full shrink-0">● Live Active</span>
           </div>
@@ -1168,48 +1165,48 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
             <div>
-              <label class="block text-[11px] font-bold text-amber-300 mb-1">🪙 Rewarded Ad Direct Link / URL (Required if not using H5 Ads)</label>
+              <label class="block text-[11px] font-bold text-amber-300 mb-1"> Rewarded Ad Direct Link / URL (Required if not using H5 Ads)</label>
               <input id="ownerRewardedAdUrlInput" type="url" placeholder="https://... (Blank = Ad Not Available until real ad added)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-amber-200" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-amber-300 mb-1">🎯 Daily Rewarded Ads Limit per Player</label>
+              <label class="block text-[11px] font-bold text-amber-300 mb-1"> Daily Rewarded Ads Limit per Player</label>
               <input id="ownerDailyAdLimitInput" type="number" min="1" max="50" value="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
             <div class="md:col-span-2">
-              <label class="block text-[11px] font-bold text-sky-300 mb-1">📴 Offline Games Ad URL / Script (15–20s Pre-Game Ad)</label>
+              <label class="block text-[11px] font-bold text-sky-300 mb-1"> Offline Games Ad URL / Script (15–20s Pre-Game Ad)</label>
               <input id="ownerOfflineAdUrlInput" type="text" placeholder="https://... or Ad HTML (Blank = No Offline Ad)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-sky-200" />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-[11px] font-bold text-sky-300 mb-1">⏱️ Ad Secs</label>
+                <label class="block text-[11px] font-bold text-sky-300 mb-1"> Ad Secs</label>
                 <input id="ownerOfflineAdDurationInput" type="number" min="5" max="30" value="15" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-[11px] text-white font-bold" />
               </div>
               <div class="flex flex-col justify-end">
                 <button type="button" id="ownerOfflineAdsToggleBtn" onclick="toggleOwnerOfflineAdsFlag()" class="w-full bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold py-2 px-2 rounded-xl cursor-pointer">
-                  Offline Ads: ON
+                 Offline Ads: ON
                 </button>
               </div>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="saveOwnerAdsToFirebase()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
-              💾 Save &amp; Publish Ads Live
-            </button>
+ Save &amp; Publish Ads Live
+ </button>
             <button type="button" onclick="revokeAllOwnerAds()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition cursor-pointer">
-              🗑️ Revoke / Remove All Ads
-            </button>
+ Revoke / Remove All Ads
+ </button>
           </div>
-          <p class="text-[10px] text-slate-400">🛡️ Sabhi banner ads strict sandboxed frame mein chalte hain taaki koi bhi full-screen zabardasti popup na khule. <strong>Revoke</strong> dabate hi saare ads turant hat jayenge.</p>
+          <p class="text-[10px] text-slate-400">All banner ads run inside a strict sandboxed frame, so they can never open a forced full-screen popup. Everything is removed the moment you press <strong>Revoke</strong>.</p>
 
           <!-- 3-Way Cloud & Storage Control (Realtime DB + Cloud Firestore + Cloudinary CDN) -->
           <div class="pt-3 mt-2 border-t border-slate-800 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs font-extrabold text-sky-300">☁️ 3-Way Cloud Engine (RTDB + Firestore + Cloudinary)</h4>
-                <p class="text-[10px] text-slate-400">Game icons Cloudinary CDN par aur Wallets/Profiles/Leaderboard Cloud Firestore par chalte hain (auto-fallback active).</p>
+                <h4 class="text-xs font-extrabold text-sky-300"> 3-Way Cloud Engine (RTDB + Firestore + Cloudinary)</h4>
+                <p class="text-[10px] text-slate-400">Game icons are served from the Cloudinary CDN; wallets, profiles and leaderboards live in Cloud Firestore with automatic fallback.</p>
               </div>
               <span class="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full shrink-0">● 3-Way Active</span>
             </div>
@@ -1224,8 +1221,8 @@
               </div>
             </div>
             <button type="button" onclick="saveAdminCloudConfig()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
-              ☁️ Save Cloud &amp; Cloudinary Settings
-            </button>
+ Save Cloud &amp; Cloudinary Settings
+ </button>
           </div>
         </div>
       </div>
@@ -1247,13 +1244,13 @@
 
       <div class="flex items-center gap-1.5">
         <button type="button" id="arenaLandscapeToggleBtn" onclick="toggleArenaLandscapeMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer" title="Switch Portrait / Landscape">
-          📺
-        </button>
+ 
+ </button>
         <button type="button" id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full transition shadow cursor-pointer">
-          ➕ <span data-i18n="btnAddFriend">Add Friend</span>
+ <span data-i18n="btnAddFriend">Add Friend</span>
         </button>
         <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[140px] sm:max-w-xs">
-          Searching...
+         Searching...
         </span>
       </div>
     </div>
@@ -1285,7 +1282,7 @@
       <div id="floatingChatBox" onpointerdown="resetFloatingChatAutoHide()" ontouchstart="resetFloatingChatAutoHide()" onclick="resetFloatingChatAutoHide()" class="hidden absolute bottom-16 left-2.5 right-2.5 sm:left-auto sm:right-3 z-40 sm:w-[305px] max-w-[calc(100vw-20px)] h-56 sm:h-64 rounded-2xl gw-floating-chat-box flex flex-col overflow-hidden transition-all duration-200">
         <div class="gw-chat-header px-3 py-1.5 text-[11px] font-extrabold text-white gw-chat-text-shadow flex items-center justify-between no-select">
           <span class="flex items-center gap-1.5">
-            <span>💬</span>
+            <span class="gw-ico gw-ico-sm" aria-hidden="true">chat_bubble</span>
             <span data-i18n="liveMatchChat">Live Chat</span>
             <span class="text-[9px] text-emerald-300 font-bold">● Auto</span>
           </span>
@@ -1305,22 +1302,22 @@
     <div id="matchResultOverlay" class="hidden absolute inset-0 z-30 gw-result-overlay-surface flex items-center justify-center p-4 no-select">
       <div id="matchResultCard" class="relative overflow-hidden gw-result-card-surface rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center border border-indigo-500/40 space-y-4">
         <div id="matchConfettiLayer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
-        <div id="matchResultIcon" class="text-6xl mx-auto drop-shadow-lg">🏆</div>
+        <div id="matchResultIcon" class="text-6xl mx-auto drop-shadow-lg"></div>
         <div class="space-y-1 relative z-10">
           <h3 id="matchResultHeading" class="text-2xl font-extrabold text-emerald-400">You Won!</h3>
           <p id="matchResultSubtext" class="text-xs text-slate-300">Victory achieved!</p>
-          <p id="matchResultCoinBadge" class="hidden inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">🪙 +0 Coins</p>
+          <p id="matchResultCoinBadge" class="hidden inline-block mt-1 text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40"> +0 Coins</p>
         </div>
         <p id="matchAutoExitText" class="text-[11px] font-bold text-amber-300 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-full inline-block relative z-10">
-          Returning to Home Screen in 4s...
+         Returning to Home Screen in 4s...
         </p>
         <div class="flex items-center justify-center gap-2 pt-1 relative z-10">
           <button type="button" id="matchOverlayRematchBtn" onclick="requestMatchRematch()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
-            🔄 Rematch
-          </button>
+ Rematch
+ </button>
           <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition cursor-pointer">
-            🏠 Home
-          </button>
+ Home
+ </button>
         </div>
       </div>
     </div>
@@ -1335,7 +1332,7 @@
           <h3 class="text-base font-extrabold text-emerald-300 flex items-center gap-1.5">
             <span class="gw-ico text-emerald-300" aria-hidden="true">groups</span> Custom Room
           </h3>
-          <p class="text-[10px] text-slate-400">100% Real Players Only • Zero AI Bots</p>
+          <p class="text-[10px] text-slate-400">Real players only</p>
         </div>
         <button type="button" onclick="closeCustomRoomCreateModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
       </div>
@@ -1366,8 +1363,8 @@
       </div>
 
       <button type="button" onclick="createCustomNoAiRoom()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-extrabold text-xs py-3 rounded-xl shadow-lg cursor-pointer">
-        ➕ Create Custom Room (No AI)
-      </button>
+ Create Custom Room (No AI)
+ </button>
 
       <div class="pt-3 border-t border-slate-800 space-y-2">
         <label class="block text-[11px] font-bold text-amber-300">Already have a Custom Room Code?</label>
@@ -1402,7 +1399,7 @@
     <div class="gw-solid-modal-card rounded-3xl p-5 max-w-md w-full space-y-3.5 border border-emerald-500/40 max-h-[92dvh] overflow-y-auto smooth-scroll">
       <div class="flex items-center justify-between">
         <div>
-          <h3 id="crLobbyTitle" class="text-base font-extrabold text-emerald-300">🏠 Custom Room</h3>
+          <h3 id="crLobbyTitle" class="text-base font-extrabold text-emerald-300"> Custom Room</h3>
           <p id="crLobbySubtitle" class="text-[10px] text-slate-400 font-bold">Real Players Only • Zero AI</p>
         </div>
         <button type="button" onclick="leaveCustomRoomLobby()" class="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-[11px] font-bold px-3 py-1.5 rounded-xl cursor-pointer">Leave</button>
@@ -1432,7 +1429,7 @@
       <!-- Pre-Game Category & Game Selector Inside Room (Host) -->
       <div id="crLobbyHostGameBox" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-extrabold text-sky-300">🎮 Room Game (Filtered for <span id="crLobbyCapLabel">2P</span>)</span>
+          <span class="text-[11px] font-extrabold text-sky-300"> Room Game (Filtered for <span id="crLobbyCapLabel">2P</span>)</span>
         </div>
         <div id="crLobbyCatRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar no-select">
           <button type="button" onclick="changeCustomRoomLobbyCategory('all')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700 shrink-0 cursor-pointer">All</button>
@@ -1448,7 +1445,7 @@
       <!-- Live Real Players Roster (Zero AI) -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-extrabold text-slate-300">👥 Joined Players</span>
+          <span class="text-[11px] font-extrabold text-slate-300"> Joined Players</span>
           <span id="crLobbyCountBadge" class="text-[10px] font-extrabold text-emerald-300">1 / 2</span>
         </div>
         <div id="crLobbyPlayersList" class="space-y-1.5"></div>
@@ -1460,8 +1457,8 @@
           ▶ Start Game
         </button>
         <button type="button" id="crPlayerReadyBtn" onclick="toggleCustomRoomPlayerReady()" class="hidden w-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold text-xs py-3 rounded-xl cursor-pointer">
-          ✅ Ready
-        </button>
+ Ready
+ </button>
       </div>
     </div>
   </div>
@@ -1470,7 +1467,7 @@
   <div id="roomCodeModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4">
       <div class="flex justify-between items-center">
-        <h3 data-i18n="privateRoomTitle" class="text-base font-extrabold text-white">🔑 Private Room Match</h3>
+        <h3 data-i18n="privateRoomTitle" class="text-base font-extrabold text-white"> Private Room Match</h3>
         <button type="button" onclick="document.getElementById('roomCodeModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <div class="space-y-2">
@@ -1479,12 +1476,12 @@
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button type="button" onclick="createPrivateRoom()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
-          ➕ <span data-i18n="btnCreateRoom">Create Room</span>
+ <span data-i18n="btnCreateRoom">Create Room</span>
         </button>
         <div class="flex gap-1">
           <input id="joinCodeInput" type="text" maxlength="4" placeholder="1234" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-center font-bold text-amber-300 uppercase" />
           <button type="button" onclick="joinPrivateRoom()" data-i18n="btnJoin" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">
-            Join
+           Join
           </button>
         </div>
       </div>
@@ -1507,11 +1504,11 @@
   <div id="ownerAuthModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-xs w-full space-y-3.5 border border-amber-500/30 text-center">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-amber-300">🛡️ Owner Gmail Verification</h3>
+        <h3 class="text-sm font-extrabold text-amber-300"> Owner Gmail Verification</h3>
         <button type="button" onclick="closeOwnerAuthModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <p class="text-[11px] text-slate-300 leading-relaxed">
-        Admin Panel passwordless hai aur sirf Owner ke verified Gmail account se hi khulta hai.
+       The admin panel is passwordless and opens only for the owner's verified Google account.
       </p>
       <button type="button" onclick="verifyOwnerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 24 24">
@@ -1562,7 +1559,7 @@
           <div class="relative shrink-0">
             <button type="button" onclick="handleOwnAvatarTap()" title="Tap to view DP" class="gw-avatar-glow-wrap cursor-pointer">
               <div id="playerProfileAvatarPreview" class="gw-avatar-glow-inner w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center overflow-hidden">
-                P
+               P
               </div>
             </button>
             <label title="Change Profile Photo" class="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-sky-400 hover:bg-sky-300 text-slate-950 flex items-center justify-center shadow-lg ring-2 ring-slate-950 cursor-pointer">
@@ -1616,14 +1613,14 @@
       <!-- Official Registered Player Google Sign-In Section -->
       <div class="pt-2.5 border-t border-white/10 space-y-2">
         <div id="playerGuestLoginBox" class="space-y-2">
-          <p class="text-[10px] text-slate-400 leading-snug">Official <strong>Registered Player</strong> banne ke liye Google se sign in karein (profile &amp; coins cloud par safe rahenge):</p>
+          <p class="text-[10px] text-slate-400 leading-snug">Sign in with Google to become an <strong>official player</strong>. Your profile and coins are saved to the cloud:</p>
           <button type="button" id="playerGoogleLoginBtn" onclick="signInRegisteredPlayerWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 shadow cursor-pointer">
             <span class="gw-ico gw-ico-sm text-slate-900" aria-hidden="true">login</span><span>Sign in as Official Player</span>
           </button>
         </div>
         <div id="playerRegisteredInfoBox" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 space-y-1">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-extrabold text-emerald-300">✅ Official Registered Player</span>
+            <span class="text-[10px] font-extrabold text-emerald-300"> Official Registered Player</span>
             <button type="button" onclick="signOutRegisteredPlayer()" class="text-[10px] font-bold text-rose-300 hover:text-rose-200 underline cursor-pointer">Sign Out</button>
           </div>
           <p id="playerRegisteredEmailText" class="text-[10px] text-slate-300 truncate"></p>
@@ -1636,12 +1633,12 @@
         <div class="bg-slate-900/80 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[11px] font-bold text-white">Friend Requests Privacy</p>
-            <p class="text-[10px] text-slate-400">On karne par naye friend requests block ho jayenge</p>
+            <p class="text-[10px] text-slate-400">Blocks new friend requests when on</p>
           </div>
           <button type="button" id="privacyBlockReqsBtn" onclick="togglePrivacyBlockRequests()" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer shrink-0">Allow All</button>
         </div>
         <div class="text-[10px] text-slate-400 bg-slate-950/60 border border-white/5 rounded-xl p-2.5 leading-relaxed space-y-1">
-          <p><strong class="text-slate-200">🔒 Privacy Guarantee:</strong> Aapka Gmail kabhi public presence mein nahi dikhta. Private chats 24h mein auto-delete hote hain, scam links blocked hain, aur 20-language safety filter active hai.</p>
+          <p><strong class="text-slate-200">Privacy:</strong> Your Gmail address is never shown publicly. Private chats auto-delete after 24 hours, scam links are blocked and a 20-language safety filter is always on.</p>
         </div>
       </div>
     </div>
@@ -1651,10 +1648,10 @@
   <div id="ownerDevRenameModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitOwnerDevRenameForm(event)" class="glass rounded-2xl p-5 max-w-xs w-full space-y-3 border border-amber-500/35">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-amber-300">🛡️ Rename Admin Dev Profile</h3>
+        <h3 class="text-sm font-extrabold text-amber-300"> Rename Admin Dev Profile</h3>
         <button type="button" onclick="closeOwnerDevRenameModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
-      <p class="text-[11px] text-slate-400">Sirf Admin hi apna Developer Profile name badal sakte hain.</p>
+      <p class="text-[11px] text-slate-400">Only an admin can rename the developer profile.</p>
       <input id="ownerDevRenameInput" type="text" required maxlength="24" placeholder="Enter Developer Profile Name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
       <div class="flex justify-end gap-2 pt-1 no-select">
         <button type="button" onclick="closeOwnerDevRenameModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
@@ -1667,19 +1664,17 @@
   <div id="devIconEditModal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-3.5 border border-sky-500/30">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-sky-300">🖼️ Edit Game Icon Only</h3>
+        <h3 class="text-sm font-extrabold text-sky-300"> Edit Game Icon Only</h3>
         <button type="button" onclick="closeDevIconEditModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <p id="editIconGameLabel" class="text-xs font-bold text-white truncate">Game Title</p>
-      <p class="text-[11px] text-slate-400">Sirf icon badla ja sakta hai. File max 500 KB (1:1 full fit, auto-compressed &lt;= 32 KB).</p>
+      <p class="text-[11px] text-slate-400">Only the icon can change. Max file size 500 KB (1:1, auto-compressed to 32 KB).</p>
       <div class="flex items-center gap-3">
-        <div id="editModalIconPreview" class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0">
-          🕹️
-        </div>
+        <div id="editModalIconPreview" class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl overflow-hidden shrink-0"><span class="gw-ico text-2xl text-slate-400" aria-hidden="true">sports_esports</span></div>
         <div class="space-y-1.5 flex-1">
           <label class="cursor-pointer inline-block text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg transition">
-            📂 Select Icon (Max 500 KB)
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleEditModalIconFile(event)" class="hidden" />
+ Select Icon (Max 500 KB)
+ <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleEditModalIconFile(event)" class="hidden" />
           </label>
           <p id="editModalIconMeta" class="text-[10px] text-emerald-400 font-semibold">No new icon selected</p>
         </div>
@@ -1694,31 +1689,31 @@
     <!-- Global Floating Incoming Game Challenge Popup (Visible on ALL tabs!) -->
   <div id="globalChallengePopup" class="hidden fixed top-16 right-3 left-3 sm:left-auto sm:w-80 z-[96] glass rounded-2xl p-3.5 border border-amber-500/50 shadow-2xl space-y-2.5 animate-profile-in">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xs font-extrabold text-amber-300">⚔️ Incoming Game Challenge!</span>
+      <span class="text-xs font-extrabold text-amber-300"> Incoming Game Challenge!</span>
       <span id="globalChallengeTimerPill" class="text-[10px] font-extrabold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">60s</span>
     </div>
     <div>
-      <p id="globalChallengeTitle" class="text-xs font-extrabold text-white truncate">🎮 Game</p>
+      <p id="globalChallengeTitle" class="text-xs font-extrabold text-white truncate"> Game</p>
       <p id="globalChallengeFrom" class="text-[11px] text-slate-300 truncate">From Player</p>
-      <p id="globalChallengeBidLine" class="hidden text-[11px] font-extrabold text-amber-300 mt-1">🪙 Bid: 100 Coins • Win 200 🪙</p>
+      <p id="globalChallengeBidLine" class="hidden text-[11px] font-extrabold text-amber-300 mt-1"> Bid: 100 Coins Win 200 </p>
     </div>
     <div class="flex gap-2 no-select">
-      <button type="button" id="globalChallengeAcceptBtn" onclick="acceptTopGlobalChallenge()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer">✅ Accept</button>
-      <button type="button" id="globalChallengeDeclineBtn" onclick="declineTopGlobalChallenge()" class="flex-1 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer">✕ Reject</button>
+      <button type="button" id="globalChallengeAcceptBtn" onclick="acceptTopGlobalChallenge()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer"> Accept</button>
+      <button type="button" id="globalChallengeDeclineBtn" onclick="declineTopGlobalChallenge()" class="flex-1 bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-extrabold py-2 rounded-xl transition cursor-pointer"> Reject</button>
     </div>
   </div>
 
   <!-- 7-Day Auto-Ban Enforcement Overlay -->
   <div id="userBanOverlay" class="hidden fixed inset-0 z-[99] bg-slate-950/98 backdrop-blur-xl flex items-center justify-center p-5 text-center">
     <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full border border-rose-500/50 shadow-2xl space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-4xl">🚫</div>
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-4xl"></div>
       <h2 class="text-xl font-extrabold text-rose-400">Account Temporarily Banned</h2>
-      <p id="userBanReasonText" class="text-xs text-slate-300 leading-relaxed">Aapke account par 10 se zyada player reports aane ki wajah se 7 dino ka auto-ban lagaya gaya hai.</p>
+      <p id="userBanReasonText" class="text-xs text-slate-300 leading-relaxed">This account received more than 10 player reports and is suspended for 7 days.</p>
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
         <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Ban Expires In</p>
         <p id="userBanCountdownText" class="text-base font-extrabold text-amber-300 mt-0.5">7 days</p>
       </div>
-      <p class="text-[11px] text-slate-500">Ban khatam hone ke baad aap dobara GameWise par khel sakte hain.</p>
+      <p class="text-[11px] text-slate-500">You can play again as soon as the suspension ends.</p>
     </div>
   </div>
 
@@ -1726,19 +1721,19 @@
   <div id="gwToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-slate-900/95 border border-indigo-500/40 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all max-w-[90vw] text-center"></div>
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
-       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=68"></script>
+      anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
+  <script src="./gamewise-resilience.js?v=72"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
-       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=68"></script>
+      karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
+  <script src="./gamewise-arbiter.js?v=72"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script type="module" src="./app.js?v=68"></script>
+  <script type="module" src="./app.js?v=72"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=68"></script>
+  <script type="module" src="./gamewise-calls.js?v=72"></script>
 
 
 
@@ -1750,7 +1745,7 @@
           <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300"><span class="gw-ico text-2xl" aria-hidden="true">monetization_on</span></div>
           <div>
             <h3 class="text-sm sm:text-base font-extrabold text-amber-300">GameWise Coin Wallet</h3>
-            <p class="text-[11px] text-slate-400">Free Play hamesha free hai • Coins sirf 1v1 Challenge ke liye</p>
+            <p class="text-[11px] text-slate-400">Free play is always free. Coins are used for 1v1 challenges.</p>
           </div>
         </div>
         <button type="button" onclick="closeCoinWalletModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
@@ -1759,7 +1754,7 @@
       <div class="grid grid-cols-2 gap-2.5">
         <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 text-center">
           <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Your Balance</p>
-          <p class="text-xl font-extrabold text-amber-300 mt-0.5">🪙 <span id="walletModalBalance">100</span></p>
+          <p class="text-xl font-extrabold text-amber-300 mt-0.5"> <span id="walletModalBalance">100</span></p>
         </div>
         <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3 text-center">
           <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Today's Reward Ads</p>
@@ -1769,8 +1764,8 @@
 
       <!-- Active Ad Countdown Player (Shown only while watching an ad) -->
       <div id="rewardedAdPlayerBox" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-4 text-center space-y-2.5">
-        <p class="text-xs font-extrabold text-emerald-300" id="rewardedAdStatusTitle">🎬 Watching Rewarded Ad...</p>
-        <p class="text-[11px] text-slate-300" id="rewardedAdStatusDesc">Ad complete hone par coins automatically aapke wallet mein jud jayenge.</p>
+        <p class="text-xs font-extrabold text-emerald-300" id="rewardedAdStatusTitle"> Watching Rewarded Ad...</p>
+        <p class="text-[11px] text-slate-300" id="rewardedAdStatusDesc">Coins are added to your wallet as soon as the ad finishes.</p>
         <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
           <div id="rewardedAdProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:0%"></div>
         </div>
@@ -1779,28 +1774,28 @@
 
       <!-- Daily Rewarded Ad Chart -->
       <div class="space-y-2">
-        <p class="text-xs font-extrabold text-white">📺 Watch Ad &amp; Earn Free Coins (Daily Chart)</p>
+        <p class="text-xs font-extrabold text-white"> Watch Ad &amp; Earn Free Coins (Daily Chart)</p>
         <div class="space-y-1.5 text-xs">
           <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div>
-              <p class="font-bold text-white">⚡ Quick Ad (10–15s)</p>
+              <p class="font-bold text-white"> Quick Ad (10–15s)</p>
               <p class="text-[10px] text-slate-400">Ads #1 to #4 today</p>
             </div>
-            <span class="font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">+25 🪙</span>
+            <span class="font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">+25 </span>
           </div>
           <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div>
-              <p class="font-bold text-white">🎬 Standard Ad (15–20s)</p>
+              <p class="font-bold text-white"> Standard Ad (15–20s)</p>
               <p class="text-[10px] text-slate-400">Ads #5 to #8 today</p>
             </div>
-            <span class="font-extrabold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg">+40 🪙</span>
+            <span class="font-extrabold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg">+40 </span>
           </div>
           <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
             <div>
-              <p class="font-bold text-white">🔥 Super Bonus Ad (30s)</p>
+              <p class="font-bold text-white"> Super Bonus Ad (30s)</p>
               <p class="text-[10px] text-slate-400">Ads #9 &amp; #10 today</p>
             </div>
-            <span class="font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+70 🪙</span>
+            <span class="font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg">+70 </span>
           </div>
         </div>
       </div>
@@ -1809,27 +1804,27 @@
         <span class="text-slate-400 font-semibold">Ad Monitor Status:</span>
         <span id="rewardedAdAvailabilityText" class="font-extrabold text-rose-400">● Ad Not Available</span>
       </div>
-      <button type="button" id="watchRewardedAdBtn" onclick="startRewardedAdFlow()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black text-xs sm:text-sm py-3 rounded-xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
-        🎬 Watch Ad &amp; Earn +25 🪙
-      </button>
+      <button type="button" id="watchRewardedAdBtn" onclick="startRewardedAdFlow()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm py-3 rounded-xl transition cursor-pointer">
+          Watch ad and earn 25 coins
+        </button>
 
       <!-- Daily Login, Active Playtime & Challenge Missions (Auto-resets every 24 hours) -->
       <div class="space-y-2.5 pt-2 border-t border-slate-800/90">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-extrabold text-emerald-300">🎯 Daily Login &amp; Playtime Rewards</p>
+          <p class="text-xs font-extrabold text-emerald-300"> Daily Login &amp; Playtime Rewards</p>
           <span id="dailyMissionResetLabel" class="text-[10px] font-bold text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-full">Resets in 24h</span>
         </div>
         <div id="dailyLoginTimeTasksList" class="space-y-1.5"></div>
 
         <div class="flex items-center justify-between gap-2 pt-1">
-          <p class="text-xs font-extrabold text-indigo-300">⚔️ Daily Challenge Tasks</p>
+          <p class="text-xs font-extrabold text-indigo-300"> Daily Challenge Tasks</p>
           <span id="dailyChallengeCountPill" class="text-[10px] font-bold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">0 Challenges Today</span>
         </div>
         <div id="dailyChallengeTasksList" class="space-y-1.5"></div>
       </div>
 
       <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[10px] text-slate-400 leading-relaxed">
-        <strong class="text-slate-200">⚔️ Challenge Rules:</strong> Normal Random Match &amp; AI games 100% free hain. Challenge bhejne par dono players ka barabar bid lagta hai—winner ko double pot milta hai, Draw par coins wapas milte hain, aur beech mein quit karne par opponent jeet jata hai.
+        <strong class="text-slate-200">Challenge rules:</strong> Random matches and AI games are always free. A challenge stakes an equal bid from both players: the winner takes the pot, coins are returned on a draw, and quitting mid-match hands the win to your opponent.
       </div>
     </div>
   </div>
@@ -1839,28 +1834,28 @@
     <div class="glass rounded-2xl p-5 max-w-sm w-full space-y-4 border border-indigo-500/35">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-sm font-extrabold text-white">🎮 Choose Game to Challenge</h3>
+          <h3 class="text-sm font-extrabold text-white"> Choose Game to Challenge</h3>
           <p id="challengeTargetFriendLabel" class="text-[11px] text-sky-300">Friend: Player</p>
         </div>
         <button type="button" onclick="closeChallengePickerModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <div class="bg-slate-900/95 border border-amber-500/35 rounded-xl p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold text-amber-300">🪙 Select Challenge Bid</span>
-          <span class="text-[11px] font-bold text-slate-300">Wallet: <strong id="challengePickerWalletCoins" class="text-amber-300">100</strong> 🪙</span>
+          <span class="text-[11px] font-extrabold text-amber-300"> Select Challenge Bid</span>
+          <span class="text-[11px] font-bold text-slate-300">Wallet: <strong id="challengePickerWalletCoins" class="text-amber-300">100</strong> </span>
         </div>
         <div id="challengeBidButtons" class="grid grid-cols-4 gap-1.5 no-select">
-          <button type="button" onclick="selectChallengeBidAmount(100)" data-bid="100" class="gw-bid-btn bg-amber-500 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg cursor-pointer">100 🪙</button>
-          <button type="button" onclick="selectChallengeBidAmount(200)" data-bid="200" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">200 🪙</button>
-          <button type="button" onclick="selectChallengeBidAmount(300)" data-bid="300" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">300 🪙</button>
-          <button type="button" onclick="selectChallengeBidAmount(500)" data-bid="500" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">500 🪙</button>
+          <button type="button" onclick="selectChallengeBidAmount(100)" data-bid="100" class="gw-bid-btn bg-amber-500 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg cursor-pointer">100 </button>
+          <button type="button" onclick="selectChallengeBidAmount(200)" data-bid="200" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">200 </button>
+          <button type="button" onclick="selectChallengeBidAmount(300)" data-bid="300" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">300 </button>
+          <button type="button" onclick="selectChallengeBidAmount(500)" data-bid="500" class="gw-bid-btn bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs py-1.5 rounded-lg cursor-pointer">500 </button>
         </div>
         <div class="flex items-center justify-between text-[10px]">
-          <span id="challengeBidPotSummary" class="text-emerald-300 font-bold">🏆 Winner gets: 200 Coins (100 + 100)</span>
+          <span id="challengeBidPotSummary" class="text-emerald-300 font-bold"> Winner gets: 200 Coins (100 + 100)</span>
           <button type="button" onclick="closeChallengePickerModal(); openCoinWalletModal();" class="text-amber-300 underline font-bold cursor-pointer">+ Earn Coins</button>
         </div>
       </div>
-      <p class="text-[11px] text-slate-400">Dono players ka barabar bid lagega. Friend ke paas <strong>60 seconds</strong> tak Accept ka option jayega.</p>
+      <p class="text-[11px] text-slate-400">Both players stake the same bid. Your friend has <strong>60 seconds</strong> to accept.</p>
       <div id="challengeGamesList" class="space-y-2 max-h-64 smooth-scroll"></div>
       <div class="flex justify-end">
         <button type="button" onclick="closeChallengePickerModal()" class="text-xs font-bold text-slate-400 px-3 py-1.5">Cancel</button>
@@ -1872,7 +1867,7 @@
   <div id="reportFriendModal" class="hidden fixed inset-0 z-[99] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitFriendReportForm(event)" class="glass rounded-2xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-rose-400">🚩 Report Player</h3>
+        <h3 class="text-sm font-extrabold text-rose-400"> Report Player</h3>
         <button type="button" onclick="closeReportFriendModal()" class="text-slate-400 hover:text-white text-lg px-2">×</button>
       </div>
       <p id="reportTargetFriendLabel" class="text-xs font-bold text-white">Player</p>
@@ -1899,7 +1894,7 @@
           <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300"><span class="gw-ico text-2xl" aria-hidden="true">emoji_events</span></div>
           <div>
             <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Top 10 Weekly Players</h3>
-            <p id="weeklyLbSubtitle" class="text-[11px] text-slate-400">Har hafte reset • Zero-lag lightweight ranking</p>
+            <p id="weeklyLbSubtitle" class="text-[11px] text-slate-400">Resets every Monday</p>
           </div>
         </div>
         <button type="button" onclick="closeWeeklyLeaderboardModal()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
@@ -1908,10 +1903,10 @@
       <!-- Player's Own Daily Play Streak Card (100% Local, Zero DB Load) -->
       <div class="bg-slate-900/90 border border-orange-500/35 rounded-xl p-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <span class="text-2xl">🔥</span>
+          <span class="text-2xl"></span>
           <div>
             <p class="text-xs font-extrabold text-orange-300">Your Daily Play Streak: <span id="lbMyStreakDays">1</span> Day</p>
-            <p class="text-[10px] text-slate-400">Roz koi bhi game khelein aur apna streak &amp; weekly rank badhayein!</p>
+            <p class="text-[10px] text-slate-400">Play any game each day to grow your streak and weekly rank.</p>
           </div>
         </div>
         <button type="button" onclick="openWeeklyLeaderboardModal(true)" class="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0">↻ Refresh</button>
@@ -1935,7 +1930,7 @@
             <div id="chatRoomAvatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md border border-white/25 overflow-hidden">P</div>
             <div class="min-w-0">
               <h3 id="privateChatHeader" class="text-xs sm:text-sm font-extrabold text-white truncate">Private Chat</h3>
-              <p id="privateChatSub" class="text-[10px] text-slate-400 truncate">⚫ Offline</p>
+              <p id="privateChatSub" class="text-[10px] text-slate-400 truncate"> Offline</p>
             </div>
           </div>
         </div>
@@ -1961,13 +1956,13 @@
     <div id="chatThreadSearchBar" class="hidden px-3 py-2 bg-slate-900/95 border-b border-white/10 flex items-center gap-2 shrink-0">
       <span class="gw-ico gw-ico-sm text-sky-400">search</span>
       <input id="chatThreadSearchInput" type="text" oninput="filterPrivateChatMessages(this.value)" placeholder="Search messages..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
-      <button type="button" onclick="closeChatThreadSearch()" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+      <button type="button" onclick="closeChatThreadSearch()" class="text-xs font-bold text-slate-400 hover:text-white px-2 py-1 cursor-pointer"></button>
     </div>
 
     <!-- ONLY THIS MESSAGES AREA SCROLLS (Outer chat screen never scrolls) -->
     <div id="privateChatMessages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-2.5 text-xs bg-slate-950/40" style="-webkit-overflow-scrolling:touch;">
       <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 px-6">
-        <span class="text-3xl mb-2">💬</span>
+        <span class="text-3xl mb-2"></span>
         <p data-i18n="privateChatEmpty">Select a friend to start private chat.</p>
       </div>
     </div>
@@ -1976,7 +1971,7 @@
     <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));">
       <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-[15px] leading-snug text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
       <button id="privateChatSendBtn" type="submit" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-extrabold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0 leading-none">
-        Send
+       Send
       </button>
     </form>
   </div>
@@ -2002,11 +1997,11 @@
         <a id="gwAdOverlayOpenExt" href="#" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-sky-300 bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 py-1.5 rounded-full">Open Link ↗</a>
         <!-- Reverse Countdown Circle (15, 14, 13...) -->
         <div id="gwAdCountdownPill" class="min-w-[44px] h-8 px-2.5 rounded-full bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-black flex items-center justify-center tabular-nums shadow">
-          15s
+         15s
         </div>
         <!-- Close Cross Button (Unlocks ONLY when countdown reaches 0!) -->
         <button type="button" id="gwAdCloseCrossBtn" onclick="closeRewardedAdOverlayAndReturn()" class="hidden h-8 px-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1 shadow-lg cursor-pointer">
-          <span>✕</span><span>Close</span>
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">check</span><span>Close</span>
         </button>
       </div>
     </div>
@@ -2030,13 +2025,13 @@
       <p id="gwLiveNotifTitle" class="text-xs font-extrabold text-white truncate">New Notification</p>
       <p id="gwLiveNotifBody" class="text-[11px] text-slate-300 truncate">Tap to open</p>
     </div>
-    <button type="button" onclick="event.stopPropagation(); gwHideLiveNotifBanner();" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 py-1 cursor-pointer shrink-0">✕</button>
+    <button type="button" onclick="event.stopPropagation(); gwHideLiveNotifBanner();" class="text-slate-400 hover:text-white text-sm font-bold px-1.5 py-1 cursor-pointer shrink-0"></button>
   </div>
 
 
   <!-- ==================== INSTAGRAM-STYLE FULL-SCREEN DP LIGHTBOX ==================== -->
   <div id="gwDpLightboxModal" onclick="closeDpLightbox(event)" class="hidden fixed inset-0 z-[125] bg-black/95 flex flex-col items-center justify-center p-5 no-select touch-manipulation" style="will-change: opacity;">
-    <button type="button" onclick="closeDpLightbox(event)" aria-label="Close" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-lg font-bold flex items-center justify-center cursor-pointer active:scale-95 transition-transform">✕</button>
+    <button type="button" onclick="closeDpLightbox(event)" aria-label="Close" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-lg font-bold flex items-center justify-center cursor-pointer active:scale-95 transition-transform"></button>
     <div id="gwDpLightboxCard" onclick="event.stopPropagation()" class="gw-dp-zoom-pop relative flex flex-col items-center gap-3 max-w-xs w-full">
       <div class="p-1 rounded-full bg-gradient-to-tr from-indigo-500 via-sky-400 to-fuchsia-500 shadow-[0_0_32px_rgba(99,102,241,0.45)]">
         <img id="gwDpLightboxImg" src="" alt="Profile DP" class="w-64 h-64 sm:w-72 sm:h-72 rounded-full object-cover bg-slate-950 border-2 border-slate-950 block" />
@@ -2050,9 +2045,9 @@
   <div id="gwOfflineGameAdOverlay" class="hidden fixed inset-0 z-[126] bg-slate-950 flex flex-col items-center justify-center p-4 no-select">
     <div class="gw-solid-modal-card rounded-3xl p-4 max-w-md w-full border border-sky-500/35 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-extrabold text-sky-300">📢 Sponsored Break</span>
+        <span class="text-xs font-extrabold text-sky-300"> Sponsored Break</span>
         <button type="button" id="gwOfflineAdCloseBtn" onclick="closeOfflineGameAdOverlay()" disabled class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed">
-          15s...
+         15s...
         </button>
       </div>
       <div id="gwOfflineAdFrameWrap" class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-black border border-slate-800 flex items-center justify-center"></div>
@@ -2088,7 +2083,7 @@
         </button>
         <div>
           <h3 id="ciDisplayName" class="text-lg font-extrabold text-white tracking-tight">Player</h3>
-          <p id="ciStatusText" class="text-[11px] font-semibold text-slate-400">⚫ Offline</p>
+          <p id="ciStatusText" class="text-[11px] font-semibold text-slate-400"> Offline</p>
         </div>
 
         <!-- 3 Action Icons Row: Profile, Search, Mute -->
@@ -2193,17 +2188,17 @@
   <!-- ==================== POLICY VIOLATION STRIKE / MUTE NOTICE MODAL ==================== -->
   <div id="gwModerationNoticeModal" class="hidden fixed inset-0 z-[118] bg-slate-950/95 flex items-center justify-center p-5 text-center no-select">
     <div class="gw-solid-modal-card rounded-3xl p-6 max-w-sm w-full border border-rose-500/50 shadow-2xl space-y-3.5">
-      <div id="gwModNoticeIcon" class="text-5xl leading-none">⚠️</div>
+      <div id="gwModNoticeIcon" class="text-5xl leading-none"></div>
       <div class="space-y-1">
         <span id="gwModStrikePill" class="inline-block text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2.5 py-0.5 rounded-full">Strike 1 / 5</span>
         <h3 id="gwModNoticeTitle" class="text-base sm:text-lg font-extrabold text-white mt-1">Policy Violation Notice</h3>
         <p id="gwModNoticeBody" class="text-xs text-slate-300 leading-relaxed">Don't use abusive or bad words on GameWise. This violates GameWise Privacy &amp; Community Policy.</p>
       </div>
       <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-[10px] text-amber-300 font-semibold" id="gwModNoticeWarning">
-        5 strikes par aapka chat 24 hours ke liye mute ho jayega; uske baad dobara violation par permanent Device Ban lag jayega.
+       Five strikes mute your chat for 24 hours. The next violation permanently bans the device.
       </div>
       <button type="button" onclick="document.getElementById('gwModerationNoticeModal').classList.add('hidden')" class="w-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer shadow">
-        I Understand
+       I Understand
       </button>
     </div>
   </div>
@@ -2211,23 +2206,23 @@
   <!-- ==================== FRIENDLY "OOPS SOMETHING WENT WRONG" ERROR OVERLAY ==================== -->
   <div id="gwOopsErrorOverlay" class="hidden fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-5 text-center no-select">
     <div class="glass rounded-3xl p-6 sm:p-8 max-w-sm w-full border border-slate-700/80 shadow-2xl space-y-4">
-      <div class="text-5xl leading-none">😥😓</div>
+      <div class="text-5xl leading-none"></div>
       <div class="space-y-1.5">
         <h2 class="text-lg sm:text-xl font-extrabold text-white">Oops! Something went wrong</h2>
-        <p id="gwOopsErrorDetail" class="text-xs text-slate-300 leading-relaxed">Game ya app open karne mein kuch problem aa gayi hai. Kripya dobara koshish karein.</p>
+        <p id="gwOopsErrorDetail" class="text-xs text-slate-300 leading-relaxed">Something went wrong while opening GameWise. Please try again.</p>
       </div>
       <div class="flex gap-2.5 pt-1">
-        <button type="button" onclick="window.gwDismissOopsAndHome()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl cursor-pointer">🏠 Home</button>
-        <button type="button" onclick="window.gwRetryFromOops()" class="flex-1 bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer shadow-lg">🔄 Try Again</button>
+        <button type="button" onclick="window.gwDismissOopsAndHome()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold py-2.5 rounded-xl cursor-pointer"> Home</button>
+        <button type="button" onclick="window.gwRetryFromOops()" class="flex-1 bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 text-white text-xs font-extrabold py-2.5 rounded-xl cursor-pointer shadow-lg"> Try Again</button>
       </div>
     </div>
   </div>
 
   <!-- GameWise PWA Service Worker Registration (Safe & Non-Breaking) -->
   <script>
-    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js?v=68', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
+   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+     window.addEventListener('load', function () {
+       navigator.serviceWorker.register('./sw.js?v=72', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
       });
     }
   </script>
