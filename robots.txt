@@ -1,4 +1,22 @@
 User-agent: *
-Allow: /
+Allow: /Gamewise-/$
+Allow: /Gamewise-/index.html
+Allow: /Gamewise-/privacy.html
+Disallow: /*.js$
+Disallow: /*.json$
+Disallow: /*.css$
+Disallow: /*.md$
+Disallow: /*.rules$
+Disallow: /*.env$
+Disallow: /*.log$
+Disallow: /*.sql$
+Disallow: /Gamewise-/app.js
+Disallow: /Gamewise-/sw.js
+Disallow: /Gamewise-/database.rules.json
+Disallow: /Gamewise-/firestore.rules
+Disallow: /Gamewise-/RULES-SETUP.md
+Disallow: /Gamewise-/RULES-MERGE.md
+Disallow: /Gamewise-/README-FIXES.md
+Disallow: /Gamewise-/_DO_NOT_UPLOAD_FIREBASE_RULES_ONLY/
 
 Sitemap: https://anmolmandal294-eng.github.io/Gamewise-/sitemap.xml
