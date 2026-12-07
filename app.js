@@ -1431,7 +1431,7 @@
       },
       // Exact 1P / 2P / 3P / 4P Roster Builder (Zero extra players or bots!):
       // 1P -> 1R+0AI | 2P -> 2R / 1R+1AI | 3P -> 3R / 2R+1AI / 1R+2AI | 4P -> 4R / 3R+1AI / 2R+2AI / 1R+3AI
-      buildHybridRoster: function(realPlayersList, maxPlayers = 2) {
+      buildHybridRoster: function(realPlayersList, maxPlayers = 2, allowAi = false) {
         const cap = Math.max(1, Math.min(4, Number(maxPlayers) || 2));
         const humans = (Array.isArray(realPlayersList) ? realPlayersList : [])
           .filter(p => p && p.uid && !p.isAI)
@@ -1453,7 +1453,8 @@
           });
         });
 
-        const aiNeeded = Math.max(0, cap - roster.length);
+        // v74: AI seats are opt-in only (default off) so no match can be filled with bots.
+        const aiNeeded = allowAi ? Math.max(0, cap - roster.length) : 0;
         for (let a = 0; a < aiNeeded; a++) {
           const slot = `p${roster.length + 1}`;
           const persona = this.personas[a % this.personas.length];
@@ -3862,7 +3863,8 @@
     // ==================== CORNER MENU & PASSWORDLESS OWNER ADMIN WINDOW ====================
     
     window.forceAppHardUpdate = async function() {
-      showToast("🔄 Updating GameWise to latest version...");
+      const pill = document.getElementById("gwAppVersionPill");
+      showToast("🔄 Updating GameWise to the latest version...");
       try {
         if ("caches" in window) {
           const keys = await caches.keys();
@@ -3870,8 +3872,17 @@
         }
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
           const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.update().catch(() => {})));
+          await Promise.all(regs.map(r => (r.update ? r.update().catch(() => {}) : null)));
+          // Let a freshly installed worker take over right away instead of waiting
+          // for every tab to close. Unregistering here is not used on purpose:
+          // it leaves the page half-controlled and blocks the next install.
+          const waiting = regs.map(r => r.waiting).filter(Boolean);
+          waiting.forEach(w => w.postMessage({ type: "GW_SKIP_WAITING" }));
+          if (navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: "GW_SKIP_WAITING" });
+          }
         }
+        if (pill) pill.textContent = "...";
       } catch (e) {}
       window.location.reload();
     };
@@ -9041,14 +9052,14 @@
     function renderLobbyWaitingRoster(realPlayersList, capLimit) {
       const box = document.getElementById("waitLobbyRosterBox");
       const btn = document.getElementById("waitStartWithAiBtn");
+      // v74: ZERO AI FALLBACK — the AI start button is never offered again.
+      if (btn) btn.classList.add("hidden");
       if (!box) return;
+      const humans = (realPlayersList || []).filter(p => p && p.uid && !p.isAI);
       if (capLimit <= 2) {
         box.classList.add("hidden");
-        if (btn) btn.innerHTML = `🤖 <span data-i18n="btnPlayBot">${escapeHTML(t("btnPlayBot"))}</span>`;
         return;
       }
-      const humans = (realPlayersList || []).filter(p => p && p.uid && !p.isAI);
-      const aiFill = Math.max(0, capLimit - humans.length);
       box.classList.remove("hidden");
       const rows = [];
       for (let i = 0; i < capLimit; i++) {
@@ -9056,21 +9067,16 @@
         if (h) {
           rows.push(`<div class="flex items-center justify-between text-[11px] bg-emerald-500/15 border border-emerald-500/30 rounded-lg px-2.5 py-1"><span class="font-bold text-emerald-300">P${i + 1}: ${escapeHTML(h.name || "Player")}</span><span class="text-[10px] text-emerald-400 font-extrabold">REAL</span></div>`);
         } else {
-          rows.push(`<div class="flex items-center justify-between text-[11px] bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1"><span class="font-semibold text-slate-300">P${i + 1}: 🤖 Master AI Slot</span><span class="text-[10px] text-amber-300 font-bold">AUTO-AI</span></div>`);
+          rows.push(`<div class="flex items-center justify-between text-[11px] bg-slate-800/80 border border-slate-700/80 rounded-lg px-2.5 py-1"><span class="font-semibold text-slate-300">P${i + 1}: Waiting for real player...</span><span class="text-[10px] text-slate-400 font-bold">OPEN</span></div>`);
         }
       }
       box.innerHTML = `
         <div class="flex items-center justify-between text-[10px] font-extrabold text-sky-300 mb-1">
           <span>👥 ${humans.length} / ${capLimit} Real Players</span>
-          <span>${aiFill > 0 ? `+ ${aiFill} AI Auto-Fill` : "Full Real Squad!"}</span>
+          <span>${humans.length >= capLimit ? "Full Real Squad!" : "No AI — waiting"}</span>
         </div>
         ${rows.join("")}
       `;
-      if (btn) {
-        btn.innerHTML = humans.length >= 2
-          ? `🚀 Start Now (${humans.length} Real + ${aiFill} AI)`
-          : `🤖 Start Now (1 Real + ${aiFill} AI)`;
-      }
     }
 
     // ==================== v62.1 MATCH REFEREE: ATOMIC SEATS + TURN CAS ====================
@@ -9296,6 +9302,13 @@
       const rosterArr = Array.isArray(roomData && roomData.roster) && roomData.roster.length
         ? roomData.roster
         : GameWiseMasterAI.buildHybridRoster(Object.values((roomData && roomData.players) || {}), capLimit).roster;
+      const realSeatCount = rosterArr.filter(r => r && !r.isAI).length;
+      if (realSeatCount < Math.max(2, capLimit)) {
+        // v74: never top up with AI — wait for real players instead.
+        gwEnteredRoomId = "";
+        try { showToast(`Waiting for real players (${realSeatCount}/${capLimit})...`); } catch (e) {}
+        return;
+      }
       GameWiseMasterAI.setActiveRoster(rosterArr);
 
       const mySeat = rosterArr.find(r => r.uid === currentUserUid || (r.deviceId && r.deviceId === deviceId));
@@ -9367,22 +9380,15 @@
 
       renderLobbyWaitingRoster([{ uid: currentUserUid, deviceId, name: playerName, role: "p1", isAI: false }], capLimit);
 
-      let secondsLeft = isPrivateCode ? 60 : 15;
+      // v74: ZERO AI FALLBACK. A room never starts with bots and never times out into a
+      // bot match — it simply keeps searching until real players fill every seat.
       document.getElementById("waitCountdownText").innerText = capLimit > 2
-        ? `Finding up to ${capLimit} players (${secondsLeft}s — Master AI fills open seats)...`
-        : `${secondsLeft}s...`;
-
+        ? `Searching for ${capLimit} real players (1/${capLimit})...`
+        : "Searching for a real opponent...";
       clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        secondsLeft--;
-        if (secondsLeft > 0) {
-          document.getElementById("waitCountdownText").innerText = capLimit > 2
-            ? `Finding up to ${capLimit} players (${secondsLeft}s — Master AI fills open seats)...`
-            : `${secondsLeft}s...`;
-        }
-      }, 1000);
+      clearTimeout(matchTimeout);
 
-      // Live lobby player count watcher: Instant start (<=5s) as soon as 2 real players join in Duo or Room Code!
+      // Live lobby player count watcher: starts the moment every seat holds a real player.
       let hostAutoLaunching = false;
       if (activeLobbyPlayersWatchRef) off(activeLobbyPlayersWatchRef);
       activeLobbyPlayersWatchRef = ref(db, `game_rooms/${roomId}/players`);
@@ -9396,6 +9402,11 @@
         }
         renderLobbyWaitingRoster(list, capLimit);
         document.getElementById("opponentBadge").innerText = `Waiting (${list.length}/${capLimit})...`;
+        document.getElementById("waitCountdownText").innerText = list.length >= capLimit
+          ? "All real players ready — starting..."
+          : (capLimit > 2
+            ? `Searching for ${capLimit} real players (${list.length}/${capLimit})...`
+            : "Searching for a real opponent...");
 
         if (!hostAutoLaunching && list.length >= capLimit) {
           hostAutoLaunching = true;
@@ -9405,22 +9416,12 @@
           await update(ref(db, `game_rooms/${roomId}`), {
             roster: built.roster,
             humanCount: built.humanCount,
-            aiCount: built.aiCount,
+            aiCount: 0,
             status: "matched"
           }).catch(() => {});
           const fullSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
           await launchMatchedRoomWithRoster(roomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : { players: list, roster: built.roster });
           return;
-        }
-
-        // For 3P/4P Room Code games: once 2nd real player joins, start within 3 seconds (<=5s total)!
-        if (isPrivateCode && !hostAutoLaunching && list.length >= 2 && secondsLeft > 3) {
-          secondsLeft = 3;
-          clearTimeout(matchTimeout);
-          document.getElementById("waitCountdownText").innerText = `Player joined! Starting match in 3s...`;
-          matchTimeout = setTimeout(() => {
-            window.playWithSmartBotNow();
-          }, 3000);
         }
       });
 
@@ -9433,10 +9434,6 @@
           await launchMatchedRoomWithRoster(roomId, rData);
         }
       });
-
-      matchTimeout = setTimeout(() => {
-        window.playWithSmartBotNow();
-      }, secondsLeft * 1000);
     }
 
     async function joinExistingRoom(roomId, hostUid, hostName, preloadedRoomData = null) {
@@ -9558,7 +9555,7 @@
       document.getElementById("matchmakingOverlay").classList.remove("hidden");
       document.getElementById("arenaContainer").classList.add("hidden");
       document.getElementById("waitRoomCodeDisplay").innerText = `Room Code: ${roomId.replace("GW_", "")}`;
-      document.getElementById("waitCountdownText").innerText = `Waiting for players (${allHumansNow.length}/${capLimit}) — Master AI will auto-fill open seats...`;
+      document.getElementById("waitCountdownText").innerText = `Waiting for real players (${allHumansNow.length}/${capLimit}) — no AI fill...`;
       const startBtn = document.getElementById("waitStartWithAiBtn");
       if (startBtn) startBtn.classList.add("hidden");
       renderLobbyWaitingRoster(allHumansNow, capLimit);
@@ -9574,14 +9571,14 @@
           });
         }
         renderLobbyWaitingRoster(list, capLimit);
-        document.getElementById("waitCountdownText").innerText = `Joined! ${list.length}/${capLimit} Real Players ready — Starting soon...`;
+        document.getElementById("waitCountdownText").innerText = `Joined! ${list.length}/${capLimit} real players ready — waiting for the rest...`;
       });
 
       const roomStatusRef = ref(db, `game_rooms/${roomId}/status`);
       activeRoomWatchRef = roomStatusRef;
       onValue(roomStatusRef, async (sSnap) => {
         if (sSnap.val() === "matched") {
-          if (startBtn) startBtn.classList.remove("hidden");
+          if (startBtn) startBtn.classList.add("hidden");
           const fullSnap = await get(ref(db, `game_rooms/${roomId}`)).catch(() => null);
           await launchMatchedRoomWithRoster(roomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : roomData);
         }
@@ -9590,113 +9587,10 @@
     }
 
     let gwLaunchingBotNow = false;
+    // v74: AI fallback disabled. Random matches, room codes, custom rooms and challenges are
+    // 100% real players — this function now only explains that instead of starting a bot match.
     window.playWithSmartBotNow = async function() {
-      // Anti-glitch guard: prevent double launch & cancel any in-flight startMatchmaking() race immediately!
-      if (gwLaunchingBotNow) return;
-      const gmModal = document.getElementById("gameModal");
-      const arenaEl = document.getElementById("arenaContainer");
-      if ((gmModal && gmModal.classList.contains("hidden")) || (arenaEl && !arenaEl.classList.contains("hidden"))) {
-        return;
-      }
-      gwLaunchingBotNow = true;
-      matchmakingEpoch++; // Immediately cancels any pending async startMatchmaking() callback!
-      const aiBtn = document.getElementById("waitStartWithAiBtn");
-      if (aiBtn) {
-        aiBtn.disabled = true;
-        aiBtn.classList.add("opacity-60");
-      }
-      clearTimeout(matchTimeout);
-      clearInterval(countdownInterval);
-      setTimeout(() => {
-        gwLaunchingBotNow = false;
-        if (aiBtn) {
-          aiBtn.disabled = false;
-          aiBtn.classList.remove("opacity-60");
-        }
-      }, 1200);
-      if (activeLobbyWaitRef) {
-        remove(activeLobbyWaitRef).catch(() => {});
-        activeLobbyWaitRef = null;
-      }
-      if (activeShardRef) {
-        remove(activeShardRef).catch(() => {});
-        activeShardRef = null;
-      }
-      if (activeRoomWatchRef) {
-        off(activeRoomWatchRef);
-        activeRoomWatchRef = null;
-      }
-      if (activeLobbyPlayersWatchRef) {
-        off(activeLobbyPlayersWatchRef);
-        activeLobbyPlayersWatchRef = null;
-      }
-
-      const capLimit = getGameCapacity(activeGameObj);
-      // Check if 2 or 3 real players ALREADY joined this 3P/4P room -> Hybrid Match (2R+2AI or 3R+1AI)!
-      if (currentRoomId && !isBotMatch && myRole === "p1" && capLimit > 2) {
-        const pSnap = await get(ref(db, `game_rooms/${currentRoomId}/players`)).catch(() => null);
-        const realList = [];
-        if (pSnap && pSnap.exists()) {
-          pSnap.forEach(c => {
-            const v = c.val();
-            if (v && v.uid && !v.isAI) realList.push(v);
-          });
-        }
-        if (realList.length >= 2) {
-          const hybrid = GameWiseMasterAI.buildHybridRoster(realList, capLimit);
-          const aiPlayerEntries = {};
-          hybrid.roster.filter(r => r.isAI).forEach(aiSeat => {
-            aiPlayerEntries[`players/${aiSeat.uid}`] = {
-              uid: aiSeat.uid,
-              deviceId: "",
-              name: aiSeat.name,
-              role: aiSeat.slot,
-              isAI: true,
-              personaId: aiSeat.personaId,
-              ts: Date.now()
-            };
-          });
-          await update(ref(db, `game_rooms/${currentRoomId}`), {
-            ...aiPlayerEntries,
-            roster: hybrid.roster,
-            humanCount: hybrid.humanCount,
-            aiCount: hybrid.aiCount,
-            status: "matched"
-          }).catch(() => {});
-          const fullSnap = await get(ref(db, `game_rooms/${currentRoomId}`)).catch(() => null);
-          await launchMatchedRoomWithRoster(currentRoomId, (fullSnap && fullSnap.exists()) ? fullSnap.val() : { roster: hybrid.roster });
-          showToast(`🤖 Hybrid Match Started: ${hybrid.humanCount} Real + ${hybrid.aiCount} Master AI!`);
-          return;
-        }
-      }
-
-      // Otherwise 1 Real Player + (capLimit - 1) AI Bots (e.g. 1 Real + 3 AI for 4P games, or 1 Real + 1 AI for 2P)
-      if (currentRoomId && !isBotMatch) {
-        const abandonedRoomId = currentRoomId;
-        update(ref(db, `game_rooms/${abandonedRoomId}`), { status: "closed" }).catch(() => {});
-        remove(ref(db, `game_rooms/${abandonedRoomId}/players/${currentUserUid}`)).catch(() => {});
-      }
-      const selectedAiAgent = GameWiseMasterAI.selectAgentForGame(activeGameObj);
-      const soloHybrid = GameWiseMasterAI.buildHybridRoster(
-        [{ uid: currentUserUid || deviceId, deviceId, name: playerName, role: "p1", isAI: false }],
-        capLimit
-      );
-      const botSummaryName = capLimit > 2 ? `1 Real + ${soloHybrid.aiCount} AI` : selectedAiAgent.name;
-      const privateBotRoomId = "BOT_" + Math.random().toString(36).slice(2, 10);
-      enterGameRoom(privateBotRoomId, selectedAiAgent.id, botSummaryName, true);
-      const cf = document.getElementById("customPlayFrame");
-      const sendBotCtx = () => {
-        if (cf && cf.contentWindow) {
-          cf.contentWindow.postMessage({
-            gwType: "GW_SDK_CONTEXT",
-            context: GameWiseMasterAI.buildContextPayload(true)
-          }, "*");
-        }
-      };
-      sendBotCtx();
-      if (cf) {
-        cf.addEventListener("load", sendBotCtx, { once: true });
-      }
+      try { showToast("Real players only — AI fallback is turned off. Waiting for your opponent."); } catch (e) {}
     };
 
 
@@ -10347,7 +10241,7 @@
       gwLaunchingBotNow = false;
       const waitBtn = document.getElementById("waitStartWithAiBtn");
       if (waitBtn) {
-        waitBtn.classList.remove("hidden", "opacity-60");
+        waitBtn.classList.add("hidden"); // v74: AI fallback stays off
         waitBtn.disabled = false;
       }
       if (activeRoomResultRef) { off(activeRoomResultRef); activeRoomResultRef = null; }
