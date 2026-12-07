@@ -11708,8 +11708,8 @@
 
     // ==================== PRIVACY POLICY & ZERO-DB SEPARATE SUPPORT FORM ====================
     // Separate support destination (never uses owner's main admin Gmail)
-    const GW_SUPPORT_EMAIL = "youtubeofficialyt44@gmail.com";
-    const GW_SUPPORT_FORM_URL = "";
+    const GW_SUPPORT_EMAIL = "";
+    const GW_SUPPORT_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSda0cSJqux4HOjNjmNarKbTzJeOLYwA3XQ9Hj0b-z288IrRlA/viewform";
 
     window.openPrivacyPolicyModal = function() {
       const m = document.getElementById("gwPrivacyPolicyModal");
@@ -11720,8 +11720,10 @@
       if (m) m.classList.add("hidden");
     };
     window.openSupportModal = function() {
-      const nm = document.getElementById("gwSupportName");
-      if (nm && !nm.value && typeof playerName === "string") nm.value = playerName;
+      const fr = document.getElementById("gwSupportGoogleFormFrame");
+      if (fr && !fr.getAttribute("src")) {
+        fr.setAttribute("src", fr.getAttribute("data-src") || GW_SUPPORT_FORM_URL);
+      }
       const m = document.getElementById("gwSupportModal");
       if (m) m.classList.remove("hidden");
     };
