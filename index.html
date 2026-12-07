@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=94"></script>
+  <script src="./gamewise-moderation.js?v=97"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=94" />
-  <link rel="stylesheet" href="./theme-pro.css?v=94" />
+  <link rel="stylesheet" href="./styles.css?v=97" />
+  <link rel="stylesheet" href="./theme-pro.css?v=97" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -1675,19 +1675,19 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=94"></script>
+  <script src="./gamewise-resilience.js?v=97"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=94"></script>
+  <script src="./gamewise-arbiter.js?v=97"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=94" defer></script>
-  <script type="module" src="./app.js?v=94"></script>
+  <script src="./gw-perf.js?v=97" defer></script>
+  <script type="module" src="./app.js?v=97"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=94"></script>
+  <script type="module" src="./gamewise-calls.js?v=97"></script>
 
 
 
@@ -2136,7 +2136,7 @@
           <div onclick="forceAppHardUpdate()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">refresh</span></span>
-              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v94)</p></div>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v97)</p></div>
             </div>
             <span class="bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Update</span>
           </div>
@@ -2271,44 +2271,23 @@
     </div>
   </div>
 
-  <!-- ==================== CONTACT SUPPORT FORM MODAL (ZERO-DB LOAD, SEPARATE SUPPORT) ==================== -->
-  <div id="gwSupportModal" class="hidden fixed inset-0 z-[103] bg-slate-950/95 flex items-center justify-center p-4 no-select">
-    <div class="gw-solid-modal-card rounded-3xl p-5 sm:p-6 max-w-md w-full border border-emerald-400/35 space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto smooth-scroll">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 flex items-center justify-center"><span class="gw-ico" aria-hidden="true">support_agent</span></span>
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">GameWise Support</h3>
-            <p class="text-[10px] text-slate-400">Send a problem report or feedback</p>
-          </div>
+  <!-- ==================== CONTACT SUPPORT FORM MODAL (EMBEDDED GOOGLE FORM, ZERO DB LOAD) ==================== -->
+  <div id="gwSupportModal" class="hidden fixed inset-0 z-[103] bg-[#060912] flex flex-col overflow-hidden no-select">
+    <div class="px-4 pb-3 safe-top-pad border-b border-white/10 bg-slate-950 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 flex items-center justify-center"><span class="gw-ico" aria-hidden="true">support_agent</span></span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white">GameWise Support</h2>
+          <p class="text-[10px] text-slate-400">Official Help &amp; Issue Form</p>
         </div>
-        <button type="button" onclick="if(window.closeSupportModal){closeSupportModal();}else{document.getElementById('gwSupportModal').classList.add('hidden');}" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">&times;</button>
       </div>
-
-      <form onsubmit="submitSupportForm(event)" class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 mb-1">Issue Category</label>
-          <select id="gwSupportCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-400">
-            <option value="Bug Report">Bug or Technical Issue</option>
-            <option value="Game Issue">Game Loading / Match Issue</option>
-            <option value="Account Help">Account &amp; Coins Help</option>
-            <option value="Player Report">Report Abuse or Scam</option>
-            <option value="Feedback">Suggestion &amp; Feedback</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 mb-1">Your Name</label>
-          <input id="gwSupportName" type="text" maxlength="40" placeholder="Enter your player name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 mb-1">Describe Your Problem *</label>
-          <textarea id="gwSupportMessage" rows="4" maxlength="600" required placeholder="Explain what happened, which game or screen had the issue..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-400 resize-none"></textarea>
-        </div>
-        <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-slate-950 text-xs font-extrabold py-3 rounded-xl cursor-pointer shadow-lg flex items-center justify-center gap-1.5">
-          <span class="gw-ico gw-ico-sm" aria-hidden="true">send</span> Submit Support Request
-        </button>
-      </form>
-      <p class="text-[10px] text-slate-400 text-center">Opens your support form / email directly with zero database load.</p>
+      <div class="flex items-center gap-2">
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSda0cSJqux4HOjNjmNarKbTzJeOLYwA3XQ9Hj0b-z288IrRlA/viewform" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-emerald-300 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl">Open ↗</a>
+        <button type="button" onclick="if(window.closeSupportModal){closeSupportModal();}else{document.getElementById('gwSupportModal').classList.add('hidden');}" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">Close</button>
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 bg-slate-100 overflow-hidden">
+      <iframe id="gwSupportGoogleFormFrame" data-src="https://docs.google.com/forms/d/e/1FAIpQLSda0cSJqux4HOjNjmNarKbTzJeOLYwA3XQ9Hj0b-z288IrRlA/viewform?embedded=true" title="GameWise Support Form" class="w-full h-full border-0" loading="lazy">Loading...</iframe>
     </div>
   </div>
 
