@@ -5685,7 +5685,7 @@
       let holdReady = false;
       let holdTimer = null;
       const THRESHOLD = 82;
-      const HOLD_MS = 1500;
+      const HOLD_MS = 450;
 
       function clearHold() {
         holdReady = false;
