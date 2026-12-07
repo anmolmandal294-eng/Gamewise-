@@ -1030,3 +1030,13 @@ body.gw-lite-mode * {
 body.gw-lite-mode .gw-avatar-glow-wrap {
   animation: none !important;
 }
+
+
+/* Native App Zoom Lock (prevents accidental pinch-zoom & double-tap zoom on mobile) */
+html, body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+}
+button, a, select, input, textarea {
+  touch-action: manipulation;
+}
