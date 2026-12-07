@@ -905,7 +905,7 @@
         badgeEl.innerText = `${myCount} Games • Dev Rev: Soon`;
         lockedGateCard.classList.add("hidden");
         unlockedWorkspace.classList.remove("hidden");
-        if (studioTabIcon) studioTabIcon.innerText = "🛠️";
+        if (studioTabIcon) studioTabIcon.innerHTML = '<svg class="humbleicons hi-lock-open w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-4-6V7a4 4 0 1 1 8 0M7 20h10a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z"/></svg>';
         if (menuStudioLockBadge) {
           menuStudioLockBadge.innerText = "✓ Verified";
           menuStudioLockBadge.className = "text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded";
@@ -923,7 +923,7 @@
         badgeEl.innerText = "🔒 Locked";
         lockedGateCard.classList.remove("hidden");
         unlockedWorkspace.classList.add("hidden");
-        if (studioTabIcon) studioTabIcon.innerText = "🔒";
+        if (studioTabIcon) studioTabIcon.innerHTML = '<svg class="humbleicons hi-lock w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v2m-4-6V8a4 4 0 1 1 8 0v2m-9 9h10a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z"/></svg>';
         if (menuStudioLockBadge) {
           menuStudioLockBadge.innerText = "Google";
           menuStudioLockBadge.className = "text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded";
@@ -2533,7 +2533,7 @@
       function captureAndMirrorPlayerTap(ev) {
         if (sdkObj.isBotMatch || gwReplayingRemoteMove) return;
         if (!ev || !ev.isTrusted) return;
-        if (sdkObj.activeTurn === "ai" || sdkObj.activeTurn === "opponent") return;
+        if (sdkObj.activeTurn === "ai") return;
         var now = Date.now();
         if (now - gwLastMirrorEmitAt < 140) return;
         var target = ev.target;
@@ -3038,9 +3038,7 @@
           if (oppEl) oppEl.innerText = Math.max(0, sc - Math.floor(Math.random() * 2));
         }
       } else if (event.data.gwType === "GW_PLAYER_TURN_COMPLETED") {
-        if (!isBotMatch && GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && typeof window.advanceDeviceTurnToNextPlayer === "function") {
-          window.advanceDeviceTurnToNextPlayer(false);
-        }
+        // Explicit GW_TURN_CHANGE or native sendMove() handles turn shifts; do not blindly flip on single taps!
       } else if (event.data.gwType === "GW_MOVE") {
         if (!isBotMatch && currentRoomId) {
           push(ref(db, `game_rooms/${currentRoomId}/moves`), {
@@ -8213,12 +8211,17 @@
             ts: Date.now()
           }
         },
+        seats: {
+          p1: currentUserUid
+        },
         state: {
           board: ["", "", "", "", "", "", "", "", ""],
           turn: "p1",
           turnRole: "p1",
           turnSeq: 1,
           turnUid: currentUserUid,
+          turnDeviceId: deviceId,
+          turnHolderName: playerName,
           winner: "",
           p1Score: 0, p2Score: 0, p3Score: 0, p4Score: 0
         }
@@ -8520,7 +8523,10 @@
         name: p.name || `Player ${idx + 1}`,
         isAI: false
       }));
+      const seatsObj = {};
+      realRoster.forEach(s => { if (s && s.slot && s.uid) seatsObj[s.slot] = s.uid; });
       await update(ref(db, `game_rooms/${activeCustomRoomId}`), {
+        seats: seatsObj,
         roster: realRoster,
         humanCount: realRoster.length,
         aiCount: 0,
