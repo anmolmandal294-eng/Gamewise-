@@ -796,8 +796,8 @@ function ensureUi() {
         </div>
       </div>
       <div class="gwc-ring-actions">
-        <button type="button" class="gwc-btn gwc-decline" id="gwcDeclineBtn" title="Decline">✕</button>
-        <button type="button" class="gwc-btn gwc-accept" id="gwcAcceptBtn" title="Accept">✓</button>
+        <button type="button" class="gwc-btn gwc-decline" id="gwcDeclineBtn" title="Decline"><span class="gw-ico" aria-hidden="true">call_end</span></button>
+        <button type="button" class="gwc-btn gwc-accept" id="gwcAcceptBtn" title="Accept"><span class="gw-ico" aria-hidden="true">call</span></button>
       </div>
     </div>
   </div>
@@ -888,11 +888,11 @@ function ensureUi() {
     <!-- Bottom 5-Button Control Dock -->
     <div class="gwc-bottom-wrap">
       <div class="gwc-video-dock">
-        <button type="button" class="gwc-pill-btn" id="gwcCamBtn" title="Camera On/Off">🎥</button>
-        <button type="button" class="gwc-pill-btn" id="gwcMicBtn" title="Mute Mic">🎤</button>
-        <button type="button" class="gwc-pill-btn gwc-active-white" id="gwcSpkBtn" title="Speaker">🔊</button>
-        <button type="button" class="gwc-pill-btn" id="gwcFlipBtn" title="Flip Camera">🔄</button>
-        <button type="button" class="gwc-pill-btn gwc-end-red" id="gwcHangBtn" title="End Call">📞</button>
+        <button type="button" class="gwc-pill-btn" id="gwcCamBtn" title="Camera On/Off"><span class="gw-ico" aria-hidden="true">video_call</span></button>
+        <button type="button" class="gwc-pill-btn" id="gwcMicBtn" title="Mute Mic"><span class="gw-ico" aria-hidden="true">mic</span></button>
+        <button type="button" class="gwc-pill-btn gwc-active-white" id="gwcSpkBtn" title="Speaker"><span class="gw-ico" aria-hidden="true">volume_up</span></button>
+        <button type="button" class="gwc-pill-btn" id="gwcFlipBtn" title="Flip Camera"><span class="gw-ico" aria-hidden="true">cameraswitch</span></button>
+        <button type="button" class="gwc-pill-btn gwc-end-red" id="gwcHangBtn" title="End Call"><span class="gw-ico" aria-hidden="true">call_end</span></button>
       </div>
     </div>
   </div>`;
@@ -1058,7 +1058,7 @@ function updateBar() {
   if (vc) vc.style.display = showCenterWait ? "flex" : "none";
 
   if (els.mic) {
-    els.mic.textContent = S.muted ? "🔇" : "🎤";
+    els.mic.innerHTML = `<span class="gw-ico" aria-hidden="true">${S.muted ? "mic_off" : "mic"}</span>`;
     els.mic.classList.toggle("gwc-active-white", Boolean(S.muted));
   }
   const mutedPill = document.getElementById("gwcMutedBanner");
@@ -1066,15 +1066,22 @@ function updateBar() {
 
   if (els.cam) {
     els.cam.style.display = S.kind === "video" ? "flex" : "none";
-    els.cam.textContent = S.camOff ? "🚫" : "🎥";
+    els.cam.innerHTML = `<span class="gw-ico" aria-hidden="true">${S.camOff ? "video_camera_front_off" : "video_call"}</span>`;
     els.cam.classList.toggle("gwc-active-white", Boolean(S.camOff));
+  }
+  const hangEl = document.getElementById("gwcHangBtn");
+  if (hangEl) {
+    hangEl.innerHTML = `<span class="gw-ico" aria-hidden="true">${S.kind === "video" ? "hangout_video" : "call_end"}</span>`;
   }
   if (els.flip) els.flip.style.display = S.kind === "video" ? "flex" : "none";
 
   const lp = document.getElementById("gwcLocalPausedOverlay");
   if (lp) lp.classList.toggle("hidden", !S.camOff);
 
-  if (els.spk) els.spk.classList.toggle("gwc-active-white", !S.speakerOff);
+  if (els.spk) {
+    els.spk.innerHTML = `<span class="gw-ico" aria-hidden="true">${S.speakerOff ? "volume_off" : "volume_up"}</span>`;
+    els.spk.classList.toggle("gwc-active-white", !S.speakerOff);
+  }
 }
 
 function updateTimer() {
@@ -1147,8 +1154,8 @@ function armButtons() {
   const anchor = document.getElementById("inviteFriendGameBtn");
   if (anchor && !document.getElementById("gwcChatVoice")) {
     anchor.insertAdjacentHTML("beforebegin", `
-      <button type="button" id="gwcChatVoice" class="gwc-head-btn" title="Voice call">📞</button>
-      <button type="button" id="gwcChatVideo" class="gwc-head-btn" title="Video call">📹</button>`);
+      <button type="button" id="gwcChatVoice" class="gwc-head-btn" title="Voice call"><span class="gw-ico gw-ico-sm" aria-hidden="true">call</span></button>
+      <button type="button" id="gwcChatVideo" class="gwc-head-btn" title="Video call"><span class="gw-ico gw-ico-sm" aria-hidden="true">video_call</span></button>`);
     document.getElementById("gwcChatVoice").addEventListener("click", () => {
       const f = br() && br().getActiveFriend && br().getActiveFriend();
       if (!f || !f.uid) return toast("Pehle kisi friend ki chat kholein");
@@ -1164,7 +1171,7 @@ function armButtons() {
   // In-game header: one call button that resolves the opponent from the room.
   const badge = document.getElementById("opponentBadge");
   if (badge && !document.getElementById("gwcGameCall")) {
-    badge.insertAdjacentHTML("beforebegin", `<button type="button" id="gwcGameCall" class="gwc-head-btn" title="Call opponent">📞</button>`);
+    badge.insertAdjacentHTML("beforebegin", `<button type="button" id="gwcGameCall" class="gwc-head-btn" title="Call opponent"><span class="gw-ico gw-ico-sm" aria-hidden="true">call</span></button>`);
     document.getElementById("gwcGameCall").addEventListener("click", callOpponent);
   }
 }
