@@ -11706,6 +11706,21 @@
 
 
 
+
+    // ==================== NATIVE APP PINCH-ZOOM & GESTURE LOCK ====================
+    (function initNativeZoomLock() {
+      document.addEventListener("gesturestart", function(e) {
+        e.preventDefault();
+      }, { passive: false });
+      document.addEventListener("touchmove", function(e) {
+        if (e.touches && e.touches.length > 1) {
+          const lb = document.getElementById("gwDpLightboxModal");
+          if (lb && !lb.classList.contains("hidden")) return;
+          e.preventDefault();
+        }
+      }, { passive: false });
+    })();
+
     // ==================== PRIVACY POLICY & ZERO-DB SEPARATE SUPPORT FORM ====================
     // Separate support destination (never uses owner's main admin Gmail)
     const GW_SUPPORT_EMAIL = "";
