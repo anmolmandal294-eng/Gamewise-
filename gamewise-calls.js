@@ -428,6 +428,9 @@ function newPeer() {
   S.pc = pc;
   S.remoteStream = new MediaStream();
   if (els.remote) els.remote.srcObject = S.remoteStream;
+  if (els.local && S.localStream && S.kind === "video") {
+    try { els.local.srcObject = S.localStream; els.local.play().catch(() => {}); } catch (e) {}
+  }
   // Voice call में remote audio सिर्फ़ hidden <video> पर था; कुछ Android browsers
   // पर वो बजता नहीं, इसलिए dedicated <audio> element को भी दें.
   if (els.audio && S.kind !== "video") { try { els.audio.srcObject = S.remoteStream; els.audio.play().catch(() => {}); } catch (e) {} }
@@ -695,6 +698,26 @@ function finishCall(reason, notifyPeer, silent) {
 }
 
 /* --------------------------------------------------------------------- ui -- */
+function getPeerAvatarUrl(uid) {
+  try {
+    const list = window.gwLatestOnlinePlayersList || [];
+    const found = list.find(x => x && x.uid === uid);
+    if (found && found.avatarUrl && /^https?:\/\//i.test(found.avatarUrl)) return found.avatarUrl;
+  } catch (e) {}
+  return "";
+}
+
+function renderGwcAvatar(el, uid, name) {
+  if (!el) return;
+  const av = getPeerAvatarUrl(uid);
+  const init = String(name || "P").trim().charAt(0).toUpperCase() || "P";
+  if (av) {
+    el.innerHTML = `<img src="${av.replace(/"/g, "&quot;")}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9999px;" />`;
+  } else {
+    el.textContent = init;
+  }
+}
+
 function ensureUi() {
   if (els.ring) return;
   injectStyle();
@@ -709,23 +732,91 @@ function ensureUi() {
         <button type="button" class="gwc-btn gwc-decline" id="gwcDeclineBtn"><span>✕</span><em>Decline</em></button>
         <button type="button" class="gwc-btn gwc-accept" id="gwcAcceptBtn"><span>✓</span><em>Accept</em></button>
       </div>
-      <p class="gwc-privacy">P2P call · no recording · no history</p>
+      <p class="gwc-privacy">🔒 End-to-end encrypted · P2P · Zero DB load</p>
     </div>
   </div>
 
-  <div id="gwcBar" class="gwc-bar hidden">
-    <video id="gwcRemote" class="gwc-remote" autoplay playsinline></video>
+  <!-- Full-Screen WhatsApp-Style Voice & Video Call Overlay + Floating Mini Pill -->
+  <div id="gwcBar" class="gwc-bar hidden gwc-voice">
     <audio id="gwcAudio" autoplay></audio>
-    <div class="gwc-bar-top">
-      <span class="gwc-dot"></span>
-      <span id="gwcBarName" class="gwc-bar-name">Call</span>
-      <span id="gwcTimer" class="gwc-timer">0:00</span>
+
+    <!-- Full-Screen Video Stage (Video Call Mode) -->
+    <div id="gwcVideoStage" class="gwc-video-stage">
+      <video id="gwcRemote" class="gwc-remote" autoplay playsinline></video>
+      <video id="gwcLocal" class="gwc-local" autoplay muted playsinline></video>
     </div>
-    <div class="gwc-controls">
-      <button type="button" class="gwc-ctl" id="gwcMicBtn" title="Mute">🎤</button>
-      <button type="button" class="gwc-ctl" id="gwcCamBtn" title="Camera">🎥</button>
-      <button type="button" class="gwc-ctl gwc-hang" id="gwcHangBtn" title="End">📴</button>
-      <button type="button" class="gwc-ctl" id="gwcMinBtn" title="Minimize">▾</button>
+
+    <!-- Top Header -->
+    <div class="gwc-fs-top">
+      <button type="button" class="gwc-circle-sm" id="gwcMinBtn" title="Minimize">↙↗</button>
+      <div class="gwc-fs-title">
+        <div id="gwcBarName" class="gwc-bar-name">Player</div>
+        <div class="gwc-enc-row">
+          <span>🔒</span>
+          <span id="gwcEncLabel">End-to-end encrypted</span>
+          <span class="gwc-dot"></span>
+          <span id="gwcTimer" class="gwc-timer">0:00</span>
+        </div>
+      </div>
+      <div class="gwc-fs-right-stack">
+        <button type="button" class="gwc-circle-sm" id="gwcAddBtn" title="Call Info">👤+</button>
+        <button type="button" class="gwc-circle-sm gwc-vid-only" id="gwcFlipBtn" title="Flip Camera">📷</button>
+        <button type="button" class="gwc-circle-sm gwc-vid-only" id="gwcFxBtn" title="Soft Glow Effect">🪄</button>
+      </div>
+    </div>
+
+    <!-- Center Avatar (Voice Call Mode) -->
+    <div id="gwcVoiceCenter" class="gwc-voice-center">
+      <div id="gwcVoiceAvatar" class="gwc-voice-avatar">P</div>
+    </div>
+
+    <!-- Minimized Floating Bar (When Minimized During Game) -->
+    <div id="gwcMiniPill" class="gwc-mini-pill">
+      <span class="gwc-dot"></span>
+      <span id="gwcMiniName" class="gwc-mini-name">Call</span>
+      <span id="gwcMiniTimer" class="gwc-timer">0:00</span>
+      <button type="button" class="gwc-mini-exp" id="gwcExpandBtn" title="Expand">⤢</button>
+      <button type="button" class="gwc-mini-end" id="gwcMiniHangBtn" title="End">✕</button>
+    </div>
+
+    <!-- Bottom Controls: 2x3 Grid (Voice Call) OR 5-Button Pill (Video Call) -->
+    <div class="gwc-bottom-wrap">
+      <!-- Voice 2x3 Dock -->
+      <div id="gwcVoiceDock" class="gwc-voice-dock">
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn gwc-active-white" id="gwcSpkBtn" title="Speaker">🔊</button>
+          <span>Speaker</span>
+        </div>
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn" id="gwcVoiceToVidBtn" title="Video">📹</button>
+          <span>Video</span>
+        </div>
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn" id="gwcMicBtn" title="Mute">🎤</button>
+          <span id="gwcMicLbl">Mute</span>
+        </div>
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn" id="gwcMoreBtn" title="More">•••</button>
+          <span>More</span>
+        </div>
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn" id="gwcShareBtn" title="Share">⬆️</button>
+          <span>Share</span>
+        </div>
+        <div class="gwc-dock-item">
+          <button type="button" class="gwc-dock-btn gwc-end-red" id="gwcHangBtn" title="End">📞</button>
+          <span>End</span>
+        </div>
+      </div>
+
+      <!-- Video 5-Button Pill Dock -->
+      <div id="gwcVideoDock" class="gwc-video-dock">
+        <button type="button" class="gwc-pill-btn" id="gwcVidMoreBtn" title="More">•••</button>
+        <button type="button" class="gwc-pill-btn gwc-active-white" id="gwcVidSpkBtn" title="Speaker">🔊</button>
+        <button type="button" class="gwc-pill-btn" id="gwcCamBtn" title="Camera">🎥</button>
+        <button type="button" class="gwc-pill-btn" id="gwcVidMicBtn" title="Mute">🎤</button>
+        <button type="button" class="gwc-pill-btn gwc-end-red" id="gwcVidHangBtn" title="End">📞</button>
+      </div>
     </div>
   </div>`;
   document.body.appendChild(wrap);
@@ -736,52 +827,146 @@ function ensureUi() {
   els.ringSub = document.getElementById("gwcRingSub");
   els.bar = document.getElementById("gwcBar");
   els.remote = document.getElementById("gwcRemote");
+  els.local = document.getElementById("gwcLocal");
   els.audio = document.getElementById("gwcAudio");
   els.barName = document.getElementById("gwcBarName");
   els.timer = document.getElementById("gwcTimer");
+  els.miniTimer = document.getElementById("gwcMiniTimer");
+  els.miniName = document.getElementById("gwcMiniName");
+  els.voiceAvatar = document.getElementById("gwcVoiceAvatar");
   els.mic = document.getElementById("gwcMicBtn");
+  els.vidMic = document.getElementById("gwcVidMicBtn");
+  els.micLbl = document.getElementById("gwcMicLbl");
   els.cam = document.getElementById("gwcCamBtn");
+  els.spk = document.getElementById("gwcSpkBtn");
+  els.vidSpk = document.getElementById("gwcVidSpkBtn");
   els.min = document.getElementById("gwcMinBtn");
 
   document.getElementById("gwcAcceptBtn").addEventListener("click", () => acceptCall());
   document.getElementById("gwcDeclineBtn").addEventListener("click", () => declineCall("declined"));
   document.getElementById("gwcHangBtn").addEventListener("click", () => hangup());
+  document.getElementById("gwcVidHangBtn").addEventListener("click", () => hangup());
+  document.getElementById("gwcMiniHangBtn").addEventListener("click", () => hangup());
   els.mic.addEventListener("click", toggleMic);
+  els.vidMic.addEventListener("click", toggleMic);
   els.cam.addEventListener("click", toggleCam);
-  els.min.addEventListener("click", () => {
-    els.bar.classList.toggle("gwc-min");
-    els.min.textContent = els.bar.classList.contains("gwc-min") ? "▴" : "▾";
+  els.spk.addEventListener("click", toggleSpeaker);
+  els.vidSpk.addEventListener("click", toggleSpeaker);
+
+  els.min.addEventListener("click", () => els.bar.classList.add("gwc-min"));
+  document.getElementById("gwcExpandBtn").addEventListener("click", () => els.bar.classList.remove("gwc-min"));
+
+  document.getElementById("gwcFlipBtn").addEventListener("click", flipCamera);
+  document.getElementById("gwcFxBtn").addEventListener("click", () => {
+    S.fxOn = !S.fxOn;
+    if (els.local) els.local.style.filter = S.fxOn ? "brightness(1.1) contrast(1.06) saturate(1.15)" : "";
+    toast(S.fxOn ? "✨ Soft Glow Effect ON" : "Soft Glow Effect OFF");
   });
+  document.getElementById("gwcVoiceToVidBtn").addEventListener("click", () => {
+    toast("📹 Video mode ke liye Video Call button se call start karein");
+  });
+  document.getElementById("gwcAddBtn").addEventListener("click", () => {
+    toast("🔒 End-to-end encrypted P2P Call");
+  });
+  document.getElementById("gwcMoreBtn").addEventListener("click", () => {
+    toast("🎧 Clear Voice & Low-Data Mode Active");
+  });
+  document.getElementById("gwcVidMoreBtn").addEventListener("click", () => {
+    toast("🎥 480p Low-Data Video Mode Active");
+  });
+  document.getElementById("gwcShareBtn").addEventListener("click", () => {
+    if (S.roomId) {
+      toast(`🏠 Room Code: ${S.roomId}`);
+    } else {
+      toast("🔒 P2P Call active — zero server recording");
+    }
+  });
+
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", () => { if (S.phase !== "idle") hangup(); });
   window.addEventListener("beforeunload", () => { if (S.phase !== "idle") hangup(); });
   armButtons();
 }
 
+function toggleSpeaker() {
+  S.speakerOff = !S.speakerOff;
+  if (els.audio) els.audio.muted = Boolean(S.speakerOff);
+  if (els.remote) els.remote.muted = Boolean(S.speakerOff);
+  updateBar();
+  toast(S.speakerOff ? "🔈 Speaker Muted" : "🔊 Speaker ON");
+}
+
+async function flipCamera() {
+  if (!S.localStream || S.kind !== "video") return;
+  S.facingMode = (S.facingMode === "environment") ? "user" : "environment";
+  try {
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: S.facingMode, width: { ideal: 480 }, height: { ideal: 640 }, frameRate: { ideal: 15, max: 20 } }
+    });
+    const newTrack = newStream.getVideoTracks()[0];
+    if (!newTrack) return;
+    const oldTrack = S.localStream.getVideoTracks()[0];
+    if (S.pc) {
+      const sender = S.pc.getSenders().find(s => s.track && s.track.kind === "video");
+      if (sender) await sender.replaceTrack(newTrack);
+    }
+    if (oldTrack) {
+      S.localStream.removeTrack(oldTrack);
+      oldTrack.stop();
+    }
+    S.localStream.addTrack(newTrack);
+    if (els.local) els.local.srcObject = S.localStream;
+    toast(S.facingMode === "environment" ? "📷 Back Camera" : "🤳 Front Camera");
+  } catch (e) {
+    toast("⚠️ Camera switch not available on this device");
+  }
+}
+
 function showBar(label) {
   ensureUi();
   els.bar.classList.remove("hidden", "gwc-min");
-  els.barName.textContent = label || S.peerName || "Call";
-  if (els.min) els.min.textContent = "▾";
-  els.cam.style.display = S.kind === "video" ? "" : "none";
-  els.remote.style.display = S.kind === "video" ? "" : "none";
-  els.bar.classList.toggle("gwc-voice", S.kind !== "video");
+  const nm = label || S.peerName || "Player";
+  els.barName.textContent = nm;
+  if (els.miniName) els.miniName.textContent = nm;
+  renderGwcAvatar(els.voiceAvatar, S.peerUid, nm);
+  const isVid = S.kind === "video";
+  els.bar.classList.toggle("gwc-voice", !isVid);
+  els.bar.classList.toggle("gwc-video", isVid);
+  if (isVid && els.local && S.localStream) {
+    try { els.local.srcObject = S.localStream; els.local.play().catch(() => {}); } catch (e) {}
+  }
   updateBar();
 }
 
 function updateBar() {
   if (!els.bar || els.bar.classList.contains("hidden")) return;
-  els.barName.textContent = S.phase === "active" ? S.peerName : "Calling " + (S.peerName || "");
-  els.mic.textContent = S.muted ? "🔇" : "🎤";
-  els.mic.classList.toggle("gwc-off", S.muted);
-  els.cam.textContent = S.camOff ? "🚫" : "🎥";
-  els.cam.classList.toggle("gwc-off", S.camOff);
+  const nm = S.peerName || "Player";
+  els.barName.textContent = S.phase === "active" ? nm : ("Calling " + nm + "...");
+  if (els.miniName) els.miniName.textContent = nm;
+  renderGwcAvatar(els.voiceAvatar, S.peerUid, nm);
+  if (els.mic) {
+    els.mic.textContent = S.muted ? "🎙️" : "🎤";
+    els.mic.classList.toggle("gwc-active-white", Boolean(S.muted));
+  }
+  if (els.vidMic) {
+    els.vidMic.textContent = S.muted ? "🔇" : "🎤";
+    els.vidMic.classList.toggle("gwc-active-white", Boolean(S.muted));
+  }
+  if (els.micLbl) els.micLbl.textContent = S.muted ? "Unmute" : "Mute";
+  if (els.cam) {
+    els.cam.textContent = S.camOff ? "🚫" : "🎥";
+    els.cam.classList.toggle("gwc-active-white", Boolean(S.camOff));
+  }
+  const spkOn = !S.speakerOff;
+  if (els.spk) els.spk.classList.toggle("gwc-active-white", spkOn);
+  if (els.vidSpk) els.vidSpk.classList.toggle("gwc-active-white", spkOn);
 }
 
 function updateTimer() {
-  if (!els.timer) return;
   const secs = S.startedAt ? Math.floor((Date.now() - S.startedAt) / 1000) : 0;
-  els.timer.textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+  const txt = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+  if (els.timer) els.timer.textContent = txt;
+  if (els.miniTimer) els.miniTimer.textContent = txt;
 }
 
 function toggleMic() {
@@ -915,36 +1100,70 @@ function injectStyle() {
   st.textContent = `
   .gwc-head-btn{width:32px;height:32px;border-radius:9999px;background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.25);color:#e2e8f0;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;transition:transform .12s ease,background .12s ease}
   .gwc-head-btn:active{transform:scale(.94);background:#334155}
-  .gwc-ring{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.72);backdrop-filter:blur(10px);padding:20px}
-  .gwc-ring.hidden,.gwc-bar.hidden{display:none}
-  .gwc-ring-card{width:100%;max-width:340px;background:linear-gradient(160deg,#0b1220,#111c33);border:1px solid rgba(99,102,241,.35);border-radius:26px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:gwcPop .18s ease-out}
+  .gwc-ring{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.82);backdrop-filter:blur(14px);padding:20px}
+  .gwc-ring.hidden,.gwc-bar.hidden{display:none!important}
+  .gwc-ring-card{width:100%;max-width:340px;background:linear-gradient(160deg,#0b141a,#111b21);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:28px 22px 20px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.75);animation:gwcPop .18s ease-out}
   @keyframes gwcPop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
-  .gwc-avatar{width:76px;height:76px;margin:0 auto 12px;border-radius:9999px;background:linear-gradient(135deg,#6366f1,#0ea5e9);color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(99,102,241,.15);animation:gwcPulse 1.6s infinite}
-  @keyframes gwcPulse{0%,100%{box-shadow:0 0 0 6px rgba(99,102,241,.15)}50%{box-shadow:0 0 0 14px rgba(99,102,241,.05)}}
-  .gwc-ring-name{color:#fff;font-weight:800;font-size:17px}
+  .gwc-avatar{width:84px;height:84px;margin:0 auto 12px;border-radius:9999px;background:linear-gradient(135deg,#6366f1,#0ea5e9);color:#fff;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 6px rgba(56,189,248,.16);animation:gwcPulse 1.6s infinite}
+  @keyframes gwcPulse{0%,100%{box-shadow:0 0 0 6px rgba(56,189,248,.16)}50%{box-shadow:0 0 0 16px rgba(56,189,248,.04)}}
+  .gwc-ring-name{color:#fff;font-weight:800;font-size:18px}
   .gwc-ring-sub{color:#94a3b8;font-size:12px;margin-top:4px}
-  .gwc-ring-actions{display:flex;gap:14px;justify-content:center;margin:20px 0 12px}
-  .gwc-btn{border:0;border-radius:9999px;width:74px;height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#fff;font-weight:800}
+  .gwc-ring-actions{display:flex;gap:18px;justify-content:center;margin:22px 0 14px}
+  .gwc-btn{border:0;border-radius:9999px;width:72px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:#fff;font-weight:800}
   .gwc-btn span{font-size:22px;line-height:1}
   .gwc-btn em{font-style:normal;font-size:10px;opacity:.9}
   .gwc-accept{background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 12px 30px rgba(34,197,94,.35)}
   .gwc-decline{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 12px 30px rgba(239,68,68,.3)}
-  .gwc-privacy{color:#64748b;font-size:10px;margin:2px 0 0}
-  .gwc-bar{position:fixed;top:14px;right:14px;z-index:2147482999;width:180px;background:rgba(9,14,26,.94);border:1px solid rgba(99,102,241,.4);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.65);overflow:hidden;backdrop-filter:blur(12px)}
-  .gwc-bar.gwc-voice{width:196px}
-  .gwc-remote{width:100%;height:110px;object-fit:cover;background:#000;display:block}
-  .gwc-bar.gwc-voice .gwc-remote{display:none}
-  .gwc-bar-top{display:flex;align-items:center;gap:6px;padding:6px 9px 2px}
-  .gwc-dot{width:7px;height:7px;border-radius:9999px;background:#22c55e;box-shadow:0 0 8px #22c55e;flex:0 0 auto}
-  .gwc-bar-name{color:#e2e8f0;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-  .gwc-timer{color:#7dd3fc;font-size:11px;font-variant-numeric:tabular-nums;font-weight:700}
-  .gwc-controls{display:flex;gap:6px;padding:6px 8px 9px}
-  .gwc-ctl{flex:1;height:32px;border-radius:12px;border:1px solid rgba(148,163,184,.2);background:#1e293b;color:#fff;font-size:14px;cursor:pointer}
-  .gwc-ctl.gwc-off{background:#7f1d1d;border-color:#ef4444}
-  .gwc-ctl.gwc-hang{background:linear-gradient(135deg,#ef4444,#b91c1c);border-color:transparent}
-  .gwc-bar.gwc-min{width:132px}
-  .gwc-bar.gwc-min .gwc-remote,.gwc-bar.gwc-min .gwc-controls{display:none}
-  @media (max-width:420px){.gwc-bar{width:152px}.gwc-remote{height:94px}}
+  .gwc-privacy{color:#94a3b8;font-size:10px;margin:2px 0 0}
+
+  /* Full-Screen Call Overlay */
+  .gwc-bar{position:fixed;inset:0;z-index:2147482999;background-color:#0b141a;background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px),radial-gradient(circle at 50% 28%,rgba(14,165,233,.12),transparent 58%);background-size:22px 22px,100% 100%;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+  .gwc-fs-top{position:relative;z-index:5;display:flex;align-items:flex-start;justify-content:space-between;padding:max(16px,env(safe-area-inset-top,16px)) 16px 10px;gap:10px}
+  .gwc-fs-title{flex:1;text-align:center;min-width:0;padding-top:4px}
+  .gwc-bar-name{color:#ffffff;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+  .gwc-enc-row{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;color:#cbd5e1;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .gwc-dot{width:6px;height:6px;border-radius:9999px;background:#22c55e;box-shadow:0 0 8px #22c55e;display:inline-block}
+  .gwc-timer{color:#e2e8f0;font-size:11px;font-variant-numeric:tabular-nums;font-weight:700}
+  .gwc-circle-sm{width:40px;height:40px;border-radius:9999px;background:rgba(30,41,59,.78);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);flex:0 0 auto}
+  .gwc-fs-right-stack{display:flex;flex-direction:column;gap:10px;align-items:center}
+  .gwc-voice .gwc-vid-only{display:none}
+  .gwc-video #gwcAddBtn{display:flex}
+
+  /* Voice Center DP */
+  .gwc-voice-center{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+  .gwc-video .gwc-voice-center{display:none}
+  .gwc-voice-avatar{width:144px;height:144px;border-radius:9999px;background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;font-weight:900;font-size:52px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:3px solid rgba(255,255,255,.22);box-shadow:0 22px 60px rgba(0,0,0,.6)}
+
+  /* Video Stage */
+  .gwc-video-stage{display:none;position:absolute;inset:0;background:#000}
+  .gwc-video .gwc-video-stage{display:block}
+  .gwc-remote{width:100%;height:100%;object-fit:cover;background:#050810;display:block}
+  .gwc-local{position:absolute;right:14px;bottom:106px;width:108px;height:152px;border-radius:18px;object-fit:cover;background:#0f172a;border:2px solid rgba(255,255,255,.38);box-shadow:0 14px 34px rgba(0,0,0,.7);transform:scaleX(-1);z-index:4}
+
+  /* Bottom Docks */
+  .gwc-bottom-wrap{position:relative;z-index:5;padding:0 16px max(22px,env(safe-area-inset-bottom,22px));display:flex;justify-content:center}
+  .gwc-voice-dock{width:100%;max-width:360px;background:rgba(22,30,36,.94);border:1px solid rgba(255,255,255,.1);border-radius:28px;padding:18px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;backdrop-filter:blur(16px);box-shadow:0 18px 46px rgba(0,0,0,.65)}
+  .gwc-video .gwc-voice-dock{display:none}
+  .gwc-dock-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#cbd5e1}
+  .gwc-dock-btn{width:54px;height:54px;border-radius:9999px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s ease,background .15s ease}
+  .gwc-dock-btn:active{transform:scale(.93)}
+  .gwc-dock-btn.gwc-active-white,.gwc-pill-btn.gwc-active-white{background:#ffffff!important;color:#0f172a!important}
+  .gwc-end-red{background:#ef4444!important;color:#fff!important;box-shadow:0 8px 22px rgba(239,68,68,.42)}
+
+  .gwc-video-dock{display:none;background:rgba(20,27,32,.92);border:1px solid rgba(255,255,255,.14);border-radius:9999px;padding:10px 14px;gap:12px;align-items:center;backdrop-filter:blur(16px);box-shadow:0 16px 40px rgba(0,0,0,.7)}
+  .gwc-video .gwc-video-dock{display:flex}
+  .gwc-pill-btn{width:46px;height:46px;border-radius:9999px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s ease,background .15s ease}
+  .gwc-pill-btn:active{transform:scale(.93)}
+
+  /* Minimized Mode (During Gameplay) */
+  .gwc-mini-pill{display:none;align-items:center;gap:8px;padding:8px 12px;width:100%}
+  .gwc-mini-name{color:#f8fafc;font-size:12px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gwc-mini-exp,.gwc-mini-end{width:28px;height:28px;border-radius:9999px;border:0;color:#fff;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .gwc-mini-exp{background:rgba(56,189,248,.25);color:#7dd3fc}
+  .gwc-mini-end{background:#ef4444}
+  .gwc-bar.gwc-min{inset:auto;top:12px;right:12px;width:210px;height:auto;border-radius:9999px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.4);box-shadow:0 14px 36px rgba(0,0,0,.7)}
+  .gwc-bar.gwc-min .gwc-fs-top,.gwc-bar.gwc-min .gwc-voice-center,.gwc-bar.gwc-min .gwc-bottom-wrap,.gwc-bar.gwc-min .gwc-video-stage{display:none!important}
+  .gwc-bar.gwc-min .gwc-mini-pill{display:flex}
   `;
   document.head.appendChild(st);
 }
