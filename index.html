@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=91"></script>
+  <script src="./gamewise-moderation.js?v=94"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=91" />
-  <link rel="stylesheet" href="./theme-pro.css?v=91" />
+  <link rel="stylesheet" href="./styles.css?v=94" />
+  <link rel="stylesheet" href="./theme-pro.css?v=94" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -724,7 +724,7 @@
   <!-- Permanently Stuck Bottom Copyright Footer (Strict 30px height, Never Overlaps Mobile Ad) -->
   <footer id="gwStickyCopyrightFooter" class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/98 backdrop-blur-md border-t border-slate-800/90 px-2 flex items-center justify-center text-center no-select" style="min-height: 30px; padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));">
     <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 truncate leading-none">
-      &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved.
+      &copy; 2026 <span class="text-slate-200 font-extrabold">GameWise</span> &bull; Owned &amp; Created by <span class="text-sky-400 font-extrabold">Arvind Kumar</span>. All Rights Reserved. &bull; <a href="./privacy.html" onclick="event.preventDefault(); if(window.openPrivacyPolicyModal){openPrivacyPolicyModal();}else{window.open('./privacy.html','_blank');}" class="text-sky-400 hover:underline">Privacy Policy</a>
     </p>
   </footer>
 
@@ -1675,19 +1675,19 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=91"></script>
+  <script src="./gamewise-resilience.js?v=94"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=91"></script>
+  <script src="./gamewise-arbiter.js?v=94"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=91" defer></script>
-  <script type="module" src="./app.js?v=91"></script>
+  <script src="./gw-perf.js?v=94" defer></script>
+  <script type="module" src="./app.js?v=94"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=91"></script>
+  <script type="module" src="./gamewise-calls.js?v=94"></script>
 
 
 
@@ -2108,14 +2108,35 @@
         </div>
       </div>
 
-      <!-- 6. Storage & App -->
+      <!-- 6. Legal & Support -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 px-1">Legal &amp; Support</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="if(window.openSupportModal){openSupportModal();}else{document.getElementById('gwSupportModal').classList.remove('hidden');}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">support_agent</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Contact Support</p><p class="text-[10px] text-slate-400">Report a bug, game issue, or send feedback</p></div>
+            </div>
+            <span class="bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Help</span>
+          </div>
+          <div onclick="if(window.openPrivacyPolicyModal){openPrivacyPolicyModal();}else{document.getElementById('gwPrivacyPolicyModal').classList.remove('hidden');}" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">policy</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Privacy Policy</p><p class="text-[10px] text-slate-400">How your data, camera, and safety are protected</p></div>
+            </div>
+            <span class="gw-ico gw-ico-sm text-slate-400">chevron_right</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. Storage & App -->
       <div class="space-y-1.5">
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">Storage &amp; App</p>
         <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
           <div onclick="forceAppHardUpdate()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">refresh</span></span>
-              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v91)</p></div>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v94)</p></div>
             </div>
             <span class="bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Update</span>
           </div>
@@ -2214,6 +2235,82 @@
     </div>
   </div>
 
+
+  <!-- ==================== PRIVACY POLICY MODAL (100% ENGLISH, ZERO DB LOAD) ==================== -->
+  <div id="gwPrivacyPolicyModal" class="hidden fixed inset-0 z-[103] bg-[#060912] flex flex-col overflow-hidden no-select">
+    <div class="px-4 pb-3 safe-top-pad border-b border-white/10 bg-slate-950 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 flex items-center justify-center"><span class="gw-ico" aria-hidden="true">policy</span></span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white">Privacy Policy</h2>
+          <p class="text-[10px] text-slate-400">GameWise Safety &amp; Data Standards</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="./privacy.html" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-sky-300 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl">Open Page ↗</a>
+        <button type="button" onclick="if(window.closePrivacyPolicyModal){closePrivacyPolicyModal();}else{document.getElementById('gwPrivacyPolicyModal').classList.add('hidden');}" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">Close</button>
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-y-auto smooth-scroll p-4 sm:p-6 max-w-2xl w-full mx-auto space-y-4 pb-12 text-xs text-slate-300 leading-relaxed">
+      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 space-y-2">
+        <p class="text-white font-extrabold text-sm">1. Profile &amp; Gameplay Data</p>
+        <p>Your display name, avatar, scores, coins, and match rooms are used solely to run multiplayer gameplay. If you sign in with Google, your email is kept strictly private and is never shown to other players.</p>
+      </div>
+      <div class="bg-emerald-500/10 border border-emerald-400/30 rounded-2xl p-4 space-y-1.5">
+        <p class="text-emerald-300 font-extrabold text-sm">2. Filter Camera (100% Local On-Device)</p>
+        <p>All camera filters, frames, and captures run locally on your device. No photos are uploaded or stored on any server.</p>
+      </div>
+      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 space-y-2">
+        <p class="text-white font-extrabold text-sm">3. Chat Safety &amp; Privacy Controls</p>
+        <p>Private and global chats auto-clear after 24 hours. You can block players, hide your profile from strangers, block friend requests, or enable Ghost Mode anytime in Settings.</p>
+      </div>
+      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-4 space-y-2">
+        <p class="text-white font-extrabold text-sm">4. Ads &amp; Children's Safety</p>
+        <p>Optional rewarded ads follow standard partner privacy policies. GameWise does not knowingly collect sensitive personal data from children under 13.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTACT SUPPORT FORM MODAL (ZERO-DB LOAD, SEPARATE SUPPORT) ==================== -->
+  <div id="gwSupportModal" class="hidden fixed inset-0 z-[103] bg-slate-950/95 flex items-center justify-center p-4 no-select">
+    <div class="gw-solid-modal-card rounded-3xl p-5 sm:p-6 max-w-md w-full border border-emerald-400/35 space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto smooth-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 flex items-center justify-center"><span class="gw-ico" aria-hidden="true">support_agent</span></span>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">GameWise Support</h3>
+            <p class="text-[10px] text-slate-400">Send a problem report or feedback</p>
+          </div>
+        </div>
+        <button type="button" onclick="if(window.closeSupportModal){closeSupportModal();}else{document.getElementById('gwSupportModal').classList.add('hidden');}" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="submitSupportForm(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Issue Category</label>
+          <select id="gwSupportCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-400">
+            <option value="Bug Report">Bug or Technical Issue</option>
+            <option value="Game Issue">Game Loading / Match Issue</option>
+            <option value="Account Help">Account &amp; Coins Help</option>
+            <option value="Player Report">Report Abuse or Scam</option>
+            <option value="Feedback">Suggestion &amp; Feedback</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Your Name</label>
+          <input id="gwSupportName" type="text" maxlength="40" placeholder="Enter your player name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Describe Your Problem *</label>
+          <textarea id="gwSupportMessage" rows="4" maxlength="600" required placeholder="Explain what happened, which game or screen had the issue..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-400 resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-slate-950 text-xs font-extrabold py-3 rounded-xl cursor-pointer shadow-lg flex items-center justify-center gap-1.5">
+          <span class="gw-ico gw-ico-sm" aria-hidden="true">send</span> Submit Support Request
+        </button>
+      </form>
+      <p class="text-[10px] text-slate-400 text-center">Opens your support form / email directly with zero database load.</p>
+    </div>
+  </div>
 
   <!-- Liquid Glass Pull-to-Refresh Indicator -->
   <div id="gwPullRefreshPill" class="fixed top-3 left-1/2 -translate-x-1/2 z-[115] pointer-events-none opacity-0 transition-all duration-150 bg-slate-900/95 backdrop-blur-xl border border-white/20 text-sky-300 text-xs font-extrabold px-4 py-2 rounded-full shadow-2xl flex items-center gap-2" style="transform: translate(-50%, -60px);">
