@@ -992,3 +992,41 @@
       50% { width: 64%; }
       100% { width: 92%; }
     }
+
+
+/* ==================== SETTINGS SWITCH & LITE PERFORMANCE MODE ==================== */
+.gw-set-sw {
+  width: 42px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #334155;
+  position: relative;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+  border: 0;
+  cursor: pointer;
+}
+.gw-set-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  transition: transform 0.18s ease;
+}
+.gw-set-sw.on {
+  background: #10b981;
+}
+.gw-set-sw.on::after {
+  transform: translateX(18px);
+}
+body.gw-lite-mode * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.gw-lite-mode .gw-avatar-glow-wrap {
+  animation: none !important;
+}
