@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=83"></script>
+  <script src="./gamewise-moderation.js?v=89"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=83" />
-  <link rel="stylesheet" href="./theme-pro.css?v=83" />
+  <link rel="stylesheet" href="./styles.css?v=89" />
+  <link rel="stylesheet" href="./theme-pro.css?v=89" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -225,8 +225,8 @@
           <button type="button" onclick="switchTab('friends'); closeCornerMenu();" data-idx="2" title="Friends" aria-label="Friends" class="gw-gooey-drop">
             <span class="gw-ico" aria-hidden="true">group</span>
           </button>
-          <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" data-idx="3" title="Global Chat" aria-label="Global Chat" class="gw-gooey-drop">
-            <span class="gw-ico" aria-hidden="true">public</span>
+          <button type="button" onclick="switchTab('studio'); closeCornerMenu();" data-idx="3" title="Developer Studio" aria-label="Developer Studio" class="gw-gooey-drop">
+            <span id="studioTabIcon" class="inline-flex items-center justify-center"><svg class="humbleicons hi-lock w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v2m-4-6V8a4 4 0 1 1 8 0v2m-9 9h10a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z"/></svg></span>
           </button>
           <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" data-idx="4" title="Admin Panel" aria-label="Admin Panel" class="gw-gooey-drop gw-gooey-drop-admin">
             <span class="gw-ico" aria-hidden="true">admin_panel_settings</span>
@@ -241,76 +241,20 @@
         </div>
       </div>
 
-      <!-- Expanded Settings Panel (Opens cleanly beside Gooey Drops on Tune/Settings tap) -->
-      <div id="cornerMenuDropdown" class="hidden absolute left-12 top-12 w-64 max-w-[calc(100vw-68px)] rounded-2xl bg-[#0a1020] border border-slate-700 shadow-[0_24px_60px_rgba(0,0,0,0.92)] p-2.5 z-[70] space-y-1.5">
-        <button type="button" onclick="switchTab('arcade'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span class="gw-ico gw-ico-sm" aria-hidden="true">sports_esports</span> <span data-i18n="menuArcade">GameWise Arcade</span>
-        </button>
-        <button type="button" onclick="switchTab('friends'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span class="gw-ico gw-ico-sm" aria-hidden="true">group</span> <span data-i18n="menuFriends">Friends & Private Chat</span>
-        </button>
-        <button type="button" onclick="switchTab('lounge'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center gap-2">
-          <span class="gw-ico gw-ico-sm" aria-hidden="true">public</span> <span data-i18n="menuLounge">Global</span>
-        </button>
-        <button type="button" onclick="switchTab('studio'); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-slate-800 flex items-center justify-between">
-          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm" aria-hidden="true">code</span> <span data-i18n="menuStudio">Developer Studio</span></span>
-          <span id="menuStudioLockBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded"> Gmail</span>
-        </button>
-
-        <div class="my-1.5 border-t border-slate-800"></div>
-
-        <!-- Language Option inside Menu -->
-        <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <label for="menuLanguageSelect" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
- <span data-i18n="lblLanguage">Language</span>
-          </label>
-          <select id="menuLanguageSelect" onchange="changeAppLanguage(this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none">
-            <option value="en">English (EN)</option>
-            <option value="hi">हिन्दी (HI)</option>
-            <option value="bn">বাংলা (BN)</option>
-            <option value="es">Español (ES)</option>
-          </select>
-        </div>
-
-        <!-- Dark / Light / System Theme Toggle inside Menu -->
-        <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-          <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
- <span data-i18n="lblTheme">Theme Mode</span>
-          </span>
-          <div class="grid grid-cols-3 gap-1">
-            <button type="button" onclick="setThemeMode('dark')" id="theme-btn-dark" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white transition">
- Dark
- </button>
-            <button type="button" onclick="setThemeMode('light')" id="theme-btn-light" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
- Light
- </button>
-            <button type="button" onclick="setThemeMode('system')" id="theme-btn-system" class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-white transition">
- Auto
- </button>
-          </div>
-        </div>
-
-        <div class="my-1.5 border-t border-slate-800"></div>
-
-        <!-- 1-Tap Push & Sound Notifications Toggle -->
-        <button type="button" onclick="toggleGameWiseNotifications()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center justify-between cursor-pointer">
-          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-400">notifications</span> <span>Notifications</span></span>
-          <span id="menuNotifStatusPill" class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-extrabold">ON</span>
-        </button>
-
-        <button type="button" onclick="forceAppHardUpdate()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 flex items-center justify-between cursor-pointer">
-          <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-300">refresh</span> <span>Force Update App</span></span>
-          <span id="gwAppVersionPill" class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold" title="GameWise build">v77</span>
+      <!-- Expanded Menu Panel (Only Settings & Admin Panel) -->
+      <div id="cornerMenuDropdown" class="hidden absolute left-12 top-12 w-60 max-w-[calc(100vw-68px)] rounded-2xl bg-[#0a1020] border border-slate-700 shadow-[0_24px_60px_rgba(0,0,0,0.92)] p-2 z-[70] space-y-1.5">
+        <button type="button" onclick="closeCornerMenu(); openSettingsModal();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-slate-100 hover:bg-white/10 flex items-center gap-2.5 cursor-pointer">
+          <span class="gw-ico gw-ico-sm text-sky-300" aria-hidden="true">settings</span> <span>Settings</span>
         </button>
 
         <!-- Passwordless Gmail-Verified Admin Button -->
-        <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between">
-          <span class="flex items-center gap-2"><span class="gw-ico text-amber-300" aria-hidden="true">admin_panel_settings</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
+        <button type="button" onclick="openAdminWindowModal(); closeCornerMenu();" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 hover:bg-amber-500/15 flex items-center justify-between cursor-pointer">
+          <span class="flex items-center gap-2.5"><span class="gw-ico gw-ico-sm text-amber-300" aria-hidden="true">admin_panel_settings</span> <span data-i18n="menuAdmin">Admin Panel</span></span>
           <span id="menuAdminStatusPill" class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded"><span class="gw-ico gw-ico-sm" aria-hidden="true">lock</span> Gmail Auth</span>
         </button>
       </div>
 
-      <!-- GameWise Logo -->
+<!-- GameWise Logo -->
       <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
         <svg class="w-7 h-7 sm:w-9 sm:h-9 shrink-0 shadow-lg shadow-indigo-500/30 rounded-xl" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -345,9 +289,10 @@
         <span class="text-[9px] sm:text-[10px] bg-amber-400 text-slate-950 font-black px-1 rounded-full leading-tight">+</span>
         <span id="headerMissionDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950 animate-ping"></span>
       </button>
-      <button type="button" onclick="handleHeaderProfileClick()" id="playerTag" class="text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[88px] sm:max-w-[195px] min-w-0 shrink cursor-pointer">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">person</span> <span class="truncate">Player</span>
+      <button type="button" onclick="openGemsComingSoonModal()" id="headerGemsBtn" title="GameWise Official Coin" aria-label="GameWise Official Coin" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full p-0 bg-transparent border border-amber-400/55 shadow-[0_0_12px_rgba(251,191,36,0.28)] hover:scale-105 transition flex items-center justify-center shrink-0 cursor-pointer overflow-hidden">
+        <img src="./icons/gw-official-coin.svg" alt="Official Coin" class="w-full h-full rounded-full object-cover" />
       </button>
+      <span id="playerTag" class="hidden"></span>
     </div>
   </header>
 
@@ -719,7 +664,291 @@
                 </button>
               </div>
             </div>
-            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"></script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button></body></html></textarea>
+            <textarea id="devGameCode" rows="9" spellcheck="false" placeholder="Paste your complete single-file HTML/CSS/JS game code here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-sky-300 focus:outline-none focus:border-indigo-500 smooth-scroll resize-y leading-relaxed"><!DOCTYPE html><html><head><script src="https://anmolmandal294-eng.github.io/Gamewise-/gamewise-sdk.js"></script></head><body style="margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif"><h3>⚡ Zero-Lag Tap Battle</h3><h1 id="s" style="font-size:48px;margin:10px 0">0</h1><button onclick="let v=++document.getElementById('s').innerText; if(window.GameWiseSDK){ GameWiseSDK.setScore(v); if(v>=15) GameWiseSDK.reportWin(); }" style="font-size:24px;padding:14px 28px;border-radius:14px;border:none;background:#38bdf8;color:#090d16;font-weight:bold;cursor:pointer">🔥 Tap Fast!</button>
+  <!-- ==================== FULL-SCREEN SETTINGS MODAL (100% ENGLISH & MATERIAL ICONS) ==================== -->
+  <div id="gwSettingsModal" class="hidden fixed inset-0 z-[98] bg-[#060912] flex flex-col overflow-hidden no-select">
+    <div class="px-4 pb-3 safe-top-pad border-b border-white/10 bg-slate-950 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 flex items-center justify-center"><span class="gw-ico" aria-hidden="true">settings</span></span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white">Settings</h2>
+          <p class="text-[10px] text-slate-400">Preferences, Privacy &amp; Performance</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeSettingsModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">Done</button>
+    </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto smooth-scroll p-4 space-y-5 max-w-lg w-full mx-auto pb-12">
+      <!-- 0. Navigation & Developer Studio -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300 px-1">Quick Navigation &amp; Studio</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="closeSettingsModal(); switchTab('arcade');" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">sports_esports</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">GameWise Arcade</p><p class="text-[10px] text-slate-400">Browse all multiplayer and offline games</p></div>
+            </div>
+            <span class="gw-ico gw-ico-sm text-slate-400">chevron_right</span>
+          </div>
+          <div onclick="closeSettingsModal(); switchTab('friends');" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-emerald-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">group</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Friends &amp; Private Chat</p><p class="text-[10px] text-slate-400">Manage friends and private conversations</p></div>
+            </div>
+            <span class="gw-ico gw-ico-sm text-slate-400">chevron_right</span>
+          </div>
+          <div onclick="closeSettingsModal(); switchTab('lounge');" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-indigo-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">public</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Global Lounge</p><p class="text-[10px] text-slate-400">Public community chat and live rooms</p></div>
+            </div>
+            <span class="gw-ico gw-ico-sm text-slate-400">chevron_right</span>
+          </div>
+          <div onclick="closeSettingsModal(); switchTab('studio');" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-amber-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">code</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Developer Studio</p><p class="text-[10px] text-slate-400">Publish and manage HTML5 games</p></div>
+            </div>
+            <span id="menuStudioLockBadge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold shrink-0">Google</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Sound & Feel -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300 px-1">Sound &amp; Feel</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="toggleSettingSfx()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">volume_up</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Game Sound &amp; UI SFX</p><p class="text-[10px] text-slate-400">Clicks, match alerts, and chime sounds</p></div>
+            </div>
+            <button type="button" id="setSwSfx" class="gw-set-sw on"></button>
+          </div>
+          <div onclick="toggleSettingHaptics()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-indigo-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">vibration</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Touch Vibration (Haptics)</p><p class="text-[10px] text-slate-400">Subtle vibration feedback on taps</p></div>
+            </div>
+            <button type="button" id="setSwHaptics" class="gw-set-sw on"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Privacy & Safety -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 px-1">Privacy &amp; Safety</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="toggleHideProfileFromStrangers(); syncSettingsUI();" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-emerald-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">visibility_off</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Hide Profile from Strangers</p><p class="text-[10px] text-slate-400">Only friends can view your profile card</p></div>
+            </div>
+            <button type="button" id="setSwHideStrangers" class="gw-set-sw"></button>
+          </div>
+          <div onclick="toggleSettingOnlineVisibility()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-emerald-400 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">radio_button_checked</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Show Online Status</p><p class="text-[10px] text-slate-400">Turn off to browse in Ghost Mode</p></div>
+            </div>
+            <button type="button" id="setSwOnlineStatus" class="gw-set-sw on"></button>
+          </div>
+          <div onclick="toggleFriendRequestPrivacy(); syncSettingsUI();" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">group_add</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Allow Friend Requests</p><p class="text-[10px] text-slate-400">Receive incoming requests from players</p></div>
+            </div>
+            <button type="button" id="setSwFriendReqs" class="gw-set-sw on"></button>
+          </div>
+          <div onclick="openBlockedPlayersManager()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-rose-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">block</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Blocked Players</p><p class="text-[10px] text-slate-400">Manage and unblock players</p></div>
+            </div>
+            <span class="bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Manage</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Calls & Notifications -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 px-1">Calls &amp; Notifications</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="toggleGameWiseNotifications(); syncSettingsUI();" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-amber-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">notifications</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Notifications</p><p class="text-[10px] text-slate-400">Message, challenge, and call alerts</p></div>
+            </div>
+            <button type="button" id="setSwNotifs" class="gw-set-sw on"></button>
+          </div>
+          <div onclick="toggleSettingLowDataCalls()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">signal_cellular_alt</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Low-Data Calls</p><p class="text-[10px] text-slate-400">Optimize voice &amp; video bandwidth</p></div>
+            </div>
+            <button type="button" id="setSwLowData" class="gw-set-sw on"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Appearance & Performance -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 px-1">Appearance &amp; Performance</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-indigo-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">palette</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Theme Mode</p><p class="text-[10px] text-slate-400">Dark, Light, or System Auto</p></div>
+            </div>
+            <select id="settingsThemeSelect" onchange="setThemeMode(this.value)" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">Auto</option>
+            </select>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">language</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Language</p><p class="text-[10px] text-slate-400">Choose your preferred language</p></div>
+            </div>
+            <select id="settingsLangSelect" onchange="changeAppLanguage(this.value)" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-300">
+              <option value="en">English (EN)</option>
+              <option value="hi">हिन्दी (HI)</option>
+              <option value="bn">বাংলা (BN)</option>
+              <option value="es">Español (ES)</option>
+            </select>
+          </div>
+          <div onclick="toggleSettingLiteMode()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-amber-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">bolt</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Lite Mode (Performance Boost)</p><p class="text-[10px] text-slate-400">Reduce blur effects on low-RAM devices</p></div>
+            </div>
+            <button type="button" id="setSwLiteMode" class="gw-set-sw"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Camera & Media -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-pink-300 px-1">Camera &amp; Media</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="closeSettingsModal(); openFilterCameraModal();" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-pink-500/15 text-pink-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">photo_camera</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Filter Camera</p><p class="text-[10px] text-slate-400">Live filters &amp; instant local photo download</p></div>
+            </div>
+            <span class="bg-pink-500/15 border border-pink-400/35 text-pink-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Open</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Storage & App -->
+      <div class="space-y-1.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">Storage &amp; App</p>
+        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
+          <div onclick="forceAppHardUpdate()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">refresh</span></span>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v89)</p></div>
+            </div>
+            <span class="bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Update</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blocked Players Manager Modal -->
+  <div id="gwBlockedPlayersModal" class="hidden fixed inset-0 z-[102] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="gw-solid-modal-card rounded-3xl p-5 max-w-sm w-full space-y-3 border border-rose-500/35 max-h-[80dvh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5"><span class="gw-ico gw-ico-sm text-rose-300">block</span> Blocked Players</h3>
+        <button type="button" onclick="closeBlockedPlayersManager()" class="text-slate-400 hover:text-white text-xl px-2 cursor-pointer">×</button>
+      </div>
+      <div id="gwBlockedPlayersList" class="flex-1 min-h-0 overflow-y-auto smooth-scroll space-y-2"></div>
+    </div>
+  </div>
+
+
+  <!-- ==================== GAMEWISE OFFICIAL COIN (COMING SOON) MODAL ==================== -->
+  <div id="gwGemsComingSoonModal" class="hidden fixed inset-0 z-[101] bg-slate-950/95 flex items-center justify-center p-4 no-select">
+    <div class="gw-solid-modal-card rounded-3xl p-6 max-w-sm w-full border border-amber-400/45 text-center space-y-4 shadow-2xl">
+      <div class="w-20 h-20 mx-auto rounded-full p-1 bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-500 shadow-[0_0_28px_rgba(251,191,36,0.4)]">
+        <img src="./icons/gw-official-coin.svg" alt="GameWise Official Coin" class="w-full h-full rounded-full object-cover" />
+      </div>
+      <div class="space-y-1">
+        <span class="inline-block text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 rounded-full">Coming Soon</span>
+        <h3 class="text-lg font-extrabold text-white pt-1">GameWise Official Coin</h3>
+        <p class="text-xs text-slate-300 leading-relaxed">Official membership currency for ad-free gaming, exclusive tournaments, custom frames, and premium perks.</p>
+      </div>
+      <div class="bg-slate-900/90 border border-white/10 rounded-2xl p-3.5 text-left space-y-2 text-[11px] text-slate-200">
+        <div class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-amber-300">verified</span><span>Ad-Free Gaming &amp; Priority Matchmaking</span></div>
+        <div class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-amber-300">workspace_premium</span><span>Exclusive Crown Frames &amp; Pro Badges</span></div>
+        <div class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-emerald-300">account_balance_wallet</span><span>Official GameWise Coin Wallet</span></div>
+      </div>
+      <button type="button" onclick="closeGemsComingSoonModal()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:opacity-95 text-slate-950 text-xs font-extrabold py-3 rounded-xl cursor-pointer shadow-lg">Got It</button>
+    </div>
+  </div>
+
+  <!-- ==================== SNAPCHAT-STYLE FILTER CAMERA MODAL (100% LOCAL, ZERO CLOUD SAVE) ==================== -->
+  <div id="gwFilterCameraModal" class="hidden fixed inset-0 z-[104] bg-black flex flex-col overflow-hidden no-select">
+    <div class="px-4 pb-2.5 safe-top-pad flex items-center justify-between bg-black/80 border-b border-white/10 shrink-0 z-10">
+      <button type="button" onclick="closeFilterCameraModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer" title="Close">✕</button>
+      <div class="text-center">
+        <h3 class="text-xs sm:text-sm font-extrabold text-white">Filter Camera</h3>
+        <p class="text-[9px] text-emerald-300 font-semibold">Saved locally on your device only</p>
+      </div>
+      <button type="button" onclick="flipFilterCamera()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer" title="Flip Camera">
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">cameraswitch</span>
+      </button>
+    </div>
+
+    <div class="relative flex-1 min-h-0 flex items-center justify-center bg-black overflow-hidden">
+      <video id="gwCamVideo" autoplay muted playsinline class="w-full h-full object-cover transition-all duration-150"></video>
+      <canvas id="gwCamPreviewCanvas" class="hidden w-full h-full object-contain"></canvas>
+      <div id="gwCamFrameOverlay" class="pointer-events-none absolute inset-4 rounded-3xl transition-all duration-200"></div>
+      <div id="gwCamStickerOverlay" class="pointer-events-none absolute top-5 inset-x-0 flex justify-center text-3xl"></div>
+    </div>
+
+    <!-- Live Filters & Frames Strip (Before Capture) -->
+    <div id="gwCamLiveControls" class="bg-slate-950/95 border-t border-white/10 px-3 pt-2.5 pb-6 space-y-2.5 shrink-0">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" onclick="selectCamFilter('none', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-extrabold bg-sky-500 text-slate-950 shrink-0 cursor-pointer">Original</button>
+        <button type="button" onclick="selectCamFilter('glow', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Soft Glow</button>
+        <button type="button" onclick="selectCamFilter('warm', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Warm Gold</button>
+        <button type="button" onclick="selectCamFilter('cool', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Cool Ice</button>
+        <button type="button" onclick="selectCamFilter('neon', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Neon Cyber</button>
+        <button type="button" onclick="selectCamFilter('bw', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Classic B&amp;W</button>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="text-[10px] font-bold text-slate-400 uppercase shrink-0">Frames:</span>
+        <button type="button" onclick="selectCamFrame('none')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-300 shrink-0 cursor-pointer">None</button>
+        <button type="button" onclick="selectCamFrame('crown')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-amber-500/40 text-amber-300 shrink-0 cursor-pointer">Crown</button>
+        <button type="button" onclick="selectCamFrame('neon')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-sky-500/40 text-sky-300 shrink-0 cursor-pointer">Neon Rim</button>
+        <button type="button" onclick="selectCamFrame('sparkle')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-pink-500/40 text-pink-300 shrink-0 cursor-pointer">Sparkles</button>
+        <button type="button" onclick="selectCamFrame('pro')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-indigo-500/40 text-indigo-300 shrink-0 cursor-pointer">GameWise</button>
+      </div>
+
+      <div class="flex justify-center pt-1">
+        <button type="button" onclick="captureFilterPhoto()" class="w-16 h-16 rounded-full bg-white border-4 border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.5)] active:scale-95 transition-transform cursor-pointer flex items-center justify-center text-slate-950">
+          <span class="gw-ico" style="font-size:28px;" aria-hidden="true">photo_camera</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Capture Preview Actions (Download or Retake — Nothing Saved!) -->
+    <div id="gwCamCaptureActions" class="hidden bg-slate-950/95 border-t border-white/10 px-4 pt-3 pb-7 flex items-center justify-center gap-3 shrink-0">
+      <button type="button" onclick="retakeFilterPhoto()" class="flex-1 max-w-[160px] bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold py-3 rounded-xl cursor-pointer flex items-center justify-center gap-1.5">
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">refresh</span> Retake
+      </button>
+      <button type="button" onclick="downloadCapturedFilterPhoto()" class="flex-1 max-w-[180px] bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white text-xs font-extrabold py-3 rounded-xl cursor-pointer shadow-lg flex items-center justify-center gap-1.5">
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">download</span> Download
+      </button>
+    </div>
+  </div>
+
+</body></html></textarea>
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span>Supports Canvas, WebGL and audio</span>
               <span id="codeSizeCounter" class="font-mono text-emerald-400">0.5 KB</span>
@@ -768,9 +997,9 @@
         <span class="gw-float-orb"><span class="gw-ico" aria-hidden="true">public</span></span>
         <span data-i18n="tabLounge" class="gw-float-label truncate max-w-full">Global</span>
       </button>
-      <button type="button" onclick="switchTab('studio')" id="tab-studio" class="gw-float-tab">
-        <span class="gw-float-orb"><span id="studioTabIcon" class="inline-flex items-center justify-center"><svg class="humbleicons hi-lock w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v2m-4-6V8a4 4 0 1 1 8 0v2m-9 9h10a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z"/></svg></span></span>
-        <span data-i18n="tabStudio" class="gw-float-label truncate max-w-full">Studio</span>
+      <button type="button" onclick="handleHeaderProfileClick()" id="tab-profile" class="gw-float-tab">
+        <span class="gw-float-orb"><span id="bottomProfileOrb" class="w-6 h-6 rounded-full flex items-center justify-center overflow-hidden"><span class="gw-ico" aria-hidden="true">person</span></span></span>
+        <span class="gw-float-label truncate max-w-full">Profile</span>
       </button>
     </div>
   </nav>
@@ -1729,19 +1958,19 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=83"></script>
+  <script src="./gamewise-resilience.js?v=89"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=83"></script>
+  <script src="./gamewise-arbiter.js?v=89"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=83" defer></script>
-  <script type="module" src="./app.js?v=83"></script>
+  <script src="./gw-perf.js?v=89" defer></script>
+  <script type="module" src="./app.js?v=89"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=83"></script>
+  <script type="module" src="./gamewise-calls.js?v=89"></script>
 
 
 
