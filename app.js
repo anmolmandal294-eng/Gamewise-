@@ -436,7 +436,8 @@
     };
 
     let currentLang = safeGetStorage("gw_lang") || "en";
-    document.getElementById("menuLanguageSelect").value = currentLang;
+    const _mlSel = document.getElementById("menuLanguageSelect"); if (_mlSel) _mlSel.value = currentLang;
+    const _slSel = document.getElementById("settingsLangSelect"); if (_slSel) _slSel.value = currentLang;
 
     function t(key) {
       return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key;
@@ -445,7 +446,8 @@
     window.changeAppLanguage = function(lang) {
       currentLang = translations[lang] ? lang : "en";
       safeSetStorage("gw_lang", currentLang);
-      document.getElementById("menuLanguageSelect").value = currentLang;
+      const _mlSel = document.getElementById("menuLanguageSelect"); if (_mlSel) _mlSel.value = currentLang;
+    const _slSel = document.getElementById("settingsLangSelect"); if (_slSel) _slSel.value = currentLang;
       applyTranslations();
       renderGames();
       renderMyFriends();
@@ -566,6 +568,13 @@
         tagBtn.className = "text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[95px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
         const safeAv2 = (typeof sanitizeSafeAvatarUrl === "function" && gwPlayerAvatarUrl) ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
         tagBtn.innerHTML = `${safeAv2 ? `<img src="${escapeHTML(safeAv2)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="gw-ico gw-ico-sm">person</span>`}<span class="truncate">${escapeHTML(playerName)}</span>`;
+      }
+      const bOrb = document.getElementById("bottomProfileOrb");
+      if (bOrb) {
+        const av = (typeof sanitizeSafeAvatarUrl === "function" && gwPlayerAvatarUrl) ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
+        bOrb.innerHTML = av
+          ? `<img src="${escapeHTML(av)}" alt="" class="w-full h-full object-cover rounded-full" />`
+          : `<span class="gw-ico" aria-hidden="true">person</span>`;
       }
     }
 
@@ -11682,3 +11691,296 @@
       });
       setInterval(healStuckUiState, 5000);
     })();
+
+
+    // ==================== FULL-SCREEN SETTINGS & PREFERENCES CONTROLLER ====================
+    let gwSfxEnabled = safeGetStorage("gw_sfx_enabled_v1") !== "0";
+    let gwHapticsEnabled = safeGetStorage("gw_haptics_enabled_v1") !== "0";
+    let gwShowOnlineStatus = safeGetStorage("gw_show_online_v1") !== "0";
+    let gwLowDataCalls = safeGetStorage("gw_low_data_calls_v1") !== "0";
+    let gwLiteMode = safeGetStorage("gw_lite_mode_v1") === "1";
+
+    if (gwLiteMode) document.body.classList.add("gw-lite-mode");
+    window.GW_LOW_DATA_CALLS = gwLowDataCalls;
+
+    window.syncSettingsUI = function() {
+      const setSw = (id, on) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("on", Boolean(on));
+      };
+      setSw("setSwSfx", gwSfxEnabled);
+      setSw("setSwHaptics", gwHapticsEnabled);
+      setSw("setSwHideStrangers", typeof gwPrivacyHideProfileFromStrangers !== "undefined" ? gwPrivacyHideProfileFromStrangers : false);
+      setSw("setSwOnlineStatus", gwShowOnlineStatus);
+      setSw("setSwFriendReqs", typeof gwPrivacyBlockFriendReqs !== "undefined" ? !gwPrivacyBlockFriendReqs : true);
+      setSw("setSwNotifs", typeof gwNotificationsEnabled !== "undefined" ? gwNotificationsEnabled : true);
+      setSw("setSwLowData", gwLowDataCalls);
+      setSw("setSwLiteMode", gwLiteMode);
+
+      const thSel = document.getElementById("settingsThemeSelect");
+      if (thSel) thSel.value = safeGetStorage("gw_theme_mode") || "dark";
+      const lgSel = document.getElementById("settingsLangSelect");
+      if (lgSel && typeof currentLang !== "undefined") lgSel.value = currentLang;
+    };
+
+    window.openSettingsModal = function() {
+      window.syncSettingsUI();
+      const m = document.getElementById("gwSettingsModal");
+      if (m) m.classList.remove("hidden");
+    };
+
+    window.closeSettingsModal = function() {
+      const m = document.getElementById("gwSettingsModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.toggleSettingSfx = function() {
+      gwSfxEnabled = !gwSfxEnabled;
+      safeSetStorage("gw_sfx_enabled_v1", gwSfxEnabled ? "1" : "0");
+      window.syncSettingsUI();
+      showToast(gwSfxEnabled ? "Sound effects enabled" : "Sound effects muted");
+    };
+
+    window.toggleSettingHaptics = function() {
+      gwHapticsEnabled = !gwHapticsEnabled;
+      safeSetStorage("gw_haptics_enabled_v1", gwHapticsEnabled ? "1" : "0");
+      if (gwHapticsEnabled && navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
+      window.syncSettingsUI();
+      showToast(gwHapticsEnabled ? "Touch vibration enabled" : "Touch vibration disabled");
+    };
+
+    window.toggleSettingOnlineVisibility = function() {
+      gwShowOnlineStatus = !gwShowOnlineStatus;
+      safeSetStorage("gw_show_online_v1", gwShowOnlineStatus ? "1" : "0");
+      window.syncSettingsUI();
+      if (deviceId && currentUserUid) {
+        update(ref(db, `presence/${deviceId}`), { online: gwShowOnlineStatus, ts: Date.now() }).catch(() => {});
+      }
+      showToast(gwShowOnlineStatus ? "Online status visible" : "Ghost Mode enabled");
+    };
+
+    window.toggleSettingLowDataCalls = function() {
+      gwLowDataCalls = !gwLowDataCalls;
+      window.GW_LOW_DATA_CALLS = gwLowDataCalls;
+      safeSetStorage("gw_low_data_calls_v1", gwLowDataCalls ? "1" : "0");
+      window.syncSettingsUI();
+      showToast(gwLowDataCalls ? "Low-data call mode enabled" : "Standard call quality enabled");
+    };
+
+    window.toggleSettingLiteMode = function() {
+      gwLiteMode = !gwLiteMode;
+      safeSetStorage("gw_lite_mode_v1", gwLiteMode ? "1" : "0");
+      document.body.classList.toggle("gw-lite-mode", gwLiteMode);
+      window.syncSettingsUI();
+      showToast(gwLiteMode ? "Lite Performance Mode ON" : "Lite Performance Mode OFF");
+    };
+
+    window.openBlockedPlayersManager = function() {
+      const listEl = document.getElementById("gwBlockedPlayersList");
+      const m = document.getElementById("gwBlockedPlayersModal");
+      if (!listEl || !m) return;
+      const entries = Object.keys(blockedUsersMap || {}).filter(k => blockedUsersMap[k]);
+      if (!entries.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No blocked players.</p>`;
+      } else {
+        listEl.innerHTML = entries.map(uid => {
+          const f = (myFriendsMap && myFriendsMap[uid]) || {};
+          const nm = f.name || uid.slice(0, 10);
+          return `
+            <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+              <span class="text-xs font-bold text-white truncate">${escapeHTML(nm)}</span>
+              <button type="button" onclick="unblockPlayerFromSettings('${escapeHTML(uid)}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer">Unblock</button>
+            </div>
+          `;
+        }).join("");
+      }
+      m.classList.remove("hidden");
+    };
+
+    window.closeBlockedPlayersManager = function() {
+      const m = document.getElementById("gwBlockedPlayersModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.unblockPlayerFromSettings = async function(uid) {
+      if (!uid || !currentUserUid) return;
+      delete blockedUsersMap[uid];
+      await remove(ref(db, `blocked_users/${currentUserUid}/${uid}`)).catch(() => {});
+      if (myFriendsMap && myFriendsMap[uid]) {
+        myFriendsMap[uid].blocked = false;
+        await update(ref(db, `friends/${currentUserUid}/${uid}`), { blocked: false }).catch(() => {});
+      }
+      window.openBlockedPlayersManager();
+      showToast("Player unblocked");
+    };
+
+
+    // ==================== GAMEWISE GEMS (COMING SOON) & LOCAL FILTER CAMERA ====================
+    window.openGemsComingSoonModal = function() {
+      const m = document.getElementById("gwGemsComingSoonModal");
+      if (m) m.classList.remove("hidden");
+    };
+    window.closeGemsComingSoonModal = function() {
+      const m = document.getElementById("gwGemsComingSoonModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    let gwCamStream = null;
+    let gwCamFacing = "user";
+    let gwCamFilter = "none";
+    let gwCamFrame = "none";
+    let gwCapturedDataUrl = "";
+
+    function getCamCssFilter(key) {
+      if (key === "glow") return "brightness(1.1) contrast(1.04) saturate(1.14)";
+      if (key === "warm") return "sepia(0.28) saturate(1.3) brightness(1.05)";
+      if (key === "cool") return "hue-rotate(175deg) saturate(1.15) brightness(1.04)";
+      if (key === "neon") return "saturate(1.55) contrast(1.14) brightness(1.05)";
+      if (key === "bw") return "grayscale(1) contrast(1.15)";
+      return "none";
+    }
+
+    async function startFilterCameraStream() {
+      if (gwCamStream) {
+        gwCamStream.getTracks().forEach(t => t.stop());
+        gwCamStream = null;
+      }
+      const vid = document.getElementById("gwCamVideo");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Camera is not supported on this browser.");
+        return;
+      }
+      try {
+        gwCamStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: gwCamFacing, width: { ideal: 1080 }, height: { ideal: 1440 } },
+          audio: false
+        });
+        if (vid) {
+          vid.srcObject = gwCamStream;
+          vid.style.transform = gwCamFacing === "user" ? "scaleX(-1)" : "none";
+          vid.style.filter = getCamCssFilter(gwCamFilter);
+          vid.play().catch(() => {});
+        }
+      } catch (err) {
+        showToast("Camera permission is required to take photos.");
+      }
+    }
+
+    window.openFilterCameraModal = function() {
+      const m = document.getElementById("gwFilterCameraModal");
+      if (!m) return;
+      gwCapturedDataUrl = "";
+      document.getElementById("gwCamVideo").classList.remove("hidden");
+      document.getElementById("gwCamPreviewCanvas").classList.add("hidden");
+      document.getElementById("gwCamLiveControls").classList.remove("hidden");
+      document.getElementById("gwCamCaptureActions").classList.add("hidden");
+      m.classList.remove("hidden");
+      startFilterCameraStream();
+    };
+
+    window.closeFilterCameraModal = function() {
+      if (gwCamStream) {
+        gwCamStream.getTracks().forEach(t => t.stop());
+        gwCamStream = null;
+      }
+      gwCapturedDataUrl = "";
+      const c = document.getElementById("gwCamPreviewCanvas");
+      if (c) { const ctx = c.getContext("2d"); if (ctx) ctx.clearRect(0, 0, c.width, c.height); }
+      const m = document.getElementById("gwFilterCameraModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    window.flipFilterCamera = function() {
+      gwCamFacing = (gwCamFacing === "user") ? "environment" : "user";
+      startFilterCameraStream();
+    };
+
+    window.selectCamFilter = function(key, btn) {
+      gwCamFilter = key || "none";
+      const vid = document.getElementById("gwCamVideo");
+      if (vid) vid.style.filter = getCamCssFilter(gwCamFilter);
+      document.querySelectorAll(".gw-cam-chip").forEach(el => {
+        el.className = "gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer";
+      });
+      if (btn) btn.className = "gw-cam-chip px-3 py-1 rounded-full text-[11px] font-extrabold bg-sky-500 text-slate-950 shrink-0 cursor-pointer";
+    };
+
+    window.selectCamFrame = function(frameKey) {
+      gwCamFrame = frameKey || "none";
+      const ov = document.getElementById("gwCamFrameOverlay");
+      const st = document.getElementById("gwCamStickerOverlay");
+      if (!ov || !st) return;
+      ov.className = "pointer-events-none absolute inset-4 rounded-3xl transition-all duration-200";
+      st.textContent = "";
+      if (gwCamFrame === "crown") {
+        ov.classList.add("border-4", "border-amber-400/80");
+        st.textContent = "👑";
+      } else if (gwCamFrame === "neon") {
+        ov.classList.add("border-4", "border-sky-400", "shadow-[0_0_28px_rgba(56,189,248,0.65)]");
+      } else if (gwCamFrame === "sparkle") {
+        ov.classList.add("border-2", "border-pink-400/80");
+        st.textContent = "✨ 💖 ✨";
+      } else if (gwCamFrame === "pro") {
+        ov.classList.add("border-4", "border-indigo-500");
+        st.textContent = "GAMEWISE";
+      }
+    };
+
+    window.captureFilterPhoto = function() {
+      const vid = document.getElementById("gwCamVideo");
+      const canvas = document.getElementById("gwCamPreviewCanvas");
+      if (!vid || !canvas || !vid.videoWidth) return;
+      const w = vid.videoWidth;
+      const h = vid.videoHeight;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.filter = getCamCssFilter(gwCamFilter);
+      if (gwCamFacing === "user") {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(vid, 0, 0, w, h);
+      ctx.restore();
+
+      // Render selected frame cleanly onto final image
+      if (gwCamFrame !== "none") {
+        ctx.save();
+        ctx.lineWidth = Math.max(8, Math.round(w * 0.014));
+        ctx.strokeStyle = gwCamFrame === "crown" ? "#fbbf24" : (gwCamFrame === "neon" ? "#38bdf8" : (gwCamFrame === "sparkle" ? "#f472b6" : "#6366f1"));
+        ctx.strokeRect(20, 20, w - 40, h - 40);
+        ctx.font = `bold ${Math.round(w * 0.07)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        if (gwCamFrame === "crown") ctx.fillText("👑", w / 2, Math.round(h * 0.1));
+        if (gwCamFrame === "sparkle") ctx.fillText("✨ 💖 ✨", w / 2, Math.round(h * 0.1));
+        if (gwCamFrame === "pro") ctx.fillText("GAMEWISE", w / 2, Math.round(h * 0.94));
+        ctx.restore();
+      }
+
+      gwCapturedDataUrl = canvas.toDataURL("image/png");
+      vid.classList.add("hidden");
+      canvas.classList.remove("hidden");
+      document.getElementById("gwCamLiveControls").classList.add("hidden");
+      document.getElementById("gwCamCaptureActions").classList.remove("hidden");
+    };
+
+    window.retakeFilterPhoto = function() {
+      gwCapturedDataUrl = "";
+      document.getElementById("gwCamVideo").classList.remove("hidden");
+      document.getElementById("gwCamPreviewCanvas").classList.add("hidden");
+      document.getElementById("gwCamLiveControls").classList.remove("hidden");
+      document.getElementById("gwCamCaptureActions").classList.add("hidden");
+    };
+
+    window.downloadCapturedFilterPhoto = function() {
+      if (!gwCapturedDataUrl) return;
+      const a = document.createElement("a");
+      a.href = gwCapturedDataUrl;
+      a.download = `GameWise-Photo-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("Photo downloaded to your device");
+    };
