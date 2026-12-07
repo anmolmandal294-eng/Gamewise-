@@ -3394,7 +3394,8 @@
           avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
           hideProfileFromStrangers: Boolean(gwPrivacyHideProfileFromStrangers),
           lang: currentLang,
-          online: true,
+          activeGameId: gwMyActiveGameId || "",
+          online: (typeof gwShowOnlineStatus !== "undefined" ? Boolean(gwShowOnlineStatus) : true),
           ts: Date.now()
         }).catch(() => {});
         if (auth.currentUser && isVerifiedGmailAccount(auth.currentUser)) {
@@ -6492,7 +6493,7 @@
         "openPrivateChat", "openChatsRequestsScreen", "openCoinWalletModal",
         "openWeeklyLeaderboardModal", "openNameEditModal", "openChallengeGamePicker", "openDpLightbox", "openPublicPlayerProfile",
         "openReportFriendModal", "openAdminWindowModal", "openDeveloperProfileWindow",
-        "openRoomCodeModal", "startMatchmaking"
+        "openRoomCodeModal", "startMatchmaking", "openSettingsModal", "openGemsComingSoonModal", "openFilterCameraModal", "openBlockedPlayersManager", "openPrivacyPolicyModal", "openSupportModal"
       ];
       hookTargets.forEach(fnName => {
         const orig = window[fnName];
@@ -6513,7 +6514,25 @@
         handlingPop = true;
         try {
           // Close topmost visible screen/modal one step at a time!
-          if (isVisible("gwDpLightboxModal")) {
+          if (isVisible("gwSupportModal")) {
+            if (typeof window.closeSupportModal === "function") window.closeSupportModal();
+            else document.getElementById("gwSupportModal").classList.add("hidden");
+          } else if (isVisible("gwPrivacyPolicyModal")) {
+            if (typeof window.closePrivacyPolicyModal === "function") window.closePrivacyPolicyModal();
+            else document.getElementById("gwPrivacyPolicyModal").classList.add("hidden");
+          } else if (isVisible("gwFilterCameraModal")) {
+            if (typeof window.closeFilterCameraModal === "function") window.closeFilterCameraModal();
+            else document.getElementById("gwFilterCameraModal").classList.add("hidden");
+          } else if (isVisible("gwBlockedPlayersModal")) {
+            if (typeof window.closeBlockedPlayersManager === "function") window.closeBlockedPlayersManager();
+            else document.getElementById("gwBlockedPlayersModal").classList.add("hidden");
+          } else if (isVisible("gwGemsComingSoonModal")) {
+            if (typeof window.closeGemsComingSoonModal === "function") window.closeGemsComingSoonModal();
+            else document.getElementById("gwGemsComingSoonModal").classList.add("hidden");
+          } else if (isVisible("gwSettingsModal")) {
+            if (typeof window.closeSettingsModal === "function") window.closeSettingsModal();
+            else document.getElementById("gwSettingsModal").classList.add("hidden");
+          } else if (isVisible("gwDpLightboxModal")) {
             if (typeof window.closeDpLightbox === "function") window.closeDpLightbox();
           } else if (isVisible("gwPublicPlayerProfileModal")) {
             if (typeof window.closePublicPlayerProfileModal === "function") window.closePublicPlayerProfileModal();
@@ -8995,7 +9014,11 @@
       activeGameObj = targetGame;
       const exactCap = getGameCapacity(activeGameObj);
 
-      // 0ms INSTANT VISUAL RESPONSE: Open modal immediately on EVERY tap before any network await!
+      // 0ms INSTANT VISUAL RESPONSE: Wipe any previous match arena/iframe BEFORE showing modal (prevents old board flash!)
+      const prevArena = document.getElementById("arenaContainer");
+      if (prevArena) { prevArena.classList.add("hidden"); prevArena.innerHTML = ""; }
+      const prevCustomFrame = document.getElementById("customPlayFrame");
+      if (prevCustomFrame) { prevCustomFrame.removeAttribute("srcdoc"); prevCustomFrame.removeAttribute("src"); }
       const modalEl = document.getElementById("gameModal");
       modalEl.classList.remove("hidden");
       document.getElementById("activeGameTitle").innerText = activeGameObj.title;
@@ -10449,10 +10472,15 @@
       const resOverlay = document.getElementById("matchResultOverlay");
       if (resOverlay) resOverlay.classList.add("hidden");
 
+      const arenaEl = document.getElementById("arenaContainer");
+      if (arenaEl) {
+        arenaEl.classList.add("hidden");
+        arenaEl.innerHTML = "";
+      }
       const customFrame = document.getElementById("customPlayFrame");
       if (customFrame) {
         customFrame.removeAttribute("srcdoc");
-        customFrame.src = "about:blank";
+        customFrame.removeAttribute("src");
       }
       document.getElementById("gameModal").classList.add("hidden");
       window.switchTab("arcade");
@@ -11676,6 +11704,59 @@
       setInterval(healStuckUiState, 5000);
     })();
 
+
+
+    // ==================== PRIVACY POLICY & ZERO-DB SEPARATE SUPPORT FORM ====================
+    // Separate support destination (never uses owner's main admin Gmail)
+    const GW_SUPPORT_EMAIL = "youtubeofficialyt44@gmail.com";
+    const GW_SUPPORT_FORM_URL = "";
+
+    window.openPrivacyPolicyModal = function() {
+      const m = document.getElementById("gwPrivacyPolicyModal");
+      if (m) m.classList.remove("hidden");
+    };
+    window.closePrivacyPolicyModal = function() {
+      const m = document.getElementById("gwPrivacyPolicyModal");
+      if (m) m.classList.add("hidden");
+    };
+    window.openSupportModal = function() {
+      const nm = document.getElementById("gwSupportName");
+      if (nm && !nm.value && typeof playerName === "string") nm.value = playerName;
+      const m = document.getElementById("gwSupportModal");
+      if (m) m.classList.remove("hidden");
+    };
+    window.closeSupportModal = function() {
+      const m = document.getElementById("gwSupportModal");
+      if (m) m.classList.add("hidden");
+    };
+    window.submitSupportForm = function(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const cat = (document.getElementById("gwSupportCategory") || {}).value || "Bug Report";
+      const nm = ((document.getElementById("gwSupportName") || {}).value || (typeof playerName === "string" ? playerName : "Player")).trim();
+      const msg = ((document.getElementById("gwSupportMessage") || {}).value || "").trim();
+      if (!msg) { showToast("Please describe your problem first."); return; }
+
+      if (GW_SUPPORT_FORM_URL) {
+        window.open(GW_SUPPORT_FORM_URL, "_blank", "noopener,noreferrer");
+        window.closeSupportModal();
+        showToast("Opening support form...");
+        return;
+      }
+      if (GW_SUPPORT_EMAIL) {
+        const subject = encodeURIComponent(`[GameWise Support] ${cat} - ${nm}`);
+        const body = encodeURIComponent(`Player: ${nm}
+Category: ${cat}
+
+Message:
+${msg}
+`);
+        window.location.href = `mailto:${GW_SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+        window.closeSupportModal();
+        showToast("Opening your email app to send support request.");
+        return;
+      }
+      showToast("Support destination will be active once configured.");
+    };
 
     // ==================== FULL-SCREEN SETTINGS & PREFERENCES CONTROLLER ====================
     let gwSfxEnabled = safeGetStorage("gw_sfx_enabled_v1") !== "0";
