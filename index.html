@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=73"></script>
+  <script src="./gamewise-moderation.js?v=76"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=73" />
-  <link rel="stylesheet" href="./theme-pro.css?v=73" />
+  <link rel="stylesheet" href="./styles.css?v=76" />
+  <link rel="stylesheet" href="./theme-pro.css?v=76" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -300,7 +300,7 @@
 
         <button type="button" onclick="forceAppHardUpdate()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 flex items-center justify-between cursor-pointer">
           <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-300">refresh</span> <span>Force Update App</span></span>
-          <span class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold">v71</span>
+          <span id="gwAppVersionPill" class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold" title="GameWise build">v76</span>
         </button>
 
         <!-- Passwordless Gmail-Verified Admin Button -->
@@ -1231,25 +1231,25 @@
 
   <!-- ==================== GAMEPLAY + ZERO-LAG REAL-TIME SYNC MODAL ==================== -->
   <div id="gameModal" class="hidden fixed inset-0 z-[95] bg-slate-950/95 backdrop-blur-md flex flex-col">
-    <div class="px-3 sm:px-4 pb-2.5 safe-top-pad border-b border-slate-800 flex items-center justify-between bg-slate-900 no-select gap-2">
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-2 rounded-lg cursor-pointer">
+    <div class="px-3 sm:px-4 pb-2.5 safe-top-pad border-b border-slate-800 flex flex-wrap items-center justify-between bg-slate-900 no-select gap-x-2 gap-y-1.5">
+      <div class="flex items-center gap-2 min-w-[150px] flex-1">
+        <button type="button" onclick="closeGameModal()" class="shrink-0 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-2.5 py-2 rounded-lg cursor-pointer">
           ← <span data-i18n="btnExit">Exit</span>
         </button>
-        <div>
-          <h3 id="activeGameTitle" class="text-xs sm:text-sm font-extrabold text-white">Game Title</h3>
-          <p id="matchStatusText" class="text-[10px] sm:text-[11px] text-emerald-400">Connecting...</p>
+        <div class="min-w-0">
+          <h3 id="activeGameTitle" class="text-xs sm:text-sm font-extrabold text-white truncate whitespace-nowrap">Game Title</h3>
+          <p id="matchStatusText" class="text-[10px] sm:text-[11px] text-emerald-400 truncate whitespace-nowrap">Connecting...</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 shrink-0 ml-auto">
         <button type="button" id="arenaLandscapeToggleBtn" onclick="toggleArenaLandscapeMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-lg transition cursor-pointer" title="Switch Portrait / Landscape">
  
  </button>
         <button type="button" id="roomAddFriendBtn" onclick="sendFriendReqFromMatch()" class="hidden bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full transition shadow cursor-pointer">
  <span data-i18n="btnAddFriend">Add Friend</span>
         </button>
-        <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[140px] sm:max-w-xs">
+        <span id="opponentBadge" class="text-[11px] bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 px-2.5 py-1 rounded-full font-bold truncate max-w-[112px] sm:max-w-xs shrink-0">
          Searching...
         </span>
       </div>
@@ -1258,12 +1258,10 @@
     <div id="matchmakingOverlay" class="flex-1 flex flex-col items-center justify-center p-6 text-center no-select">
       <div class="w-16 h-16 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-4"></div>
       <h3 data-i18n="searchingTitle" class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
-      <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time (15s)...</p>
+      <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time...</p>
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
       <div id="waitLobbyRosterBox" class="hidden mt-3 w-full max-w-xs bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-3 space-y-1.5 text-left"></div>
-      <button type="button" id="waitStartWithAiBtn" onclick="playWithSmartBotNow()" class="mt-4 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">smart_toy</span> <span data-i18n="btnPlayBot">Play Instantly vs AI Bot</span>
-      </button>
+      <p class="mt-4 text-[11px] font-semibold text-slate-400">Real players only — matches never fill with AI.</p>
     </div>
 
     <div id="arenaContainer" class="hidden relative flex-1 flex flex-col overflow-hidden">
@@ -1722,19 +1720,19 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=73"></script>
+  <script src="./gamewise-resilience.js?v=76"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=73"></script>
+  <script src="./gamewise-arbiter.js?v=76"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=73" defer></script>
-  <script type="module" src="./app.js?v=73"></script>
+  <script src="./gw-perf.js?v=76" defer></script>
+  <script type="module" src="./app.js?v=76"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=73"></script>
+  <script type="module" src="./gamewise-calls.js?v=76"></script>
 
 
 
@@ -1825,7 +1823,7 @@
       </div>
 
       <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[10px] text-slate-400 leading-relaxed">
-        <strong class="text-slate-200">Challenge rules:</strong> Random matches and AI games are always free. A challenge stakes an equal bid from both players: the winner takes the pot, coins are returned on a draw, and quitting mid-match hands the win to your opponent.
+        <strong class="text-slate-200">Challenge rules:</strong> Random matches and custom rooms are always free. A challenge stakes an equal bid from both players: the winner takes the pot, coins are returned on a draw, and quitting mid-match hands the win to your opponent.
       </div>
     </div>
   </div>
@@ -2219,13 +2217,91 @@
     </div>
   </div>
 
-  <!-- GameWise PWA Service Worker Registration (Safe & Non-Breaking) -->
+  <!-- GameWise PWA Service Worker Registration + live build badge (never hardcode the version here) -->
   <script>
-   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-     window.addEventListener('load', function () {
-       navigator.serviceWorker.register('./sw.js?v=73', { scope: './' }).then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
+  (function () {
+    // Fallback only. The real build number is read from sw.js CACHE_VERSION, the
+    // single place that is bumped on every release, so this badge can never go stale again.
+    var FALLBACK_VERSION = 'v76';
+    var badge = document.getElementById('gwAppVersionPill');
+    var shownVersion = FALLBACK_VERSION;
+
+    function toNumber(value) {
+      var n = parseInt(String(value || '').replace(/[^0-9]/g, ''), 10);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function setBadge(version, state) {
+      if (!badge) return;
+      badge.textContent = version;
+      badge.title = 'GameWise build ' + version + (state ? ' \u00b7 ' + state : '');
+    }
+    setBadge(shownVersion, 'checking latest...');
+
+    function fetchDeployedVersion() {
+      return fetch('./sw.js', { cache: 'no-store' })
+        .then(function (res) { return res && res.ok ? res.text() : ''; })
+        .then(function (text) {
+          var match = (text || '').match(/CACHE_VERSION\s*=\s*['"](v?[0-9]+(?:\.[0-9]+)*)['"]/);
+          if (!match) return '';
+          return match[1].charAt(0) === 'v' ? match[1] : 'v' + match[1];
+        })
+        .catch(function () { return ''; });
+    }
+
+    function refreshVersionBadge() {
+      return fetchDeployedVersion().then(function (latest) {
+        if (latest) shownVersion = latest;
+        setBadge(shownVersion, 'latest');
+        return shownVersion;
       });
     }
+    window.gwRefreshVersionBadge = refreshVersionBadge;
+    refreshVersionBadge();
+
+    if (!('serviceWorker' in navigator)) return;
+    var host = window.location.hostname;
+    if (window.location.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') return;
+
+    // A brand-new install claims the page and fires controllerchange too; only a
+    // real update (old worker -> new worker) should reload the tab.
+    var hadControllerAtLoad = !!navigator.serviceWorker.controller;
+    var reloadingForUpdate = false;
+
+    function canAutoReload() {
+      var gameModal = document.getElementById('gameModal');
+      // Never drop a player out of a live match: the game modal covers the app.
+      return !gameModal || gameModal.classList.contains('hidden');
+    }
+
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloadingForUpdate || !hadControllerAtLoad) return;
+      if (!canAutoReload()) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    });
+
+    function register() {
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then(function (reg) {
+          function checkForUpdate() {
+            if (document.hidden) return;
+            refreshVersionBadge();
+            if (reg && reg.update) reg.update().catch(function () {});
+          }
+          if (reg && reg.update) reg.update().catch(function () {});
+          // Self-update: poll for a newer deploy instead of waiting for the user.
+          setInterval(checkForUpdate, 5 * 60 * 1000);
+          document.addEventListener('visibilitychange', checkForUpdate);
+          window.addEventListener('focus', checkForUpdate);
+          window.addEventListener('online', checkForUpdate);
+        })
+        .catch(function () {});
+    }
+
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register);
+  })();
   </script>
 </body>
 </html>
