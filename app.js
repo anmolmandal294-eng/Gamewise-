@@ -549,25 +549,9 @@
 
     function updateHeaderPlayerTagUI() {
       const tagBtn = document.getElementById("playerTag");
-      if (!tagBtn) return;
-      if (devGoogleProfile && devGoogleProfile.email) {
-        const display = escapeHTML(devGoogleProfile.name || playerName);
-        if (isOwnerVerified) {
-          tagBtn.className = "text-xs gw-badge-admin px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer shadow";
-          tagBtn.innerHTML = `<span class="truncate">${display}</span><span class="gw-verified-tick gw-verified-tick-gold shrink-0">✓</span>`;
-        } else {
-          const devVerified = isEmailVerifiedDeveloper(devGoogleProfile.email);
-          tagBtn.className = "text-xs gw-badge-dev px-2.5 sm:px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 max-w-[165px] sm:max-w-[220px] cursor-pointer";
-          tagBtn.innerHTML = `<span class="truncate">${display}</span>${devVerified ? '<span class="gw-verified-tick shrink-0">✓</span>' : ''}`;
-        }
-      } else if (registeredPlayerProfile && registeredPlayerProfile.email) {
-        tagBtn.className = "text-[10px] sm:text-xs bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-extrabold text-emerald-300 transition flex items-center gap-1 max-w-[110px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        const safeAv1 = (typeof sanitizeSafeAvatarUrl === "function" && gwPlayerAvatarUrl) ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
-        tagBtn.innerHTML = `${safeAv1 ? `<img src="${escapeHTML(safeAv1)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="gw-ico gw-ico-sm text-emerald-400">verified</span>`}<span class="truncate">${escapeHTML(playerName)}</span>`;
-      } else {
-        tagBtn.className = "text-[10px] sm:text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg font-semibold text-sky-300 transition flex items-center gap-1 max-w-[95px] sm:max-w-[195px] min-w-0 shrink cursor-pointer";
-        const safeAv2 = (typeof sanitizeSafeAvatarUrl === "function" && gwPlayerAvatarUrl) ? sanitizeSafeAvatarUrl(gwPlayerAvatarUrl) : "";
-        tagBtn.innerHTML = `${safeAv2 ? `<img src="${escapeHTML(safeAv2)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="gw-ico gw-ico-sm">person</span>`}<span class="truncate">${escapeHTML(playerName)}</span>`;
+      if (tagBtn) {
+        tagBtn.className = "hidden";
+        tagBtn.innerHTML = "";
       }
       const bOrb = document.getElementById("bottomProfileOrb");
       if (bOrb) {
