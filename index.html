@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=79"></script>
+  <script src="./gamewise-moderation.js?v=77"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=79" />
-  <link rel="stylesheet" href="./theme-pro.css?v=79" />
+  <link rel="stylesheet" href="./styles.css?v=77" />
+  <link rel="stylesheet" href="./theme-pro.css?v=77" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -300,7 +300,7 @@
 
         <button type="button" onclick="forceAppHardUpdate()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 flex items-center justify-between cursor-pointer">
           <span class="flex items-center gap-2"><span class="gw-ico gw-ico-sm text-sky-300">refresh</span> <span>Force Update App</span></span>
-          <span id="gwAppVersionPill" class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold" title="GameWise build">v76</span>
+          <span id="gwAppVersionPill" class="text-[9px] bg-sky-500/20 text-sky-200 px-1.5 py-0.5 rounded font-bold" title="GameWise build">v77</span>
         </button>
 
         <!-- Passwordless Gmail-Verified Admin Button -->
@@ -1259,9 +1259,18 @@
       <div class="w-16 h-16 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin mb-4"></div>
       <h3 data-i18n="searchingTitle" class="text-lg font-extrabold text-white">Connecting Zero-Lag Match...</h3>
       <p id="waitCountdownText" class="text-xs text-sky-400 font-bold mt-1">Matching in real-time...</p>
+      <p id="waitAiFallbackHint" class="text-[11px] text-amber-300 font-extrabold mt-1"></p>
       <p id="waitRoomCodeDisplay" class="text-xs text-slate-400 mt-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800"></p>
       <div id="waitLobbyRosterBox" class="hidden mt-3 w-full max-w-xs bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-3 space-y-1.5 text-left"></div>
-      <p class="mt-4 text-[11px] font-semibold text-slate-400">Real players only — matches never fill with AI.</p>
+      <div class="mt-4 flex items-center justify-center gap-2 no-select">
+        <button type="button" id="waitStartWithAiBtn" onclick="playWithSmartBotNow()" class="hidden bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+          🤖 Play vs AI now
+        </button>
+        <button type="button" onclick="closeGameModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition cursor-pointer">
+          Cancel
+        </button>
+      </div>
+      <p class="mt-3 text-[11px] font-semibold text-slate-400 max-w-xs">Real players get a 15-second head start. If nobody joins, your own GameWise AI takes the seat.</p>
     </div>
 
     <div id="arenaContainer" class="hidden relative flex-1 flex flex-col overflow-hidden">
@@ -1720,19 +1729,19 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=79"></script>
+  <script src="./gamewise-resilience.js?v=77"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=79"></script>
+  <script src="./gamewise-arbiter.js?v=77"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=79" defer></script>
-  <script type="module" src="./app.js?v=79"></script>
+  <script src="./gw-perf.js?v=77" defer></script>
+  <script type="module" src="./app.js?v=77"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=79"></script>
+  <script type="module" src="./gamewise-calls.js?v=77"></script>
 
 
 
@@ -2222,7 +2231,7 @@
   (function () {
     // Fallback only. The real build number is read from sw.js CACHE_VERSION, the
     // single place that is bumped on every release, so this badge can never go stale again.
-    var FALLBACK_VERSION = 'v76';
+    var FALLBACK_VERSION = 'v77';
     var badge = document.getElementById('gwAppVersionPill');
     var shownVersion = FALLBACK_VERSION;
 
