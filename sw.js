@@ -32,7 +32,7 @@
  *   firebase / google auth / ads / analytics / cloudinary -> always network
  */
 
-const CACHE_VERSION = 'v101';
+const CACHE_VERSION = 'v103';
 const CACHE_NAME = 'gamewise-static-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'gamewise-runtime-' + CACHE_VERSION;
 const OFFLINE_URL = './offline.html';
@@ -50,6 +50,7 @@ const PRECACHE_ASSETS = [
   './gw-perf.js',
   './gamewise-arbiter.js',
   './gamewise-calls.js',
+  './gamewise-camera.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
