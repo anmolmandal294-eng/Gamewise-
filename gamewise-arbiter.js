@@ -32,7 +32,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "63.0.0";
+  var VERSION = "64.0.0";
   var TICK_MS = 2000;             // referee dekhta hai har 2s
   var MOVE_GRACE_MS = 2600;       // move ke baad normal advance ko itna waqt
   var DEAD_GRACE_MS = 12000;      // holder offline mila to itne baad turn pass
@@ -45,6 +45,7 @@
   var ID_MODES = {
     // turn based (ek waqt par ek seat)
     tictactoe: "turn", chess: "turn", checkers: "turn", ludo: "turn", carrom: "turn",
+    pong: "parallel", pingpong: "parallel", "fruit-slice": "parallel", fruitslice: "parallel",
     tennis: "turn", tabletennis: "turn", pingpong: "turn", badminton: "turn",
     monopoly: "turn", money: "turn", business: "turn", snakes: "turn",
     snakesandladders: "turn", snakeandladder: "turn", cards: "turn", uno: "turn",
@@ -58,6 +59,19 @@
     // single player
     "2048": "solo", solo: "solo", practice: "solo", endless: "solo"
   };
+
+  // v64: game id Firebase push-key hota hai (e.g. -P7abc...), is liye sirf ID se
+  // classification kaam nahi karta. Title-based overrides zaroori hain — Neon Pong duel
+  // aur Neon Fruit slice reflex games hain, unhe turn-by-turn maana ja raha tha.
+  var TITLE_MODES = [
+    { re: /\bpong\b/i, mode: "parallel" },
+    { re: /fruit\s*slice/i, mode: "parallel" },
+    { re: /bubble\s*pop/i, mode: "parallel" },
+    { re: /whack[\s-]*a[\s-]*mole/i, mode: "parallel" },
+    { re: /pen\s*fight/i, mode: "parallel" },
+    { re: /brick\s*breaker/i, mode: "parallel" },
+    { re: /chidiya\s*udd/i, mode: "parallel" }
+  ];
 
   var CATEGORY_TURN = /turn|board|card|strategy|chess|puzzle|word|quiz|trivia|brain|dice|ludo|carrom|tennis|monopoly|money|snake|billiard|pool|golf/i;
   var CATEGORY_PARALLEL = /action|reflex|race|racing|shooter|endless|runner|reaction|tap|speed|dodge|jump/i;
@@ -92,6 +106,15 @@
     }
     if (id && Object.prototype.hasOwnProperty.call(ID_MODES, id)) {
       return { mode: ID_MODES[id], capacity: capacity, source: "id", label: labelFor(ID_MODES[id], capacity) };
+    }
+    var title = String((game && (game.title || game.name || game.slug)) || "").trim();
+    if (title) {
+      for (var ti = 0; ti < TITLE_MODES.length; ti++) {
+        if (TITLE_MODES[ti].re.test(title)) {
+          var titleMode = TITLE_MODES[ti].mode;
+          return { mode: titleMode, capacity: capacity, source: "title", label: labelFor(titleMode, capacity) };
+        }
+      }
     }
     if (CATEGORY_SOLO.test(cat) && capacity <= 1) {
       return { mode: "solo", capacity: capacity, source: "category", label: "Solo" };
