@@ -84,11 +84,11 @@
     }
   </style>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="./gamewise-moderation.js?v=101"></script>
+  <script src="./gamewise-moderation.js?v=103"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=101" />
-  <link rel="stylesheet" href="./theme-pro.css?v=101" />
+  <link rel="stylesheet" href="./styles.css?v=103" />
+  <link rel="stylesheet" href="./theme-pro.css?v=103" />
   <!-- GameWise Smooth Animated Splash Screen (0ms Pure CSS) -->
 </head>
 <body class="flex flex-col pb-20 xl:pb-6 gw-booting">
@@ -1675,19 +1675,20 @@
 
   <!-- GameWise Resilience Layer v63: connection watchdog, presence keeper,
       anonymous-login retry and boot-failure recovery. Must load BEFORE app.js. -->
-  <script src="./gamewise-resilience.js?v=101"></script>
+  <script src="./gamewise-resilience.js?v=103"></script>
 
   <!-- GameWise Arbiter v63: per-match referee. Har game ko category-wise
        (turn / parallel / solo) classify karta hai, atomic turn order enforce
       karta hai aur atke hue turn ko repair karta hai. Must load BEFORE app.js. -->
-  <script src="./gamewise-arbiter.js?v=101"></script>
+  <script src="./gamewise-arbiter.js?v=103"></script>
 
   <!-- Firebase Modular SDK Integration -->
-  <script src="./gw-perf.js?v=101" defer></script>
-  <script type="module" src="./app.js?v=101"></script>
+  <script src="./gw-perf.js?v=103" defer></script>
+  <script type="module" src="./app.js?v=103"></script>
 
   <!-- Voice / Video Calls (v64): pure WebRTC P2P + auto call manager (no recording, no history) -->
-  <script type="module" src="./gamewise-calls.js?v=101"></script>
+  <script type="module" src="./gamewise-calls.js?v=103"></script>
+  <script src="./gamewise-camera.js?v=103" defer></script>
 
 
 
@@ -1924,6 +1925,7 @@
     <!-- Pinned Bottom Input Bar (Zero bottom clipping above mobile keyboard) -->
     <form id="privateChatForm" onsubmit="sendPrivateMessage(event)" class="px-3 pt-2 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 flex items-center gap-2 shrink-0" style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));">
       <input id="privateChatInput" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" maxlength="300" placeholder="Type a message..." class="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-full px-4 py-2 text-[15px] leading-snug text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/70 disabled:opacity-50" />
+      <button type="button" onclick="if(window.openFilterCameraModal)openFilterCameraModal();" title="Filter Camera" aria-label="Filter Camera" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-pink-300 flex items-center justify-center shrink-0 cursor-pointer transition"><span class="gw-ico gw-ico-sm" aria-hidden="true">photo_camera</span></button>
       <button id="privateChatSendBtn" type="submit" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" data-i18n="btnSend" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white font-extrabold text-xs px-4 py-2.5 rounded-full transition no-select cursor-pointer shadow shrink-0 leading-none">
        Send
       </button>
@@ -2094,20 +2096,6 @@
         </div>
       </div>
 
-      <!-- 5. Camera & Media -->
-      <div class="space-y-1.5">
-        <p class="text-[10px] font-extrabold uppercase tracking-wider text-pink-300 px-1">Camera &amp; Media</p>
-        <div class="bg-slate-900/90 border border-white/10 rounded-2xl divide-y divide-white/10">
-          <div onclick="closeSettingsModal(); openFilterCameraModal();" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-8 h-8 rounded-xl bg-pink-500/15 text-pink-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">photo_camera</span></span>
-              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Filter Camera</p><p class="text-[10px] text-slate-400">Live filters &amp; instant local photo download</p></div>
-            </div>
-            <span class="bg-pink-500/15 border border-pink-400/35 text-pink-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Open</span>
-          </div>
-        </div>
-      </div>
-
       <!-- 6. Legal & Support -->
       <div class="space-y-1.5">
         <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 px-1">Legal &amp; Support</p>
@@ -2136,7 +2124,7 @@
           <div onclick="forceAppHardUpdate()" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/5">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-white/5 text-sky-300 flex items-center justify-center shrink-0"><span class="gw-ico gw-ico-sm">refresh</span></span>
-              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v100)</p></div>
+              <div class="min-w-0"><p class="text-xs font-extrabold text-white">Force Update &amp; Clear Cache</p><p class="text-[10px] text-slate-400">Refresh app to latest build (v103)</p></div>
             </div>
             <span class="bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Update</span>
           </div>
@@ -2199,23 +2187,8 @@
 
     <!-- Live Filters & Frames Strip (Before Capture) -->
     <div id="gwCamLiveControls" class="bg-slate-950/95 border-t border-white/10 px-3 pt-2.5 pb-6 space-y-2.5 shrink-0">
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <button type="button" onclick="selectCamFilter('none', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-extrabold bg-sky-500 text-slate-950 shrink-0 cursor-pointer">Original</button>
-        <button type="button" onclick="selectCamFilter('glow', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Soft Glow</button>
-        <button type="button" onclick="selectCamFilter('warm', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Warm Gold</button>
-        <button type="button" onclick="selectCamFilter('cool', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Cool Ice</button>
-        <button type="button" onclick="selectCamFilter('neon', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Neon Cyber</button>
-        <button type="button" onclick="selectCamFilter('bw', this)" class="gw-cam-chip px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 shrink-0 cursor-pointer">Classic B&amp;W</button>
-      </div>
-
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <span class="text-[10px] font-bold text-slate-400 uppercase shrink-0">Frames:</span>
-        <button type="button" onclick="selectCamFrame('none')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-300 shrink-0 cursor-pointer">None</button>
-        <button type="button" onclick="selectCamFrame('crown')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-amber-500/40 text-amber-300 shrink-0 cursor-pointer">Crown</button>
-        <button type="button" onclick="selectCamFrame('neon')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-sky-500/40 text-sky-300 shrink-0 cursor-pointer">Neon Rim</button>
-        <button type="button" onclick="selectCamFrame('sparkle')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-pink-500/40 text-pink-300 shrink-0 cursor-pointer">Sparkles</button>
-        <button type="button" onclick="selectCamFrame('pro')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 border border-indigo-500/40 text-indigo-300 shrink-0 cursor-pointer">GameWise</button>
-      </div>
+      <div id="gwCamFiltersStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div id="gwCamEffectsStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
 
       <div class="flex justify-center pt-1">
         <button type="button" onclick="captureFilterPhoto()" class="w-16 h-16 rounded-full bg-white border-4 border-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.5)] active:scale-95 transition-transform cursor-pointer flex items-center justify-center text-slate-950">
@@ -2230,7 +2203,7 @@
         <span class="gw-ico gw-ico-sm" aria-hidden="true">refresh</span> Retake
       </button>
       <button type="button" onclick="downloadCapturedFilterPhoto()" class="flex-1 max-w-[180px] bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white text-xs font-extrabold py-3 rounded-xl cursor-pointer shadow-lg flex items-center justify-center gap-1.5">
-        <span class="gw-ico gw-ico-sm" aria-hidden="true">download</span> Download
+        <span class="gw-ico gw-ico-sm" aria-hidden="true">download</span> Save to Gallery
       </button>
     </div>
   </div>
