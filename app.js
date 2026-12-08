@@ -1629,13 +1629,21 @@
           };
         }
         const oppHiddenId = this.registerRealPlayer(realOppUid || "remote_human", realOppName || currentOpponentName);
+        const liveHolderSlot = (() => {
+          try {
+            const hs = (typeof gwTurnStateCache !== "undefined" && gwTurnStateCache)
+              ? String(gwTurnStateCache.turnRole || gwTurnStateCache.turn || "")
+              : "";
+            return /^p[1-4]$/.test(hs) ? hs : "p1";
+          } catch (e) { return "p1"; }
+        })();
         return {
           role: myRole,
           deviceId: deviceId,
           uid: currentUserUid,
           maxPlayers: capacity,
           turnOrder: slots,
-          currentTurnSlot: "p1",
+          currentTurnSlot: liveHolderSlot,
           roster: rosterCopy,
           humanCount: this.humanCount,
           aiCount: this.aiCount,
@@ -1646,7 +1654,7 @@
           isBotMatch: false,
           gameCategory: gameCat,
           isTurnBasedGame: turnBasedFlag,
-          activeTurn: myRole === "p1" ? "player" : "opponent",
+          activeTurn: !turnBasedFlag ? "player" : (liveHolderSlot === myRole ? "player" : "opponent"),
           turnStepDelayMs: this.computeIdealTurnPacing(activeGameObj).turnStepDelayMs,
           aiThinkMs: this.computeIdealTurnPacing(activeGameObj).aiThinkMs,
           aiSettleMs: this.computeIdealTurnPacing(activeGameObj).aiSettleMs,
@@ -1844,6 +1852,10 @@
         },
         sendMove: function(payload) {
           lastExplicitSdkActionAt = Date.now();
+          // v101: out-of-turn ya remote replay ke waqt koi move emit mat karo.
+          if (gwReplayingRemoteMove) return false;
+          if (sdkObj.isTurnBasedGame && !isOppBotHidden() && sdkObj.activeTurn !== "player") return false;
+          gwLastNativeMoveSentAt = Date.now();
           window.parent.postMessage({ gwType: "GW_MOVE", payload: payload, ts: Date.now() }, "*");
           if (sdkObj.isTurnBasedGame && !isOppBotHidden() && sdkObj.activeTurn === "player") {
             sdkObj.activeTurn = "opponent";
@@ -2559,6 +2571,9 @@
         if (sdkObj.isBotMatch || gwReplayingRemoteMove) return;
         if (!ev || !ev.isTrusted) return;
         if (sdkObj.activeTurn === "ai") return;
+        // v101: sirf turn holder hi tap mirror kar sakta hai (warna opponent ke board par
+        // ghalat symbol draw hota tha aur turn advance ho jata tha).
+        if (sdkObj.isTurnBasedGame && !isOppBotHidden() && sdkObj.activeTurn !== "player") return;
         var now = Date.now();
         if (now - gwLastMirrorEmitAt < 140) return;
         var target = ev.target;
@@ -2593,6 +2608,36 @@
           } catch (e) {}
         }, 55);
       }
+
+      // v101: TURN INPUT LOCK — jab mera turn nahi hai to taps game tak pahunchne hi nahi chahiye.
+      // Pehle iframe har click le leta tha, is liye out-of-turn click par bhi move ban jata tha.
+      function gwWaitingSafeControl(el) {
+        if (!el) return false;
+        var tag = String(el.tagName || "").toUpperCase();
+        if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+        try { if (el.closest && el.closest("button, [role='button'], a, input, select, textarea")) return true; } catch (e) {}
+        var meta = (String(el.id || "") + " " + String(el.className || "")).toLowerCase();
+        return /(menu|settings|help|rules|sound|mute|audio|restart|rematch|new.?round|play.?again|exit|home|back|close)/.test(meta);
+      }
+
+      function gwBlockOutOfTurnInput(ev) {
+        if (!sdkObj.isTurnBasedGame) return;
+        if (isOppBotHidden()) return;      // bot matches: AI shield handles it
+        if (gwReplayingRemoteMove) return; // remote move replay ko block mat karo
+        if (sdkObj.activeTurn === "player") return;
+        var tgt = ev && ev.target;
+        if (!tgt || tgt.nodeType !== 1) return;
+        var tag = String(tgt.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (gwWaitingSafeControl(tgt)) return;
+        if (ev.cancelable) ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        try { window.parent.postMessage({ gwType: "GW_TURN_BLOCKED", ts: Date.now() }, "*"); } catch (e) {}
+      }
+      ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "click"].forEach(function (evtName) {
+        document.addEventListener(evtName, gwBlockOutOfTurnInput, true);
+      });
 
       document.addEventListener("pointerdown", captureAndMirrorPlayerTap, true);
 
@@ -2976,14 +3021,21 @@
       if (event.data.gwType === "GW_TURN_CHANGE") {
         if (!GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) return;
         const rawT = String(event.data.turn || "player").toLowerCase();
-        GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
-        if (!isBotMatch && currentGameStateRef && event.data._fromRemote !== true) {
+        if (!isBotMatch && currentGameStateRef) {
+          // v101: source of truth = room state. Iframe ka apna "player" guess (jo boot par
+          // dono clients bhejte the) pill ko green kar deta tha — ab ignore.
+          const liveHolder = gwSlotOfState(gwTurnStateCache) || "p1";
+          const iHold = gwTurnStateCache ? gwIsMyTurn(gwTurnStateCache, liveHolder) : (liveHolder === myRole);
+          const seat = GameWiseMasterAI.getRosterSlot(liveHolder);
+          GameWiseMasterAI.updateTurnBanner(iHold ? "player" : "opponent", (seat && seat.name) || currentOpponentName);
           if (rawT === "opponent" || rawT === "ai" || (/^p[1-4]$/.test(rawT) && rawT !== myRole)) {
-            if (typeof window.advanceDeviceTurnToNextPlayer === "function") {
+            if (iHold && typeof window.advanceDeviceTurnToNextPlayer === "function") {
               window.advanceDeviceTurnToNextPlayer();
             }
           }
+          return;
         }
+        GameWiseMasterAI.updateTurnBanner(rawT, currentOpponentName);
         return;
       }
       if (event.data.gwType === "GW_REQUEST_AI_MOVE") {
@@ -3064,8 +3116,36 @@
         }
       } else if (event.data.gwType === "GW_PLAYER_TURN_COMPLETED") {
         // Explicit GW_TURN_CHANGE or native sendMove() handles turn shifts; do not blindly flip on single taps!
+      } else if (event.data.gwType === "GW_TURN_BLOCKED") {
+        // v101: iframe ne out-of-turn tap roka — player ko chhota visual hint do.
+        if (!GameWiseMasterAI.isTurnBasedCategory(activeGameObj)) return;
+        const guard = document.getElementById("customRemoteTurnGuard");
+        const txt = document.getElementById("customRemoteTurnGuardText");
+        if (txt && gwTurnStateCache) {
+          const h = gwSlotOfState(gwTurnStateCache);
+          const seat = GameWiseMasterAI.getRosterSlot(h);
+          txt.innerText = `🔴 ${(seat && seat.name) || currentOpponentName || "Opponent"}'s Turn`;
+        }
+        if (guard) {
+          guard.classList.remove("hidden");
+          clearTimeout(window.__gwTurnBlockedHide);
+          window.__gwTurnBlockedHide = setTimeout(() => guard.classList.add("hidden"), 1400);
+        }
+        return;
       } else if (event.data.gwType === "GW_MOVE") {
         if (!isBotMatch && currentRoomId) {
+          // v101: sirf current turn holder ka move accept karo. Out-of-turn move na DB me
+          // jaye, na turn advance kare (warna dono taraf turn/bad symbol ho jata tha).
+          if (GameWiseMasterAI.isTurnBasedCategory(activeGameObj) && gwTurnStateCache) {
+            const liveHolder = gwSlotOfState(gwTurnStateCache);
+            if (liveHolder && !gwIsMyTurn(gwTurnStateCache, liveHolder)) {
+              if (Date.now() - gwLastTurnBlockedToastAt > 1800) {
+                gwLastTurnBlockedToastAt = Date.now();
+                try { showToast("⏳ It's your opponent's turn."); } catch (e) {}
+              }
+              return;
+            }
+          }
           push(ref(db, `game_rooms/${currentRoomId}/moves`), {
             senderUid: currentUserUid,
             senderRole: myRole,
@@ -8103,19 +8183,20 @@
     }
 
     window.quickRandomGame = function() {
-      const activePool = Array.isArray(allLiveGames) ? allLiveGames.filter(g => g && g.id) : [];
+      // v101: Random Match ka game ab SHARED hai. Pehle har client apna alag game
+      // chunta tha, is liye do players kabhi ek doosre se nahi milte the. Ab same
+      // 5-minute window me Random dabane wale sab ek hi game me jaate hain.
+      const activePool = Array.isArray(allLiveGames)
+        ? allLiveGames.filter(g => g && g.id && getGameCapacity(g) >= 2)
+        : [];
       if (!activePool.length) {
-        showToast("No active games available right now.");
+        showToast("No active multiplayer games available right now.");
         return;
       }
 
-      const activeIdSet = new Set(activePool.map(g => g.id));
-      randomShuffleBag = randomShuffleBag.filter(id => activeIdSet.has(id));
-      if (!randomShuffleBag.length) {
-        refillBalancedShuffleBag(activePool);
-      }
-
-      const chosenId = randomShuffleBag.shift() || activePool[0].id;
+      const ordered = activePool.slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      const bucket = Math.floor(Date.now() / 300000);
+      const chosenId = ordered[bucket % ordered.length].id;
       lastRandomGameId = chosenId;
       startMatchmaking(chosenId);
     };
@@ -8328,12 +8409,52 @@
           showToast("🔒 This room is full! The invite link & code are no longer active.");
           return;
         }
-        const takenRoles = new Set(existingList.map(p => p.role).filter(Boolean));
+        // v101: seat claim ab ATOMIC transaction hai. Pehle 3 guests ne ek saath join
+        // kiya to do ko same seat (p3) mil jata tha aur turn system uljh jata tha.
         let assignedRole = "";
-        for (let s = 1; s <= maxP; s++) {
-          if (!takenRoles.has(`p${s}`)) {
-            assignedRole = `p${s}`;
-            break;
+        let claimRes = null;
+        try {
+          claimRes = await runTransaction(ref(db, `game_rooms/${code}/players`), (cur) => {
+            const map = (cur && typeof cur === "object") ? { ...cur } : {};
+            const list = Object.values(map).filter(p => p && p.uid && !p.isAI);
+            if (list.some(p => p.uid === myUid)) return map; // already seated
+            if (list.length >= maxP) return undefined;        // room full -> abort
+            const taken = new Set(list.map(p => String(p.role || "")));
+            let role = "";
+            for (let s = 1; s <= maxP; s++) {
+              if (!taken.has(`p${s}`)) { role = `p${s}`; break; }
+            }
+            if (!role) return undefined;
+            map[myUid] = {
+              uid: myUid,
+              deviceId: deviceId,
+              name: playerName,
+              avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+              role: role,
+              ready: false,
+              isAI: false,
+              ts: Date.now()
+            };
+            return map;
+          });
+        } catch (e) { claimRes = null; }
+
+        const claimedPlayers = (claimRes && claimRes.snapshot && claimRes.snapshot.exists()) ? claimRes.snapshot.val() : null;
+        if (claimedPlayers && claimedPlayers[myUid]) {
+          assignedRole = String(claimedPlayers[myUid].role || "");
+        }
+        if (!assignedRole && !claimRes) {
+          // Network/rules ne transaction fail kiya: legacy best-effort seat pick.
+          const takenRoles = new Set(existingList.map(p => p.role).filter(Boolean));
+          for (let s = 1; s <= maxP; s++) {
+            if (!takenRoles.has(`p${s}`)) { assignedRole = `p${s}`; break; }
+          }
+          if (assignedRole) {
+            await update(ref(db, `game_rooms/${code}/players/${myUid}`), {
+              uid: myUid, deviceId, name: playerName,
+              avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
+              role: assignedRole, ready: false, isAI: false, ts: Date.now()
+            }).catch(() => {});
           }
         }
         if (!assignedRole) {
@@ -8341,22 +8462,10 @@
           return;
         }
 
-        const myEntry = {
-          uid: myUid,
-          deviceId: deviceId,
-          name: playerName,
-          avatarUrl: sanitizeSafeAvatarUrl(gwPlayerAvatarUrl),
-          role: assignedRole,
-          ready: false,
-          isAI: false,
-          ts: Date.now()
-        };
-        const newCount = existingList.length + 1;
-        const updates = { [`players/${myUid}`]: myEntry };
-        if (newCount >= maxP) {
-          updates.status = "full";
-        }
-        await update(ref(db, `game_rooms/${code}`), updates);
+        const finalCount = Object.values(claimedPlayers || {}).filter(p => p && p.uid && !p.isAI).length || (existingList.length + 1);
+        const updates = { [`seats/${assignedRole}`]: myUid };
+        if (finalCount >= maxP) updates.status = "full";
+        await update(ref(db, `game_rooms/${code}`), updates).catch(() => {});
         onDisconnect(ref(db, `game_rooms/${code}/players/${myUid}`)).remove().catch(() => {});
       }
 
@@ -8465,9 +8574,14 @@
         if (isHost) {
           if (hostStartBtn) {
             hostStartBtn.classList.remove("hidden");
-            hostStartBtn.innerText = players.length >= 2
+            const roomFull = players.length >= maxP;
+            hostStartBtn.disabled = !roomFull;
+            hostStartBtn.className = roomFull
+              ? "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs py-3 rounded-xl shadow cursor-pointer"
+              : "w-full bg-slate-700 text-slate-400 font-extrabold text-xs py-3 rounded-xl cursor-not-allowed";
+            hostStartBtn.innerText = roomFull
               ? `▶ Start Game (${players.length} Players)`
-              : `▶ Start Game (Waiting for players: ${players.length}/${maxP})`;
+              : `⏳ Waiting for players (${players.length}/${maxP})`;
           }
           if (playerReadyBtn) playerReadyBtn.classList.add("hidden");
         } else {
@@ -8553,6 +8667,13 @@
       const unready = players.filter(p => p.uid !== r.hostUid && p.ready !== true);
       if (unready.length) {
         showToast(`⏳ Waiting for ${unready[0].name || "player"} to tap Ready!`);
+        return;
+      }
+      // v101: 4P room ko sirf 2 players par start mat karo — khaali p3/p4 seats ke
+      // saath game ka turn cycle adhoora reh jata tha.
+      if (players.length < maxP) {
+        const need = maxP - players.length;
+        showToast(`⏳ Waiting for ${need} more player${need > 1 ? "s" : ""} to join!`);
         return;
       }
       const hostBtn = document.getElementById("crHostStartBtn");
@@ -8917,7 +9038,10 @@
 
       // v66: shards used to pile up forever (only their player slots were pruned), which is what
       // made the old limited scan miss live shards. Drop shards nobody touched for 5+ minutes.
-      const shardStaleCutoff = Date.now() - 300000;
+      // v101: 5 minute purane dead shards join hone ki koshish karte the aur unka room
+      // exist nahi karta tha — is se players alag-alag naye room host kar lete the.
+      // Ab 45s se zyada purana, bina zinda player wala shard turant hatao.
+      const shardStaleCutoff = Date.now() - 45000;
       const staleShardKeys = candidateShards.filter((entry) => {
         const pl = entry.val && entry.val.players && typeof entry.val.players === "object" ? Object.values(entry.val.players) : [];
         const hasAlivePlayer = pl.some((p) => p && (Date.now() - (Number(p.ts) || 0) < 30000));
@@ -8928,16 +9052,42 @@
         staleShardKeys.forEach((key) => { remove(ref(db, `game_shards/${game.id}/${key}`)).catch(() => {}); });
       }
 
-      // Scan shards in ascending order (shard_1 -> shard_2 -> shard_3...) to fill up to 4 players before spilling over
-      for (const entry of candidateShards) {
-        const shardRef = ref(db, `game_shards/${game.id}/${entry.key}`);
-        let joinedSuccessfully = false;
+      // v101: shard creation ab ATOMIC hai. Pehle `set()` har client shard_1 par likh deta tha,
+      // is liye 8 simultaneous players 8 alag rooms bana lete the (koi kisi se nahi milta tha).
+      // Ab: join transaction -> agar koi shard khaali/full hai to naya shard CAS se banao;
+      // race haarne par fresh shard list padho aur us naye shard me join karo.
+      const readLiveShards = async () => {
+        let s2 = null;
+        try {
+          s2 = await Promise.race([
+            get(shardsRootRef),
+            new Promise((resolve) => setTimeout(() => resolve(null), 2200))
+          ]);
+        } catch (e) { s2 = null; }
+        const list = [];
+        let maxIdx = 0;
+        if (s2 && s2.exists()) {
+          s2.forEach(child => {
+            const val = child.val();
+            if (val && typeof val === "object") {
+              const m = /^shard_(\d+)$/.exec(child.key);
+              const idx = m ? Number(m[1]) : 1;
+              if (idx > maxIdx) maxIdx = idx;
+              list.push({ key: child.key, idx, val });
+            }
+          });
+          list.sort((a, b) => a.idx - b.idx);
+        }
+        return { candidateShards: list, maxShardIndex: maxIdx };
+      };
+
+      const tryJoinShard = async (entry) => {
         let roomToJoin = "";
         let hostUid = "";
         let hostName = "";
-
+        let joinedSuccessfully = false;
         try {
-          await runTransaction(shardRef, (curr) => {
+          await runTransaction(ref(db, `game_shards/${game.id}/${entry.key}`), (curr) => {
             if (!curr || typeof curr !== "object" || !curr.roomId) return curr;
             const playersObj = curr.players && typeof curr.players === "object" ? { ...curr.players } : {};
             // Prune stale disconnected players (> 25s)
@@ -8971,51 +9121,77 @@
         } catch (err) {
           joinedSuccessfully = false;
         }
-
         if (joinedSuccessfully && roomToJoin) {
           const slotRef = ref(db, `game_shards/${game.id}/${entry.key}/players/${currentUserUid}`);
           activeShardRef = slotRef;
           onDisconnect(slotRef).remove().catch(() => {});
           return { joinedExisting: true, roomId: roomToJoin, hostUid, hostName, shardKey: entry.key };
         }
+        return null;
+      };
+
+      let shardState = { candidateShards, maxShardIndex };
+      for (let attempt = 0; attempt < 6; attempt++) {
+        for (const entry of shardState.candidateShards) {
+          if (!entry.val || !entry.val.roomId) continue;
+          const joined = await tryJoinShard(entry);
+          if (joined) return joined;
+        }
+
+        // Auto-spillover: create next hidden shard only if it does not already exist.
+        const nextShardKey = `shard_${shardState.maxShardIndex + 1}`;
+        const newRoomId = getOrCreateHiddenRoomId();
+        const newShardRef = ref(db, `game_shards/${game.id}/${nextShardKey}`);
+        const hostSlotRef = ref(db, `game_shards/${game.id}/${nextShardKey}/players/${currentUserUid}`);
+        const shardData = {
+          gameId: game.id,
+          gameTitle: game.title || "GameWise Match",
+          gameCategory: game.category || "Arcade",
+          gameOrientation: game.orientation || "auto",
+          gameType: game.type || "builtin",
+          gameUrl: game.url || "",
+          gameCode: game.code || "",
+          gameIconData: game.iconData || "",
+          gameAuthor: game.author || "GameWise",
+          roomId: newRoomId,
+          hostUid: currentUserUid,
+          hostName: playerName,
+          maxPlayers: capLimit,
+          playerCount: 1,
+          status: "open",
+          players: {
+            [currentUserUid]: {
+              uid: currentUserUid,
+              name: playerName,
+              slot: 1,
+              ts: Date.now()
+            }
+          },
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        let created = false;
+        try {
+          const res = await runTransaction(newShardRef, (curr) => {
+            if (curr && typeof curr === "object" && curr.roomId) return; // abort: koi aur pehle bana chuka hai
+            created = true;
+            return shardData;
+          });
+          created = Boolean(res && res.committed && created);
+        } catch (e) {
+          created = false;
+        }
+        if (created) {
+          activeShardRef = hostSlotRef;
+          onDisconnect(hostSlotRef).remove().catch(() => {});
+          return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
+        }
+        // Race haar gaye: naya shard ab exist karta hai, fresh list padho aur join karo.
+        shardState = await readLiveShards();
       }
 
-      // Auto-spillover: create next hidden shard when all existing shards are full (4/4) or none are open
-      const nextShardKey = `shard_${maxShardIndex + 1}`;
-      const newRoomId = getOrCreateHiddenRoomId();
-      const newShardRef = ref(db, `game_shards/${game.id}/${nextShardKey}`);
-      const hostSlotRef = ref(db, `game_shards/${game.id}/${nextShardKey}/players/${currentUserUid}`);
-      activeShardRef = hostSlotRef;
-      await set(newShardRef, {
-        gameId: game.id,
-        gameTitle: game.title || "GameWise Match",
-        gameCategory: game.category || "Arcade",
-        gameOrientation: game.orientation || "auto",
-        gameType: game.type || "builtin",
-        gameUrl: game.url || "",
-        gameCode: game.code || "",
-        gameIconData: game.iconData || "",
-        gameAuthor: game.author || "GameWise",
-        roomId: newRoomId,
-        hostUid: currentUserUid,
-        hostName: playerName,
-        maxPlayers: capLimit,
-        playerCount: 1,
-        status: "open",
-        players: {
-          [currentUserUid]: {
-            uid: currentUserUid,
-            name: playerName,
-            slot: 1,
-            ts: Date.now()
-          }
-        },
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      }).catch(() => {});
-      onDisconnect(hostSlotRef).remove().catch(() => {});
-
-      return { joinedExisting: false, roomId: newRoomId, hostUid: currentUserUid, hostName: playerName, shardKey: nextShardKey };
+      // Last resort: apna room host karo (network ne shard reads block kiye).
+      return { joinedExisting: false, roomId: getOrCreateHiddenRoomId(), hostUid: currentUserUid, hostName: playerName, shardKey: `shard_${shardState.maxShardIndex + 1}` };
     }
 
     let matchmakingEpoch = 0;
@@ -9097,24 +9273,36 @@
         return;
       }
 
-      const shardResult = await claimHiddenFourPlayerShard(activeGameObj);
-      if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) {
-        // User cancelled or tapped a newer game while connecting: clean up stale shard slot immediately
-        if (activeShardRef) {
-          remove(activeShardRef).catch(() => {});
-          activeShardRef = null;
+      let shardResult = await claimHiddenFourPlayerShard(activeGameObj);
+      for (let joinTry = 0; joinTry < 3; joinTry++) {
+        if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) {
+          // User cancelled or tapped a newer game while connecting: clean up stale shard slot immediately
+          if (activeShardRef) {
+            remove(activeShardRef).catch(() => {});
+            activeShardRef = null;
+          }
+          return;
         }
-        return;
-      }
-      if (shardResult.joinedExisting && shardResult.roomId) {
+        if (!shardResult.joinedExisting || !shardResult.roomId) break;
         const joined = await joinExistingRoom(shardResult.roomId, shardResult.hostUid, shardResult.hostName);
         if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
         if (joined) return;
+        // v101: host ka room node likhne me thoda waqt lag sakta hai. Pehle hum apna
+        // naya room host kar dete the aur shard me slot bhi pakda rehta tha — is liye
+        // ek hi match me do rooms ban jate the. Ab slot release karke dobara claim karo.
+        if (activeShardRef) {
+          await remove(activeShardRef).catch(() => {});
+          activeShardRef = null;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500 + joinTry * 400));
+        shardResult = await claimHiddenFourPlayerShard(activeGameObj);
       }
       if (myEpoch !== matchmakingEpoch || modalEl.classList.contains("hidden")) return;
-      // v66: if we had claimed a shard slot but its host room was already gone, start a brand new
-      // room instead of re-hosting the dead room id.
-      const ownRoomId = (shardResult.joinedExisting ? "" : shardResult.roomId) || getOrCreateHiddenRoomId();
+      if (shardResult.joinedExisting && activeShardRef) {
+        await remove(activeShardRef).catch(() => {});
+        activeShardRef = null;
+      }
+      const ownRoomId = (!shardResult.joinedExisting && shardResult.roomId) ? shardResult.roomId : getOrCreateHiddenRoomId();
       await setupRoomHost(ownRoomId, false);
     };
 
@@ -9202,6 +9390,7 @@
     //  3. GameWiseArbiter referee dekhta hai ki turn atka to nahi (lost advance / dead holder)
     let gwTurnStateCache = null;
     let gwLastMoveInfo = null;
+    let gwLastTurnBlockedToastAt = 0;
     let gwRefereeArmed = false;
     let gwEnteredRoomId = "";
     let gwLaunchToken = 0;
@@ -9567,16 +9756,28 @@
 
       let roomData = preloadedRoomData;
       if (!roomData) {
-        // v62.1: slow network par room read hamesha ke liye latak jata tha.
-        const snap = await Promise.race([
-          get(ref(db, `game_rooms/${roomId}`)).catch(() => null),
-          new Promise((resolve) => setTimeout(() => resolve("__timeout__"), 4500))
-        ]);
-        if (snap === "__timeout__") {
+        // v101: shard create hone ke turant baad host ka room write thoda late aa sakta hai.
+        // Pehle single read fail hone par joiner apna alag room host kar leta tha — is liye
+        // ab 3 short retries hain, taaki simultaneous players ek hi room me milein.
+        for (let attempt = 0; attempt < 7 && !roomData; attempt++) {
+          const snap = await Promise.race([
+            get(ref(db, `game_rooms/${roomId}`)).catch(() => null),
+            new Promise((resolve) => setTimeout(() => resolve("__timeout__"), 4500))
+          ]);
+          if (snap === "__timeout__") {
+            if (attempt === 6) {
+              showToast("Could not connect to the room. Try again.");
+              return false;
+            }
+          } else if (snap && snap.exists()) {
+            roomData = snap.val();
+          }
+          if (!roomData) await new Promise((resolve) => setTimeout(resolve, 350));
+        }
+        if (!roomData) {
           showToast("Could not connect to the room. Try again.");
           return false;
         }
-        if (snap && snap.exists()) roomData = snap.val();
       }
       if (!roomData || roomData.status === "closed") {
         showToast("This room has closed. Create a new one.");
@@ -10787,15 +10988,24 @@
                   applyDeviceTurnUiState(isMyT, holderName);
                 }
                 if (f && f.contentWindow) {
-                  f.contentWindow.postMessage({
-                    gwType: "GW_TURN_CHANGE",
-                    turn: isAiSlotTurn ? "ai" : (isMyT ? "player" : "opponent"),
-                    roleTurn: activeSlot,
-                    isAiSeat: isAiSlotTurn,
-                    turnDeviceId: st.turnDeviceId || "",
-                    turnHolderName: holderName,
-                    _fromRemote: true
-                  }, "*");
+                  // v101: pehle opponent ka move frame me replay hone do, uske baad turn do.
+                  // Warna input unlock move aane se pehle ho jata tha aur ghalat symbol banta tha.
+                  clearTimeout(window.__gwFrameTurnSyncTimer);
+                  window.__gwFrameTurnSyncTimer = setTimeout(() => {
+                    const latest = gwTurnStateCache;
+                    if (!latest || !f || !f.contentWindow) return;
+                    const latestSlot = gwSlotOfState(latest);
+                    if (latestSlot && latestSlot !== activeSlot) return;
+                    f.contentWindow.postMessage({
+                      gwType: "GW_TURN_CHANGE",
+                      turn: isAiSlotTurn ? "ai" : (isMyT ? "player" : "opponent"),
+                      roleTurn: activeSlot,
+                      isAiSeat: isAiSlotTurn,
+                      turnDeviceId: st.turnDeviceId || "",
+                      turnHolderName: holderName,
+                      _fromRemote: true
+                    }, "*");
+                  }, 170);
                 }
                 // In Hybrid matches (2R+2AI or 3R+1AI), Host (p1) drives each AI seat calmly and advances to next seat
                 if (isAiSlotTurn && myRole === "p1" && !window.__gwHybridAiTurnBusy) {
