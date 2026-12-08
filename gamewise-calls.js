@@ -732,14 +732,27 @@ function renderGwcAvatar(el, uid, name, isSelf) {
   }
 }
 
+const GWC_LIVE_FILTERS = [
+  { name: "Normal", css: "" },
+  { name: "Beauty Smooth", css: "brightness(1.12) contrast(0.96) saturate(1.12)" },
+  { name: "Peach Blush", css: "sepia(0.18) saturate(1.32) brightness(1.08) hue-rotate(-8deg)" },
+  { name: "Golden Hour", css: "sepia(0.32) saturate(1.42) brightness(1.07)" },
+  { name: "Paris Rose", css: "brightness(1.08) contrast(1.04) saturate(1.22) hue-rotate(-14deg)" },
+  { name: "Tokyo Neon", css: "saturate(1.7) contrast(1.18) hue-rotate(15deg) brightness(1.03)" },
+  { name: "Cyber Purple", css: "saturate(1.5) contrast(1.2) hue-rotate(255deg) brightness(1.02)" },
+  { name: "Arctic Cool", css: "hue-rotate(180deg) saturate(1.15) brightness(1.08)" },
+  { name: "Retro 90s", css: "sepia(0.42) contrast(1.12) saturate(0.92)" },
+  { name: "Noir B&W", css: "grayscale(1) contrast(1.25)" }
+];
+
 function applyLocalVideoFilter() {
   if (!els.local) return;
   const parts = [];
   if (S.touchUpOn) parts.push("brightness(1.09) contrast(1.04) saturate(1.1)");
-  const filters = ["", "sepia(0.28) saturate(1.25)", "hue-rotate(185deg) saturate(1.15)", "saturate(1.45) contrast(1.08)", "grayscale(1) contrast(1.1)"];
-  if (S.filterIdx && filters[S.filterIdx]) parts.push(filters[S.filterIdx]);
-  if (S.fxMode === 1) parts.push("drop-shadow(0 0 12px rgba(56,189,248,0.65))");
-  if (S.fxMode === 2) parts.push("contrast(1.14) saturate(1.25)");
+  const fObj = GWC_LIVE_FILTERS[S.filterIdx || 0];
+  if (fObj && fObj.css) parts.push(fObj.css);
+  if (S.fxMode === 1) parts.push("drop-shadow(0 0 14px rgba(56,189,248,0.75))");
+  if (S.fxMode === 2) parts.push("contrast(1.16) saturate(1.28)");
   els.local.style.filter = parts.join(" ");
   if (els.localPiPWrap) {
     els.localPiPWrap.classList.toggle("gwc-bg-vignette", Boolean(S.bgBlurOn));
@@ -946,9 +959,9 @@ function ensureUi() {
     toast(S.touchUpOn ? "🪄 Touch Up ON" : "Touch Up OFF");
   });
   document.getElementById("gwcFilterBtn").addEventListener("click", () => {
-    S.filterIdx = ((S.filterIdx || 0) + 1) % 5;
+    S.filterIdx = ((S.filterIdx || 0) + 1) % GWC_LIVE_FILTERS.length;
     applyLocalVideoFilter();
-    toast(["Filter: Normal", "☀️ Filter: Warm", "❄️ Filter: Cool", "🌈 Filter: Vivid", "🖤 Filter: B&W"][S.filterIdx]);
+    toast("Filter: " + GWC_LIVE_FILTERS[S.filterIdx].name);
   });
   document.getElementById("gwcBgBtn").addEventListener("click", () => {
     S.bgBlurOn = !S.bgBlurOn;
