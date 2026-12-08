@@ -1099,15 +1099,46 @@
       }
     });
 
+    let gwAuthAttemptEpoch = 0;
+    let gwAuthUnlockTimer = null;
+    function resetGoogleAuthButtonsAndLock() {
+      authInProgress = false;
+      if (gwAuthUnlockTimer) { clearTimeout(gwAuthUnlockTimer); gwAuthUnlockTimer = null; }
+      const pBtn = document.getElementById("playerGoogleLoginBtn");
+      if (pBtn) pBtn.disabled = false;
+      const dBtn = document.getElementById("devGoogleLoginBtn");
+      if (dBtn) dBtn.disabled = false;
+    }
+    window.addEventListener("focus", () => {
+      if (!authInProgress) return;
+      setTimeout(() => {
+        if (authInProgress && document.visibilityState === "visible") {
+          resetGoogleAuthButtonsAndLock();
+        }
+      }, 1500);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && authInProgress) {
+        setTimeout(() => {
+          if (authInProgress && document.visibilityState === "visible") {
+            resetGoogleAuthButtonsAndLock();
+          }
+        }, 1500);
+      }
+    });
+
     window.signInRegisteredPlayerWithGoogle = async function() {
-      if (authInProgress) return;
+      const myAuthEpoch = ++gwAuthAttemptEpoch;
       authInProgress = true;
+      if (gwAuthUnlockTimer) clearTimeout(gwAuthUnlockTimer);
+      gwAuthUnlockTimer = setTimeout(resetGoogleAuthButtonsAndLock, 12000);
       setStoredLoginSource("player");
       const btn = document.getElementById("playerGoogleLoginBtn");
       if (btn) btn.disabled = true;
       const prevUid = currentUserUid;
       try {
         const result = await signInWithPopup(auth, googleProvider);
+        if (myAuthEpoch !== gwAuthAttemptEpoch) return;
         if (result && result.user) {
           currentUserUid = result.user.uid;
           if (prevUid && prevUid !== result.user.uid) {
@@ -1131,8 +1162,7 @@
           showToast("⚠️ Google sign-in cancelled or failed.");
         }
       } finally {
-        authInProgress = false;
-        if (btn) btn.disabled = false;
+        if (myAuthEpoch === gwAuthAttemptEpoch) resetGoogleAuthButtonsAndLock();
       }
     };
 
@@ -1148,8 +1178,10 @@
     };
 
     window.signInDeveloperWithGoogle = async function(openAdminAfter = false) {
-      if (authInProgress) return;
+      const myAuthEpoch = ++gwAuthAttemptEpoch;
       authInProgress = true;
+      if (gwAuthUnlockTimer) clearTimeout(gwAuthUnlockTimer);
+      gwAuthUnlockTimer = setTimeout(resetGoogleAuthButtonsAndLock, 12000);
       setStoredLoginSource(openAdminAfter ? "admin" : "developer");
       const btn = document.getElementById("devGoogleLoginBtn");
       if (btn) btn.disabled = true;
@@ -1158,6 +1190,7 @@
 
       try {
         const result = await signInWithPopup(auth, googleProvider);
+        if (myAuthEpoch !== gwAuthAttemptEpoch) return;
 
         if (result && result.user) {
           currentUserUid = result.user.uid;
@@ -1216,8 +1249,7 @@
           showToast(`⚠️ Sign-in error: ${err.message}`);
         }
       } finally {
-        authInProgress = false;
-        if (btn) btn.disabled = false;
+        if (myAuthEpoch === gwAuthAttemptEpoch) resetGoogleAuthButtonsAndLock();
       }
     };
 
