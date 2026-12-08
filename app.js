@@ -9048,7 +9048,9 @@
 
       // 0ms INSTANT VISUAL RESPONSE: Wipe any previous match arena/iframe BEFORE showing modal (prevents old board flash!)
       const prevArena = document.getElementById("arenaContainer");
-      if (prevArena) { prevArena.classList.add("hidden"); prevArena.innerHTML = ""; }
+      if (prevArena) { prevArena.classList.add("hidden"); }
+      const prevStage = document.getElementById("gameStage");
+      if (prevStage) { prevStage.innerHTML = ""; }
       const prevCustomFrame = document.getElementById("customPlayFrame");
       if (prevCustomFrame) { prevCustomFrame.removeAttribute("srcdoc"); prevCustomFrame.removeAttribute("src"); }
       const modalEl = document.getElementById("gameModal");
@@ -10507,7 +10509,10 @@
       const arenaEl = document.getElementById("arenaContainer");
       if (arenaEl) {
         arenaEl.classList.add("hidden");
-        arenaEl.innerHTML = "";
+      }
+      const stageEl = document.getElementById("gameStage");
+      if (stageEl) {
+        stageEl.innerHTML = "";
       }
       const customFrame = document.getElementById("customPlayFrame");
       if (customFrame) {
