@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v113.0.0
+ * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v114.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular hub (accessible from Corner Menu & Chat Options):
  *  - Professional Windowed Voice Room with 6 Circular '+' Seats
@@ -63,7 +63,9 @@ import {
   let partyPeers = {};
   let partyChannels = {};
   let unsubPartyRoom = null;
-  let isMuted = false;
+  let isMuted = true;
+  let speakerOn = false;
+  let knownMemberUids = null;
   let mySeatIndex = -1;
   let activeWatchVideoId = "";
   let watchPanelOpen = false;
@@ -397,6 +399,39 @@ import {
     return m ? m[1] : null;
   }
 
+  function applySpeakerState() {
+    document.querySelectorAll("audio[data-gw-party-audio]").forEach((a) => {
+      a.muted = !speakerOn;
+      a.volume = speakerOn ? 1 : 0;
+    });
+    const ytFrame = document.getElementById("gwWatchYoutubeIframe");
+    if (ytFrame && ytFrame.contentWindow) {
+      try {
+        ytFrame.contentWindow.postMessage(
+          JSON.stringify({ event: "command", func: speakerOn ? "unMute" : "mute", args: [] }),
+          "*"
+        );
+      } catch (e) {}
+    }
+  }
+
+  function toggleWatchLandscape() {
+    const box = document.getElementById("gwWatchPlayerBox");
+    if (!box) return;
+    const isLand = box.classList.toggle("gw-vr-watch-landscape");
+    const btn = document.getElementById("gwWatchLandscapeBtn");
+    if (btn) btn.innerHTML = ico(isLand ? "fullscreen_exit" : "fullscreen", "gw-ico-sm");
+    try {
+      if (isLand) {
+        if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      }
+    } catch (e) {}
+  }
+
   function renderWatchVideo(videoId) {
     const ytWrap = document.getElementById("gwWatchFrameWrap");
     if (!ytWrap) return;
@@ -410,14 +445,19 @@ import {
     activeWatchVideoId = videoId;
     ytWrap.dataset.vid = videoId;
     ytWrap.innerHTML = `
-      <div class="relative mt-1.5">
-        <iframe class="w-full aspect-video rounded-xl border border-white/15 bg-black"
-          src="https://www.youtube-nocookie.com/embed/${esc(videoId)}?playsinline=1&rel=0&modestbranding=1"
+      <div id="gwWatchPlayerBox" class="relative mt-1.5">
+        <button type="button" id="gwWatchLandscapeBtn" title="Landscape / Fullscreen" class="absolute top-2 right-2 z-20 w-8 h-8 rounded-full bg-black/70 hover:bg-black/90 border border-white/25 text-white flex items-center justify-center cursor-pointer">${ico("fullscreen", "gw-ico-sm")}</button>
+        <iframe id="gwWatchYoutubeIframe" class="w-full aspect-video rounded-xl border border-white/15 bg-black"
+          src="https://www.youtube-nocookie.com/embed/${esc(videoId)}?playsinline=1&rel=0&modestbranding=1&enablejsapi=1&mute=${speakerOn ? 0 : 1}"
           loading="eager"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowfullscreen></iframe>
       </div>
     `;
+    const lBtn = ytWrap.querySelector("#gwWatchLandscapeBtn");
+    if (lBtn) lBtn.onclick = toggleWatchLandscape;
+    const frm = ytWrap.querySelector("#gwWatchYoutubeIframe");
+    if (frm) frm.onload = () => setTimeout(applySpeakerState, 350);
   }
 
   /* ==================== 4. WINDOWED VOICE ROOM & HOST CONTROLS ==================== */
@@ -823,14 +863,16 @@ import {
     roomLocked = false;
     roomPasswordHash = "";
     roomChatLog = [];
+    isMuted = true;
+    speakerOn = false;
+    knownMemberUids = null;
     mySeatIndex = isCreate ? 0 : -1;
 
     try {
       partyLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      partyLocalStream.getAudioTracks().forEach((t) => { t.enabled = false; });
     } catch (e) {
       partyLocalStream = null;
-      isMuted = true;
-      toast("Mic unavailable — joined in Listen & Watch mode.");
     }
 
     if (isCreate) {
@@ -856,6 +898,18 @@ import {
       if (!snap.exists()) return;
       const room = snap.val() || {};
       partyMembers = room.members || {};
+      const curUids = Object.keys(partyMembers);
+      if (knownMemberUids === null) {
+        knownMemberUids = new Set(curUids);
+      } else {
+        curUids.forEach((uid) => {
+          if (!knownMemberUids.has(uid)) {
+            knownMemberUids.add(uid);
+            const nm = (partyMembers[uid] && partyMembers[uid].name) || "Player";
+            if (uid !== myUid) appendRoomChatLine("", `${nm} joined the room`, true);
+          }
+        });
+      }
       if (room.hostUid) partyHostUid = room.hostUid;
       partyLockedSeats = room.lockedSeats || {};
       allowGuestWatch = Boolean(room.allowGuestWatch);
@@ -937,7 +991,16 @@ import {
     mySeatIndex = -1;
     activeWatchVideoId = "";
     watchPanelOpen = false;
-    if (!silent) renderModal();
+    isMuted = true;
+    speakerOn = false;
+    knownMemberUids = null;
+    if (!silent) {
+      activeTab = "radio";
+      const m = document.getElementById("gwPartyShopModal");
+      if (m) m.classList.add("hidden");
+      updateReturnPill();
+      if (arcadePage === "rooms") fetchLiveRooms();
+    }
   }
 
   function setupDataChannel(peerUid, ch) {
@@ -1017,10 +1080,19 @@ import {
       a.playsInline = true;
       document.body.appendChild(a);
     }
+    a.muted = !speakerOn;
+    a.volume = speakerOn ? 1 : 0;
     a.srcObject = stream;
   }
 
   /* ==================== 5. COIN SHOP ==================== */
+  function isItemEquipped(item) {
+    if (item.cat === "theme") return localStorage.getItem("gw_chat_theme") === item.val;
+    if (item.cat === "frame") return localStorage.getItem("gw_eq_frame") === item.val;
+    if (item.cat === "perk") return localStorage.getItem(`gw_eq_${item.val}`) === "1";
+    return false;
+  }
+
   function buyOrEquipItem(item) {
     const owned = getOwnedItems();
     const isOwned = owned.includes(item.id);
@@ -1035,6 +1107,20 @@ import {
       owned.push(item.id);
       localStorage.setItem("gw_owned_shop", JSON.stringify(owned));
       toast(`Unlocked ${item.name}`);
+    } else if (isItemEquipped(item)) {
+      if (item.cat === "theme") {
+        localStorage.removeItem("gw_chat_theme");
+        if (typeof window.gwApplyChatAppearance === "function") window.gwApplyChatAppearance();
+      } else if (item.cat === "frame") {
+        localStorage.removeItem("gw_eq_frame");
+        applyEquippedCosmetics();
+      } else if (item.cat === "perk") {
+        localStorage.removeItem(`gw_eq_${item.val}`);
+        applyEquippedCosmetics();
+      }
+      toast(`Unequipped ${item.name}`);
+      renderModal();
+      return;
     } else {
       toast(`Equipped ${item.name}`);
     }
@@ -1131,7 +1217,10 @@ import {
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <button type="button" id="gwPartyMuteBtn" class="px-3 py-1.5 rounded-full ${isMuted ? "bg-rose-600/25 border-rose-500/50 text-rose-200" : "bg-emerald-600/25 border-emerald-500/50 text-emerald-200"} border text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
-                ${ico(isMuted ? "mic_off" : "mic")} ${isMuted ? "Muted" : "Mic On"}
+                ${ico(isMuted ? "mic_off" : "mic")} ${isMuted ? "Mic Off" : "Mic On"}
+              </button>
+              <button type="button" id="gwVrSpeakerBtn" class="px-3 py-1.5 rounded-full ${speakerOn ? "bg-sky-600/25 border-sky-500/50 text-sky-200" : "bg-slate-800 border-slate-700 text-slate-300"} border text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
+                ${ico(speakerOn ? "volume_up" : "volume_off")} ${speakerOn ? "Speaker On" : "Speaker Off"}
               </button>
               <button type="button" id="gwVrStandBtn" class="${mySeatIndex < 0 ? "hidden" : ""} px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
                 ${ico("chair_alt")} Stand Up
@@ -1168,14 +1257,15 @@ import {
         <div class="space-y-2 max-h-[50dvh] overflow-y-auto pr-1">
           ${SHOP_ITEMS.map((it) => {
             const has = owned.includes(it.id);
+            const eq = has && isItemEquipped(it);
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800">
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold text-white truncate">${esc(it.name)}</div>
                   <div class="text-[10px] text-slate-400 truncate">${esc(it.desc)}</div>
                 </div>
-                <button type="button" data-shop-id="${esc(it.id)}" class="gw-shop-buy shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${has ? "bg-emerald-600 text-white" : "bg-amber-500 text-slate-950"} cursor-pointer">
-                  ${has ? "Equip" : `${it.price} Coins`}
+                <button type="button" data-shop-id="${esc(it.id)}" class="gw-shop-buy shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold ${eq ? "bg-rose-600 text-white" : (has ? "bg-emerald-600 text-white" : "bg-amber-500 text-slate-950")} cursor-pointer">
+                  ${eq ? "Unequip" : (has ? "Equip" : `${it.price} Coins`)}
                 </button>
               </div>
             `;
@@ -1199,26 +1289,47 @@ import {
           </div>
         `}
         ${bodyHtml}
-        ${inlineOverlayMode === "set_lock" ? `
-          <div class="p-3 rounded-xl bg-slate-900 border border-rose-500/40 space-y-2">
-            <div class="text-xs font-extrabold text-white flex items-center gap-1.5">${ico("lock", "gw-ico-sm text-rose-300")} Lock as Private Room</div>
-                        <form id="gwVrSetPwForm" class="flex gap-1.5">
-              <input id="gwVrSetPwInp" type="password" minlength="3" maxlength="20" placeholder="Enter room password..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" required />
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Lock</button>
-              <button type="button" id="gwVrCancelPwBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
-            </form>
+        ${inlineOverlayMode === "rename_room" ? `
+          <div class="gw-vr-pop-overlay">
+            <div class="gw-vr-pop-card space-y-3">
+              <div class="text-sm font-extrabold text-white flex items-center gap-2">${ico("edit", "gw-ico-sm text-sky-400")} Rename Voice Room</div>
+              <form id="gwVrRenameForm" class="space-y-3">
+                <input id="gwVrRenameInp" type="text" maxlength="32" value="${esc(partyRoomTitle)}" placeholder="Enter room name..." class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-xs text-white outline-none" required />
+                <div class="flex gap-2">
+                  <button type="button" id="gwVrCancelPwBtn" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
+                  <button type="submit" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-extrabold cursor-pointer">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        ` : (inlineOverlayMode === "set_lock" ? `
+          <div class="gw-vr-pop-overlay">
+            <div class="gw-vr-pop-card space-y-3">
+              <div class="text-sm font-extrabold text-white flex items-center gap-2">${ico("lock", "gw-ico-sm text-rose-400")} Lock as Private Room</div>
+              <form id="gwVrSetPwForm" class="space-y-3">
+                <input id="gwVrSetPwInp" type="password" minlength="3" maxlength="20" placeholder="Enter room password..." class="w-full bg-slate-950 border border-slate-700 focus:border-rose-400 rounded-xl px-3 py-2.5 text-xs text-white outline-none" required />
+                <div class="flex gap-2">
+                  <button type="button" id="gwVrCancelPwBtn" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
+                  <button type="submit" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Lock</button>
+                </div>
+              </form>
+            </div>
           </div>
         ` : (inlineOverlayMode && inlineOverlayMode.type === "enter_pw" ? `
-          <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2">
-            <div class="text-xs font-extrabold text-white flex items-center gap-1.5">${ico("lock", "gw-ico-sm text-amber-300")} Private Room #${esc(inlineOverlayMode.code)}</div>
-                        ${inlineOverlayMode.err ? `<div class="text-[11px] font-bold text-rose-400">${esc(inlineOverlayMode.err)}</div>` : ""}
-            <form id="gwVrEnterPwForm" class="flex gap-1.5">
-              <input id="gwVrEnterPwInp" type="password" maxlength="20" placeholder="Room password..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" required />
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Enter</button>
-              <button type="button" id="gwVrCancelPwBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
-            </form>
+          <div class="gw-vr-pop-overlay">
+            <div class="gw-vr-pop-card space-y-3">
+              <div class="text-sm font-extrabold text-white flex items-center gap-2">${ico("lock", "gw-ico-sm text-amber-400")} Private Room #${esc(inlineOverlayMode.code)}</div>
+              ${inlineOverlayMode.err ? `<div class="text-[11px] font-bold text-rose-400">${esc(inlineOverlayMode.err)}</div>` : ""}
+              <form id="gwVrEnterPwForm" class="space-y-3">
+                <input id="gwVrEnterPwInp" type="password" maxlength="20" placeholder="Room password..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-xs text-white outline-none" required />
+                <div class="flex gap-2">
+                  <button type="button" id="gwVrCancelPwBtn" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
+                  <button type="submit" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Enter</button>
+                </div>
+              </form>
+            </div>
           </div>
-        ` : "")}
+        ` : ""))}
       </div>
     `;
     m.classList.remove("hidden");
@@ -1249,17 +1360,8 @@ import {
         const rnBtn = m.querySelector("#gwVrRenameBtn");
         if (rnBtn) rnBtn.onclick = () => {
           if (!isHost()) return;
-          const next = prompt("Enter custom room name:", partyRoomTitle);
-          if (next && next.trim()) {
-            partyRoomTitle = next.trim().slice(0, 32);
-            localStorage.setItem("gw_party_room_title", partyRoomTitle);
-            const tEl = document.getElementById("gwVrTitleText");
-            if (tEl) tEl.innerText = partyRoomTitle;
-            const database = ensureDb();
-            if (database && partyRoomCode) {
-              set(ref(database, `private_chats/party_${partyRoomCode}/title`), partyRoomTitle).catch(() => {});
-            }
-          }
+          inlineOverlayMode = "rename_room";
+          renderModal();
         };
         const shBtn = m.querySelector("#gwVrShareBtn");
         if (shBtn) shBtn.onclick = shareRoomToChat;
@@ -1326,6 +1428,33 @@ import {
 
       const cancelPwBtn = m.querySelector("#gwVrCancelPwBtn");
       if (cancelPwBtn) cancelPwBtn.onclick = () => { inlineOverlayMode = null; renderModal(); };
+
+      const rnForm = m.querySelector("#gwVrRenameForm");
+      if (rnForm) {
+        const rnInp = m.querySelector("#gwVrRenameInp");
+        if (rnInp) setTimeout(() => { rnInp.focus(); rnInp.select(); }, 40);
+        rnForm.onsubmit = (ev) => {
+          ev.preventDefault();
+          const next = rnInp ? rnInp.value.trim() : "";
+          if (!next) return;
+          partyRoomTitle = next.slice(0, 32);
+          localStorage.setItem("gw_party_room_title", partyRoomTitle);
+          inlineOverlayMode = null;
+          const database = ensureDb();
+          if (database && partyRoomCode) {
+            set(ref(database, `private_chats/party_${partyRoomCode}/title`), partyRoomTitle).catch(() => {});
+            set(ref(database, `private_chats/party_index/${partyRoomCode}/title`), partyRoomTitle).catch(() => {});
+          }
+          renderModal();
+        };
+      }
+
+      const spkBtn = m.querySelector("#gwVrSpeakerBtn");
+      if (spkBtn) spkBtn.onclick = () => {
+        speakerOn = !speakerOn;
+        applySpeakerState();
+        renderModal();
+      };
 
       const setPwForm = m.querySelector("#gwVrSetPwForm");
       if (setPwForm) setPwForm.onsubmit = async (ev) => {
