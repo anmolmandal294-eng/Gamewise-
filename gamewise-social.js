@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Social & Chat Extras  v116.0.0
+ * GameWise Social & Chat Extras  v117.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular enhancement for 1-on-1 Chat & Admin Cheat Codes:
  *  - Swipe-to-Reply (0% extra DB load)
@@ -960,12 +960,10 @@ import {
   }
 
   /* ==================== 8B. LIVE ADMIN BAN & UNBAN CENTER ==================== */
-  let adminBansState = { banned: {}, devices: {}, mutes: {} };
+  let adminBansState = { banned: {}, devices: {}, mutes: {}, modBans: {} };
   let adminBanListenersBound = false;
 
-  function renderUnifiedAdminBans() {
-    const box = document.getElementById("gwAdminLiveBanCenter");
-    if (!box) return;
+  function buildUnifiedBanRows() {
     const now = Date.now();
     const rows = [];
 
@@ -978,6 +976,7 @@ import {
       rows.push({
         kind: isPerm ? "PERMANENT" : "TEMP 7D",
         uid,
+        userId10: v.userId10 || derive10DigitId(uid),
         devId: "",
         name: v.name || uid,
         reason: v.reason || "Banned",
@@ -989,13 +988,30 @@ import {
     Object.entries(adminBansState.devices || {}).forEach(([k, v]) => {
       if (!v) return;
       const devId = v.deviceId || k;
+      const uid = v.uid || "";
       rows.push({
         kind: "PERMANENT",
-        uid: v.uid || "",
+        uid,
+        userId10: v.userId10 || (uid ? derive10DigitId(uid) : ""),
         devId,
         name: v.name || devId,
         reason: v.reason || "Device Banned",
         path: `device_bans/${k}`,
+        ts: Number(v.ts || 0)
+      });
+    });
+
+    Object.entries(adminBansState.modBans || {}).forEach(([uid, v]) => {
+      if (!v || !v.active) return;
+      rows.push({
+        kind: v.kind || "PERMANENT",
+        uid,
+        userId10: v.userId10 || derive10DigitId(uid),
+        devId: v.deviceId || "",
+        name: v.name || uid,
+        reason: v.reason || "Violation Ban",
+        path: `registered_players/${uid}/modBan`,
+        isModBan: true,
         ts: Number(v.ts || 0)
       });
     });
@@ -1007,6 +1023,7 @@ import {
       rows.push({
         kind: "TEMP MUTE",
         uid: v.uid || k,
+        userId10: derive10DigitId(v.uid || k),
         devId: "",
         name: v.name || k,
         reason: v.reason || "24h Chat Mute",
@@ -1016,6 +1033,70 @@ import {
     });
 
     rows.sort((a, b) => b.ts - a.ts);
+    return rows;
+  }
+
+  async function executeUnbanRow(r) {
+    const database = ensureDb();
+    if (!database || !r) return;
+    try {
+      if (r.isModBan && r.uid) {
+        await set(ref(database, `registered_players/${r.uid}/modBan`), { active: false, unbannedAt: Date.now() });
+      } else if (r.path) {
+        await remove(ref(database, r.path)).catch(() => {});
+      }
+      if (r.uid) {
+        await remove(ref(database, `banned_users/${r.uid}`)).catch(() => {});
+        await remove(ref(database, `chat_mutes/${r.uid}`)).catch(() => {});
+        await set(ref(database, `registered_players/${r.uid}/modBan`), { active: false, unbannedAt: Date.now() }).catch(() => {});
+      }
+      if (r.devId) {
+        await remove(ref(database, `device_bans/${r.devId}`)).catch(() => {});
+      }
+      toast(`Unbanned ${r.name}!`);
+      refreshAdminBansNow();
+    } catch (e) {
+      toast("Admin permission required to unban.");
+    }
+  }
+
+  function renderAdminLookupStatus(rows) {
+    const inp = document.getElementById("gwAdminQuickBanUid");
+    const statusBox = document.getElementById("gwAdminLookupStatus");
+    if (!inp || !statusBox) return;
+    const q = inp.value.trim();
+    if (!q) {
+      statusBox.classList.add("hidden");
+      statusBox.innerHTML = "";
+      return;
+    }
+
+    const matchedBan = rows.find((r) => q === r.userId10 || q === r.uid || (r.devId && q === r.devId));
+    statusBox.classList.remove("hidden");
+    if (matchedBan) {
+      statusBox.className = "p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/45 flex items-center justify-between gap-2";
+      statusBox.innerHTML = `
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold text-rose-300">BANNED (${esc(matchedBan.kind)}) • ${esc(matchedBan.name)}</div>
+          <div class="text-[10px] text-slate-300 truncate">ID: ${esc(matchedBan.userId10 || matchedBan.uid)} • ${esc(matchedBan.reason)}</div>
+        </div>
+        <button type="button" id="gwAdminLookupUnbanBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold cursor-pointer">Unban Now</button>
+      `;
+      statusBox.querySelector("#gwAdminLookupUnbanBtn").onclick = () => executeUnbanRow(matchedBan);
+    } else {
+      const target = resolveTargetFromInput(q);
+      const known = target && registeredPlayersCache[target.uid];
+      statusBox.className = "p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/35 text-[11px] font-bold text-emerald-300";
+      statusBox.textContent = known
+        ? `Not Banned (Active) — ${known.name || "Player"} • ID: ${target.userId10}`
+        : `Not Banned — No active ban found for ID: ${q}`;
+    }
+  }
+
+  function renderUnifiedAdminBans() {
+    const box = document.getElementById("gwAdminLiveBanCenter");
+    if (!box) return;
+    const rows = buildUnifiedBanRows();
 
     const players = Array.isArray(window.gwLatestOnlinePlayersList) ? window.gwLatestOnlinePlayersList : [];
     const listEl = box.querySelector("#gwAdminUnifiedBanList");
@@ -1027,10 +1108,15 @@ import {
       const curVal = selEl.value;
       selEl.innerHTML = `<option value="">Select online player...</option>` + players
         .filter((p) => p && p.uid && p.uid !== getMyUid())
-        .map((p) => `<option value="${esc(p.uid)}" data-name="${esc(p.name || "Player")}">${esc(p.name || "Player")} (${esc(String(p.uid).slice(0, 8))})</option>`)
+        .map((p) => {
+          const p10 = derive10DigitId(p.uid);
+          return `<option value="${esc(p10)}" data-uid="${esc(p.uid)}" data-name="${esc(p.name || "Player")}">${esc(p.name || "Player")} • ID: ${p10}</option>`;
+        })
         .join("");
       if (curVal) selEl.value = curVal;
     }
+
+    renderAdminLookupStatus(rows);
 
     if (!listEl) return;
     if (!rows.length) {
@@ -1041,37 +1127,18 @@ import {
     listEl.innerHTML = rows.map((r, idx) => `
       <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/90 border ${r.kind === "PERMANENT" ? "border-rose-500/45" : "border-amber-500/35"}">
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-1.5 py-0.5 rounded text-[9px] font-black ${r.kind === "PERMANENT" ? "bg-rose-600 text-white" : "bg-amber-500 text-slate-950"}">${r.kind}</span>
             <span class="text-xs font-extrabold text-white truncate">${esc(r.name)}</span>
           </div>
-          <div class="text-[10px] text-slate-400 truncate mt-0.5">${esc(r.reason)} • ID: ${esc(r.uid || r.devId)}</div>
+          <div class="text-[10px] text-slate-400 truncate mt-0.5">ID: ${esc(r.userId10 || r.uid)} • ${esc(r.reason)}</div>
         </div>
         <button type="button" data-unban-idx="${idx}" class="gw-quick-unban-btn shrink-0 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold cursor-pointer">Unban Now</button>
       </div>
     `).join("");
 
     listEl.querySelectorAll(".gw-quick-unban-btn").forEach((btn) => {
-      btn.onclick = async () => {
-        const r = rows[Number(btn.getAttribute("data-unban-idx"))];
-        if (!r) return;
-        const database = ensureDb();
-        if (!database) return;
-        try {
-          await remove(ref(database, r.path));
-          if (r.uid) {
-            await remove(ref(database, `banned_users/${r.uid}`)).catch(() => {});
-            await remove(ref(database, `chat_mutes/${r.uid}`)).catch(() => {});
-          }
-          if (r.devId) {
-            await remove(ref(database, `device_bans/${r.devId}`)).catch(() => {});
-          }
-          toast(`Unbanned ${r.name}!`);
-          refreshAdminBansNow();
-        } catch (e) {
-          toast("Admin permission required to unban.");
-        }
-      };
+      btn.onclick = () => executeUnbanRow(rows[Number(btn.getAttribute("data-unban-idx"))]);
     });
   }
 
@@ -1079,14 +1146,21 @@ import {
     const database = ensureDb();
     if (!database) return;
     try {
-      const [bSnap, dSnap, mSnap] = await Promise.all([
+      const [bSnap, dSnap, mSnap, rSnap] = await Promise.all([
         get(ref(database, "banned_users")).catch(() => null),
         get(ref(database, "device_bans")).catch(() => null),
-        get(ref(database, "chat_mutes")).catch(() => null)
+        get(ref(database, "chat_mutes")).catch(() => null),
+        get(ref(database, "registered_players")).catch(() => null)
       ]);
       adminBansState.banned = (bSnap && bSnap.exists()) ? bSnap.val() : {};
       adminBansState.devices = (dSnap && dSnap.exists()) ? dSnap.val() : {};
       adminBansState.mutes = (mSnap && mSnap.exists()) ? mSnap.val() : {};
+      registeredPlayersCache = (rSnap && rSnap.exists()) ? rSnap.val() : {};
+      const modBans = {};
+      Object.entries(registeredPlayersCache).forEach(([uid, p]) => {
+        if (p && p.modBan && p.modBan.active) modBans[uid] = p.modBan;
+      });
+      adminBansState.modBans = modBans;
       renderUnifiedAdminBans();
     } catch (e) {}
   }
@@ -1100,23 +1174,23 @@ import {
     if (!document.getElementById("gwAdminLiveBanCenter")) {
       const wrap = document.createElement("div");
       wrap.id = "gwAdminLiveBanCenter";
-      wrap.className = "p-3 rounded-2xl bg-slate-900/95 border border-rose-500/35 space-y-2.5 mb-3";
+      wrap.className = "p-3 rounded-2xl bg-slate-900/95 border border-rose-500/35 space-y-2.5 mb-3 overflow-hidden";
       wrap.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-white">Live Bans (Temp &amp; Permanent)</span>
-          <div class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-white">Live Bans (Temp, Perm &amp; Violation)</span>
+          <div class="flex items-center gap-1.5 shrink-0">
             <span id="gwAdminUnifiedBanCount" class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">0 Active</span>
             <button type="button" id="gwAdminRefreshBansBtn" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-[10px] font-bold cursor-pointer">Refresh</button>
           </div>
         </div>
-        <div class="space-y-1.5 p-2 rounded-xl bg-slate-950/80 border border-slate-800">
-          <div class="flex gap-1.5">
-            <select id="gwAdminQuickBanSelect" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white"></select>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="gwAdminQuickBanUid" type="text" placeholder="Or paste Player UID / Device ID..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white" />
-            <button type="button" id="gwAdminQuickTempBanBtn" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[10.5px] font-extrabold cursor-pointer shrink-0">Temp Ban 7d</button>
-            <button type="button" id="gwAdminQuickPermBanBtn" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[10.5px] font-extrabold cursor-pointer shrink-0">Perm Ban</button>
+        <div class="space-y-2 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+          <select id="gwAdminQuickBanSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-white"></select>
+          <input id="gwAdminQuickBanUid" type="text" placeholder="Enter 10-digit User ID or UID to check / ban / unban..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-[11px] text-white" />
+          <div id="gwAdminLookupStatus" class="hidden"></div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="gwAdminQuickTempBanBtn" class="py-2 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-extrabold cursor-pointer">Temp Ban 7d</button>
+            <button type="button" id="gwAdminQuickPermBanBtn" class="py-2 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold cursor-pointer">Perm Ban</button>
+            <button type="button" id="gwAdminQuickUnbanByIdBtn" class="py-2 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold cursor-pointer">Unban ID</button>
           </div>
         </div>
         <div id="gwAdminUnifiedBanList" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -1124,47 +1198,46 @@ import {
       parent.insertBefore(wrap, banHost);
 
       wrap.querySelector("#gwAdminRefreshBansBtn").onclick = refreshAdminBansNow;
+      const sel = wrap.querySelector("#gwAdminQuickBanSelect");
+      const inp = wrap.querySelector("#gwAdminQuickBanUid");
+      sel.onchange = () => {
+        if (sel.value) {
+          inp.value = sel.value;
+          renderAdminLookupStatus(buildUnifiedBanRows());
+        }
+      };
+      inp.oninput = () => renderAdminLookupStatus(buildUnifiedBanRows());
 
       const doBan = async (isPerm) => {
         const database = ensureDb();
         if (!database) return;
-        const sel = wrap.querySelector("#gwAdminQuickBanSelect");
-        const inp = wrap.querySelector("#gwAdminQuickBanUid");
-        const selOpt = sel && sel.selectedOptions && sel.selectedOptions[0];
-        const targetUid = (inp && inp.value.trim()) || (sel ? sel.value.trim() : "");
-        const targetName = (selOpt && selOpt.dataset && selOpt.dataset.name) || "Player";
-        if (!targetUid) return toast("Select a player or enter UID.");
+        const raw = inp.value.trim() || sel.value.trim();
+        if (!raw) return toast("Enter 10-digit User ID or select a player.");
+        const target = resolveTargetFromInput(raw);
+        if (!target) return toast("Enter a valid User ID.");
         const now = Date.now();
         try {
+          await set(ref(database, `banned_users/${target.uid}`), {
+            uid: target.uid,
+            userId10: target.userId10,
+            name: target.name,
+            bannedAt: now,
+            banUntil: now + (isPerm ? 100 * 365 : 7) * 24 * 60 * 60 * 1000,
+            totalReports: isPerm ? 99 : 11,
+            reason: isPerm ? "Permanently Banned by Admin" : "Temporary 7-Day Ban by Admin"
+          });
           if (isPerm) {
-            await set(ref(database, `banned_users/${targetUid}`), {
-              uid: targetUid,
-              name: targetName,
-              bannedAt: now,
-              banUntil: now + 100 * 365 * 24 * 60 * 60 * 1000,
-              totalReports: 99,
-              reason: "Permanently Banned by Admin"
-            });
-            await set(ref(database, `device_bans/${targetUid}`), {
-              deviceId: targetUid,
-              uid: targetUid,
-              name: targetName,
+            const devKey = target.deviceId || target.uid;
+            await set(ref(database, `device_bans/${devKey}`), {
+              deviceId: devKey,
+              uid: target.uid,
+              userId10: target.userId10,
+              name: target.name,
               reason: "Permanently Banned by Admin",
               ts: now
             }).catch(() => {});
-            toast(`Permanently banned ${targetName}`);
-          } else {
-            await set(ref(database, `banned_users/${targetUid}`), {
-              uid: targetUid,
-              name: targetName,
-              bannedAt: now,
-              banUntil: now + 7 * 24 * 60 * 60 * 1000,
-              totalReports: 11,
-              reason: "Temporary 7-Day Ban by Admin"
-            });
-            toast(`Temp banned ${targetName} (7 days)`);
           }
-          if (inp) inp.value = "";
+          toast(`${isPerm ? "Permanently" : "Temp"} banned ${target.name} (ID: ${target.userId10})`);
           refreshAdminBansNow();
         } catch (e) {
           toast("Admin permission required.");
@@ -1173,6 +1246,18 @@ import {
 
       wrap.querySelector("#gwAdminQuickTempBanBtn").onclick = () => doBan(false);
       wrap.querySelector("#gwAdminQuickPermBanBtn").onclick = () => doBan(true);
+      wrap.querySelector("#gwAdminQuickUnbanByIdBtn").onclick = () => {
+        const raw = inp.value.trim() || sel.value.trim();
+        if (!raw) return toast("Enter 10-digit User ID to unban.");
+        const rows = buildUnifiedBanRows();
+        const match = rows.find((r) => raw === r.userId10 || raw === r.uid || (r.devId && raw === r.devId));
+        if (match) {
+          executeUnbanRow(match);
+        } else {
+          const target = resolveTargetFromInput(raw);
+          if (target) executeUnbanRow({ uid: target.uid, devId: target.deviceId, name: target.name, path: `banned_users/${target.uid}` });
+        }
+      };
     }
 
     const database = ensureDb();
@@ -1188,6 +1273,15 @@ import {
       }, () => {});
       onValue(ref(database, "chat_mutes"), (s) => {
         adminBansState.mutes = s.exists() ? s.val() : {};
+        renderUnifiedAdminBans();
+      }, () => {});
+      onValue(ref(database, "registered_players"), (s) => {
+        registeredPlayersCache = s.exists() ? s.val() : {};
+        const modBans = {};
+        Object.entries(registeredPlayersCache).forEach(([uid, p]) => {
+          if (p && p.modBan && p.modBan.active) modBans[uid] = p.modBan;
+        });
+        adminBansState.modBans = modBans;
         renderUnifiedAdminBans();
       }, () => {});
     }
@@ -1304,6 +1398,7 @@ import {
     injectChatExtrasButtons();
     injectAdminCheatCodesTab();
       injectAdminLiveBanCenter();
+      syncMy10DigitIdAndModState();
     ensureReplyBar();
 
     wrapSendPrivateMessage();
@@ -1319,9 +1414,141 @@ import {
     obs.observe(box, { childList: true, subtree: true });
   }
 
+  /* ==================== 10-DIGIT PERMANENT USER ID & MOD SYNC ==================== */
+  function derive10DigitId(uid) {
+    const s = String(uid || "");
+    if (!s) return "";
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ (c + i), 2654435761) >>> 0;
+    }
+    const combined = (BigInt(h1) << 32n) | BigInt(h2);
+    const nine = Number(combined % 9000000000n);
+    return String(1000000000 + nine);
+  }
+
+  let registeredPlayersCache = {};
+  let my10IdSynced = false;
+
+  function syncMy10DigitIdAndModState() {
+    const database = ensureDb();
+    const myUid = getMyUid();
+    if (!database || !myUid) return;
+    const id10 = derive10DigitId(myUid);
+    window.gwMy10DigitId = id10;
+
+    // Show 10-digit ID in Profile modal or Ban screen if present
+    const profName = document.getElementById("myProfileName");
+    if (profName && !document.getElementById("gwMy10IdBadge")) {
+      const badge = document.createElement("div");
+      badge.id = "gwMy10IdBadge";
+      badge.className = "mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-extrabold text-sky-300 cursor-pointer";
+      badge.innerHTML = `ID: <span class="font-mono text-white">${id10}</span> <span class="text-[10px] text-sky-400">Copy</span>`;
+      badge.onclick = () => {
+        try { navigator.clipboard.writeText(id10).catch(() => {}); } catch (e) {}
+        toast(`Copied User ID: ${id10}`);
+      };
+      profName.insertAdjacentElement("afterend", badge);
+    }
+
+    const banScr = document.getElementById("deviceBannedScreen");
+    if (banScr && !banScr.classList.contains("hidden") && !document.getElementById("gwBanned10IdNote")) {
+      const note = document.createElement("div");
+      note.id = "gwBanned10IdNote";
+      note.className = "mt-2 text-xs font-mono font-bold text-amber-300";
+      note.textContent = `Your User ID: ${id10}`;
+      banScr.appendChild(note);
+    }
+
+    if (!my10IdSynced) {
+      my10IdSynced = true;
+      const devId = localStorage.getItem("gw_device_id") || "";
+      set(ref(database, `registered_players/${myUid}/userId10`), id10).catch(() => {});
+      set(ref(database, `private_chats/uid10_${id10}`), {
+        uid: myUid,
+        userId10: id10,
+        name: getMyName(),
+        deviceId: devId,
+        ts: serverTimestamp()
+      }).catch(() => {});
+
+      // Listen for Admin clearing a moderation ban remotely!
+      onValue(ref(database, `registered_players/${myUid}/modBan`), (snap) => {
+        const val = snap.exists() ? snap.val() : null;
+        if (val && val.unbannedAt) {
+          try {
+            const raw = localStorage.getItem("gw_mod_state_v1");
+            if (raw) {
+              const st = JSON.parse(raw);
+              if (st && (st.deviceBanned || Number(st.mutedUntil || 0) > Date.now())) {
+                st.deviceBanned = false;
+                st.strikes = 0;
+                st.mutedUntil = 0;
+                localStorage.setItem("gw_mod_state_v1", JSON.stringify(st));
+                const bs = document.getElementById("deviceBannedScreen");
+                if (bs) bs.classList.add("hidden");
+                toast("Your account has been unbanned by Admin!");
+              }
+            }
+          } catch (e) {}
+        }
+      });
+    }
+
+    // Mirror local moderation device ban to registered_players so Admin sees it immediately!
+    try {
+      const raw = localStorage.getItem("gw_mod_state_v1");
+      if (raw) {
+        const st = JSON.parse(raw);
+        if (st && st.deviceBanned) {
+          set(ref(database, `registered_players/${myUid}/modBan`), {
+            active: true,
+            kind: "PERMANENT",
+            uid: myUid,
+            userId10: id10,
+            name: getMyName(),
+            deviceId: localStorage.getItem("gw_device_id") || "",
+            reason: "Auto-Moderation Violation Ban",
+            ts: Date.now()
+          }).catch(() => {});
+        }
+      }
+    } catch (e) {}
+  }
+
+  function resolveTargetFromInput(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    if (!q) return null;
+    // Check 10-digit ID or UID in registeredPlayersCache
+    const entries = Object.entries(registeredPlayersCache || {});
+    for (const [uid, p] of entries) {
+      if (!p) continue;
+      const p10 = p.userId10 || derive10DigitId(uid);
+      if (q === p10 || q === uid || (p.deviceId && q === p.deviceId)) {
+        return { uid, userId10: p10, name: p.name || p.displayName || "Player", deviceId: p.deviceId || "" };
+      }
+    }
+    // Check active ban maps directly if user wasn't in registered_players
+    for (const [k, b] of Object.entries(adminBansState.banned || {})) {
+      if (b && (q === (b.userId10 || derive10DigitId(b.uid || k)) || q === (b.uid || k))) {
+        return { uid: b.uid || k, userId10: b.userId10 || derive10DigitId(b.uid || k), name: b.name || "Player", deviceId: "" };
+      }
+    }
+    for (const [k, d] of Object.entries(adminBansState.devices || {})) {
+      if (d && (q === k || q === d.uid || q === derive10DigitId(d.uid || k))) {
+        return { uid: d.uid || k, userId10: derive10DigitId(d.uid || k), name: d.name || "Player", deviceId: d.deviceId || k };
+      }
+    }
+    return { uid: q, userId10: /^\d{10}$/.test(q) ? q : derive10DigitId(q), name: "Player", deviceId: q };
+  }
+
   function boot() {
     bindHooks();
     loadCheatCodes();
+    syncMy10DigitIdAndModState();
     listenIncomingSnaps();
     let tries = 0;
     const iv = setInterval(() => {
@@ -1330,6 +1557,7 @@ import {
       wrapSendPrivateMessage();
       injectAdminCheatCodesTab();
       injectAdminLiveBanCenter();
+      syncMy10DigitIdAndModState();
       listenIncomingSnaps();
       syncChatSubscriptions();
       if (tries > 24 && boundChat && ensureDb()) clearInterval(iv);
