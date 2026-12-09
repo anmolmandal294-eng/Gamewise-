@@ -30,12 +30,12 @@ import {
   getDatabase, ref, set, remove, get, onValue, onDisconnect, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-const VERSION = "64.1.0";
+const VERSION = "65.0.0";
 const RING_TIMEOUT_MS = 35000;      // nobody answered -> auto cancel
 const STALE_MS = 120000;            // crashed peer leftover -> sweep
 const MAX_CALL_MS = 45 * 60 * 1000; // hard cap, keeps devices/DB healthy
 const NET_TICK_MS = 4000;
-const ICE_WAIT_MS = 2600;
+const ICE_WAIT_MS = 3200;
 
 const STUN = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -68,6 +68,9 @@ const S = {
   autoMuted: false,
   iceRestarts: 0,
   degraded: false,
+  badNetTicks: 0,
+  goodNetTicks: 0,
+  renegotiating: false,
   endedReason: "",
   pendingOffer: null,
   pendingPeer: null,
@@ -179,10 +182,36 @@ function handleInboxEntry(id, node) {
       finishCall(node.reason === "busy" ? "busy" : "declined", true);
       return;
     }
+    if (state === "renegotiate_answer" && node.answer && S.pc) {
+      try {
+        S.pc.setRemoteDescription(new RTCSessionDescription(node.answer)).catch(() => {});
+      } catch (e) {}
+      return;
+    }
     if (state === "ended") {
       finishCall(node.reason || "ended", true);
       return;
     }
+    return;
+  }
+
+  // Active call ICE restart / renegotiation from peer
+  if (S.callId === id && state === "renegotiate" && node.offer && S.pc) {
+    (async () => {
+      try {
+        await S.pc.setRemoteDescription(new RTCSessionDescription(node.offer));
+        const ans = await S.pc.createAnswer();
+        await S.pc.setLocalDescription(ans);
+        await waitForIce(S.pc);
+        await set(ref(S.db, "calls/" + from + "/" + id), {
+          fromUid: S.uid,
+          toUid: from,
+          state: "renegotiate_answer",
+          answer: { type: "answer", sdp: S.pc.localDescription && S.pc.localDescription.sdp },
+          createdAt: Date.now()
+        });
+      } catch (e) {}
+    })();
     return;
   }
 
@@ -444,31 +473,68 @@ function newPeer() {
   }
 
   pc.ontrack = (ev) => {
-    (ev.streams && ev.streams[0] ? ev.streams[0].getTracks() : [ev.track]).forEach((t) => {
-      try { S.remoteStream.addTrack(t); } catch (e) {}
+    const tracks = ev.streams && ev.streams[0] ? ev.streams[0].getTracks() : [ev.track];
+    tracks.forEach((t) => {
+      const exists = S.remoteStream.getTracks().some((x) => x.id === t.id);
+      if (!exists) {
+        try { S.remoteStream.addTrack(t); } catch (e) {}
+      }
+      if (t.kind === "video") {
+        t.onmute = () => {
+          const rp = document.getElementById("gwcRemotePausedOverlay");
+          if (rp && S.phase === "active") rp.classList.remove("hidden");
+        };
+        t.onunmute = () => {
+          const rp = document.getElementById("gwcRemotePausedOverlay");
+          if (rp) rp.classList.add("hidden");
+          if (els.remote) {
+            els.remote.srcObject = S.remoteStream;
+            els.remote.play().catch(() => {});
+          }
+        };
+      }
     });
-    if (els.remote) els.remote.play().catch(() => {});
-    if (els.audio && S.kind !== "video") els.audio.play().catch(() => {});
+    if (els.remote) {
+      els.remote.srcObject = S.remoteStream;
+      els.remote.play().catch(() => {});
+    }
+    if (els.miniRemote && S.kind === "video") {
+      els.miniRemote.srcObject = S.remoteStream;
+      els.miniRemote.play().catch(() => {});
+    }
+    if (els.audio && S.kind !== "video") {
+      els.audio.srcObject = S.remoteStream;
+      els.audio.play().catch(() => {});
+    }
   };
 
   pc.onconnectionstatechange = () => {
     const st = pc.connectionState;
     if (st === "connected") {
       S.iceRestarts = 0;
+      S.renegotiating = false;
       clearTimer("disc");
       startActiveTimers();
       updateBar();
     } else if (st === "failed") {
-      S.stats.failed++;
-      finishCall("network", true);
+      if (S.phase === "active" && S.iceRestarts < 2) {
+        attemptIceRestart();
+      } else {
+        S.stats.failed++;
+        finishCall("network", true);
+      }
     } else if (st === "disconnected") {
       clearTimer("disc");
       S.timers.disc = setTimeout(() => {
-        if (pc.connectionState !== "connected" && S.phase === "active") {
-          S.stats.failed++;
-          finishCall("network", true);
+        if (S.pc === pc && pc.connectionState !== "connected" && S.phase === "active") {
+          if (S.iceRestarts < 2) {
+            attemptIceRestart();
+          } else {
+            S.stats.failed++;
+            finishCall("network", true);
+          }
         }
-      }, 8000);
+      }, 3500);
     }
   };
   return pc;
@@ -558,9 +624,56 @@ function startActiveTimers() {
   updateTimer();
 }
 
+async function attemptIceRestart() {
+  if (!S.pc || !S.db || !S.peerUid || !S.callId || S.renegotiating || S.phase !== "active") return;
+  S.renegotiating = true;
+  S.iceRestarts++;
+  S.stats.repairs++;
+  try {
+    if (typeof S.pc.restartIce === "function") S.pc.restartIce();
+    const offer = await S.pc.createOffer({ iceRestart: true });
+    await S.pc.setLocalDescription(offer);
+    await waitForIce(S.pc);
+    const sdp = S.pc.localDescription && S.pc.localDescription.sdp;
+    await set(ref(S.db, "calls/" + S.peerUid + "/" + S.callId), {
+      fromUid: S.uid,
+      toUid: S.peerUid,
+      state: "renegotiate",
+      offer: { type: "offer", sdp },
+      createdAt: Date.now()
+    });
+    clearTimer("disc");
+    S.timers.disc = setTimeout(() => {
+      S.renegotiating = false;
+      if (S.pc && S.pc.connectionState !== "connected" && S.phase === "active") {
+        S.stats.failed++;
+        finishCall("network", true);
+      }
+    }, 9000);
+  } catch (e) {
+    S.renegotiating = false;
+  }
+}
+
+function setVideoBitrateProfile(maxBitrate, maxFramerate) {
+  if (!S.pc) return;
+  try {
+    S.pc.getSenders().forEach((sn) => {
+      if (sn.track && sn.track.kind === "video") {
+        const p = sn.getParameters();
+        p.encodings = p.encodings && p.encodings.length ? p.encodings : [{}];
+        p.encodings[0].maxBitrate = maxBitrate;
+        p.encodings[0].maxFramerate = maxFramerate;
+        p.degradationPreference = "maintain-framerate";
+        sn.setParameters(p).catch(() => {});
+      }
+    });
+  } catch (e) {}
+}
+
 async function netTick() {
   if (!S.pc || S.phase !== "active") return;
-  let rtt = null, loss = 0, inBitrate = null;
+  let rtt = null, loss = 0;
   try {
     const stats = await S.pc.getStats();
     let pairId = null;
@@ -573,7 +686,6 @@ async function netTick() {
       }
       if (r.type === "inbound-rtp" && r.kind === "audio") {
         if (typeof r.packetsLost === "number") loss = r.packetsLost;
-        if (typeof r.bytesReceived === "number") inBitrate = r.bytesReceived;
       }
     });
   } catch (e) { return; }
@@ -583,8 +695,31 @@ async function netTick() {
   const deltaLoss = Math.max(0, loss - prev);
   S.lastLoss = loss;
 
-  if (!S.degraded && S.kind === "video" && ((rtt != null && rtt > 480) || deltaLoss > 12)) {
-    degradeToAudioOnly(rtt, deltaLoss);
+  if (S.kind !== "video") return;
+
+  const isVeryBad = (rtt != null && rtt > 620) || deltaLoss > 18;
+  const isModerate = (rtt != null && rtt > 260) || deltaLoss > 4;
+
+  if (isVeryBad) {
+    S.badNetTicks++;
+    S.goodNetTicks = 0;
+    if (S.badNetTicks === 1) {
+      setVideoBitrateProfile(140000, 12);
+    } else if (!S.degraded && S.badNetTicks >= 3) {
+      degradeToAudioOnly(rtt, deltaLoss);
+    }
+  } else if (isModerate) {
+    S.badNetTicks = Math.max(0, S.badNetTicks - 1);
+    S.goodNetTicks = 0;
+    if (!S.degraded) setVideoBitrateProfile(220000, 15);
+  } else {
+    S.badNetTicks = 0;
+    S.goodNetTicks++;
+    if (S.degraded && S.goodNetTicks >= 2 && !S.camOff) {
+      recoverVideoFromDegrade();
+    } else if (!S.degraded && S.goodNetTicks >= 2) {
+      setVideoBitrateProfile(380000, 20);
+    }
   }
 }
 
@@ -599,7 +734,25 @@ function degradeToAudioOnly(rtt, lost) {
     });
   } catch (e) {}
   if (els.bar) els.bar.classList.add("gwc-audio-only");
-  toast("🤖 AI Manager: network weak (RTT " + (rtt || "?") + "ms, loss " + lost + ") → audio-only mode");
+  toast("Weak network — paused video temporarily to keep audio clear");
+  updateBar();
+}
+
+function recoverVideoFromDegrade() {
+  S.degraded = false;
+  S.badNetTicks = 0;
+  S.goodNetTicks = 0;
+  S.renegotiating = false;
+  try {
+    const videoTracks = S.localStream ? S.localStream.getVideoTracks() : [];
+    videoTracks.forEach((t) => { t.enabled = !S.camOff; });
+    S.pc.getSenders().forEach((sn) => {
+      if (sn.track && sn.track.kind === "video") { try { sn.track.enabled = !S.camOff; } catch (e) {} }
+    });
+    setVideoBitrateProfile(240000, 15);
+  } catch (e) {}
+  if (els.bar) els.bar.classList.remove("gwc-audio-only");
+  toast("Network recovered — video resumed");
   updateBar();
 }
 
@@ -657,6 +810,8 @@ function finishCall(reason, notifyPeer, silent) {
   S.localStream = null;
   S.remoteStream = null;
   if (els.remote) { try { els.remote.srcObject = null; } catch (e) {} }
+  if (els.local) { try { els.local.srcObject = null; } catch (e) {} }
+  if (els.miniRemote) { try { els.miniRemote.srcObject = null; } catch (e) {} }
   if (els.audio) { try { els.audio.srcObject = null; } catch (e) {} }
 
   if (callId && peerUid && S.db) {
@@ -677,6 +832,9 @@ function finishCall(reason, notifyPeer, silent) {
   S.iceRestarts = 0;
   S.lastLoss = null;
   S.degraded = false;
+  S.badNetTicks = 0;
+  S.goodNetTicks = 0;
+  S.renegotiating = false;
   if (els.bar) { els.bar.classList.add("hidden"); els.bar.classList.remove("gwc-audio-only"); }
   if (els.fab) els.fab.classList.remove("gwc-calling");
 
@@ -1023,7 +1181,12 @@ async function flipCamera() {
       oldTrack.stop();
     }
     S.localStream.addTrack(newTrack);
-    if (els.local) els.local.srcObject = S.localStream;
+    if (S.pc) {
+      const vs = S.pc.getSenders().find((s) => s.track && s.track.kind === "video");
+      if (vs) tuneVideoSender(vs);
+    }
+    if (els.local) { els.local.srcObject = S.localStream; els.local.play().catch(() => {}); }
+    applyLocalVideoFilter();
     toast(S.facingMode === "environment" ? "📷 Back Camera" : "🤳 Front Camera");
   } catch (e) {
     toast("⚠️ Camera switch not available on this device");
