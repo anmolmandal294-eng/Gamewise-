@@ -181,7 +181,7 @@ import {
     const key = rowEl.getAttribute("data-msg-key");
     if (!key) return;
     const bubble = rowEl.firstElementChild;
-    const rawText = bubble ? bubble.innerText : "";
+    const rawText = bubble ? (bubble.textContent || "") : "";
     const isMe = rowEl.classList.contains("items-end");
     const friend = getActiveFriend();
     const sender = isMe ? "You" : (friend ? friend.name : "Friend");
@@ -292,7 +292,7 @@ import {
     // Enhance special tokens inside bubble
     const bubble = rowEl.firstElementChild;
     if (!bubble) return;
-    const txt = bubble.innerText || "";
+    const txt = (bubble.textContent || "").trim();
 
     // Reply quote formatting: starts with "↩ Name: snippet\n"
     if (txt.startsWith("↩ ") && txt.includes("\n")) {
@@ -329,7 +329,7 @@ import {
     if (!duelId) return;
 
     const d = duelsMap[duelId] || {};
-    const myUid = getMyUid();
+    const myUid = getMyUid() || "local_me";
     const moves = d.moves || {};
     const uids = Object.keys(moves);
     const title = duelType === "coin" ? "🪙 Quick Coin Toss" : "✊✋✌️ Quick RPS Duel";
@@ -355,8 +355,11 @@ import {
         }
       }
       statusHtml = `<div class="mt-2 text-[11px] font-extrabold text-emerald-300">${resText}</div>`;
-    } else if (myUid && moves[myUid]) {
-      statusHtml = `<div class="mt-2 text-[11px] text-sky-300 font-semibold">Locked: ${esc(moves[myUid].pick)} — waiting for friend...</div>`;
+    } else if (moves[myUid]) {
+      statusHtml = `
+        <div class="mt-2 text-[11px] text-sky-300 font-semibold">Locked: ${esc(moves[myUid].pick)} — waiting for friend...</div>
+        <button type="button" class="gw-duel-bot-btn mt-1.5 w-full py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-extrabold cursor-pointer">⚡ Play vs Bot Now</button>
+      `;
     } else {
       statusHtml = `<div class="gw-duel-choice-row">${choices.map(c => `<button type="button" class="gw-duel-choice-btn" data-pick="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
     }
@@ -374,11 +377,39 @@ import {
         const pick = btn.getAttribute("data-pick");
         const database = ensureDb();
         const chatId = getActiveChatId();
-        if (!database || !myUid || !chatId || !pick) return;
-        const moveRef = ref(database, `private_chats/duel_${chatId}/${duelId}/moves/${myUid}`);
-        set(moveRef, { pick, name: getMyName(), ts: serverTimestamp() }).catch(() => {});
+        if (!pick) return;
+        duelsMap[duelId] = duelsMap[duelId] || {};
+        duelsMap[duelId].moves = duelsMap[duelId].moves || {};
+        duelsMap[duelId].moves[myUid] = { pick, name: getMyName() };
+        renderDuelCard(bubble);
+        if (database && chatId) {
+          set(ref(database, `private_chats/duel_${chatId}/${duelId}/moves/${myUid}`), {
+            pick, name: getMyName(), ts: serverTimestamp()
+          }).catch(() => {});
+        }
       });
     });
+
+    const botBtn = bubble.querySelector(".gw-duel-bot-btn");
+    if (botBtn) {
+      botBtn.addEventListener("click", () => {
+        const botPick = choices[Math.floor(Math.random() * choices.length)];
+        const database = ensureDb();
+        const chatId = getActiveChatId();
+        duelsMap[duelId] = duelsMap[duelId] || {};
+        duelsMap[duelId].moves = duelsMap[duelId].moves || {};
+        duelsMap[duelId].moves["gw_bot"] = { pick: botPick, name: "Bot" };
+        if (duelType === "coin" && !duelsMap[duelId].flip) {
+          duelsMap[duelId].flip = Math.random() < 0.5 ? "Heads" : "Tails";
+        }
+        renderDuelCard(bubble);
+        if (database && chatId) {
+          set(ref(database, `private_chats/duel_${chatId}/${duelId}/moves/gw_bot`), {
+            pick: botPick, name: "Bot", ts: serverTimestamp()
+          }).catch(() => {});
+        }
+      });
+    }
   }
 
   function startQuickDuel(type) {
@@ -386,7 +417,8 @@ import {
     const chatId = getActiveChatId();
     if (!friend || !chatId) return toast("Open a friend chat first.");
     const duelId = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    sendChatRaw(`[GW_DUEL:${duelId}:${type}:${getMyName()}]`);
+    const safeName = getMyName().replace(/[:\]]/g, " ").trim() || "Player";
+    sendChatRaw(`[GW_DUEL:${duelId}:${type}:${safeName}]`);
   }
 
   function sendChatRaw(text) {
@@ -758,6 +790,7 @@ import {
       </div>
     `;
     m.classList.remove("hidden");
+    m.onclick = (ev) => { if (ev.target === m) m.classList.add("hidden"); };
     m.querySelector("#gwMoodClose").onclick = () => m.classList.add("hidden");
     m.querySelectorAll(".gw-mood-pre").forEach(b => {
       b.onclick = () => {
@@ -890,6 +923,7 @@ import {
       </div>
     `;
     m.classList.remove("hidden");
+    m.onclick = (ev) => { if (ev.target === m) m.classList.add("hidden"); };
     m.querySelector("#gwAdminCheatsClose").onclick = () => m.classList.add("hidden");
     m.querySelectorAll("[data-del-code]").forEach((b) => {
       b.onclick = async () => {
@@ -936,6 +970,7 @@ import {
       micBtn.title = "Voice to Text";
       micBtn.className = "w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center shrink-0 cursor-pointer transition";
       micBtn.innerHTML = `<span class="gw-ico gw-ico-sm" aria-hidden="true">mic</span>`;
+      micBtn.addEventListener("pointerdown", (e) => e.preventDefault());
       micBtn.addEventListener("click", () => toggleVoiceToText(micBtn));
       form.insertBefore(micBtn, sendBtn);
     }
@@ -989,22 +1024,15 @@ import {
       document.querySelectorAll("#privateChatMessagesInner [data-gw-duel-id]").forEach(renderDuelCard);
     });
 
+    const inner = document.getElementById("privateChatMessagesInner");
+    if (inner) {
+      inner.querySelectorAll("[data-msg-key], [data-gw-optimistic='1']").forEach(decorateMessageRow);
+    }
     applyChatAppearance();
     renderMoodPill();
   }
 
-  function bindHooks() {
-    if (boundChat) return;
-    const form = document.getElementById("privateChatForm");
-    const box = document.getElementById("privateChatMessages");
-    if (!form || !box) return;
-    boundChat = true;
-
-    injectChatExtrasButtons();
-    injectAdminCheatCodesTab();
-    ensureReplyBar();
-
-    // Wrap sendPrivateMessage to prepend reply quote & trigger cheat codes
+  function wrapSendPrivateMessage() {
     if (typeof window.sendPrivateMessage === "function" && !window.sendPrivateMessage.__gwSocialWrapped) {
       const origSend = window.sendPrivateMessage;
       const wrappedSend = function (e) {
@@ -1019,7 +1047,7 @@ import {
             toast(`✨ Cheat Code Activated: ${low}`);
             return;
           }
-          if (activeReply && val) {
+          if (activeReply && val && !val.startsWith("[GW_DUEL:") && !val.startsWith("[GW_SNAP:")) {
             inp.value = `↩ ${activeReply.sender}: ${activeReply.snippet}\n${val}`;
             clearReply();
           }
@@ -1029,12 +1057,26 @@ import {
       wrappedSend.__gwSocialWrapped = true;
       window.sendPrivateMessage = wrappedSend;
     }
+  }
+
+  function bindHooks() {
+    if (boundChat) return;
+    const form = document.getElementById("privateChatForm");
+    const box = document.getElementById("privateChatMessages");
+    if (!form || !box) return;
+    boundChat = true;
+
+    injectChatExtrasButtons();
+    injectAdminCheatCodesTab();
+    ensureReplyBar();
+
+    wrapSendPrivateMessage();
 
     // Observe message additions
     const obs = new MutationObserver(() => {
       const inner = document.getElementById("privateChatMessagesInner");
       if (inner) {
-        inner.querySelectorAll("[data-msg-key]").forEach(decorateMessageRow);
+        inner.querySelectorAll("[data-msg-key], [data-gw-optimistic='1']").forEach(decorateMessageRow);
       }
       syncChatSubscriptions();
     });
@@ -1049,6 +1091,7 @@ import {
     const iv = setInterval(() => {
       tries++;
       bindHooks();
+      wrapSendPrivateMessage();
       injectAdminCheatCodesTab();
       listenIncomingSnaps();
       syncChatSubscriptions();
