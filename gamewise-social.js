@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Social & Chat Extras  v118.0.0
+ * GameWise Social & Chat Extras  v119.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular enhancement for 1-on-1 Chat & Admin Cheat Codes:
  *  - Swipe-to-Reply (0% extra DB load)
@@ -15,6 +15,7 @@
  * ========================================================================== */
 
 import { getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getDatabase, ref, set, remove, get, onValue, onDisconnect, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -1415,8 +1416,15 @@ import {
   }
 
   /* ==================== 10-DIGIT PERMANENT USER ID & MOD SYNC ==================== */
-  function derive10DigitId(uid) {
-    const s = String(uid || "");
+  function getMyEmail() {
+    try {
+      const u = getApps().length ? getAuth(getApp()).currentUser : null;
+      return (u && u.email) ? String(u.email).trim().toLowerCase() : "";
+    } catch (e) { return ""; }
+  }
+
+  function derive10DigitId(seed) {
+    const s = String(seed || "").trim().toLowerCase();
     if (!s) return "";
     let h1 = 0x811c9dc5;
     let h2 = 0x9e3779b9;
@@ -1430,40 +1438,67 @@ import {
     return String(1000000000 + nine);
   }
 
+  function getPermanent10DigitId(uid, email) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (cleanEmail) {
+      const lsKey = "gw_perm_10id_" + cleanEmail;
+      const saved = localStorage.getItem(lsKey);
+      if (saved && /^\d{10}$/.test(saved)) return saved;
+      const id10 = derive10DigitId(cleanEmail);
+      try { localStorage.setItem(lsKey, id10); } catch (e) {}
+      return id10;
+    }
+    return derive10DigitId(uid);
+  }
+
   let registeredPlayersCache = {};
   let my10IdSynced = false;
+
+  let lastSyncedKey = "";
 
   function syncMy10DigitIdAndModState() {
     const database = ensureDb();
     const myUid = getMyUid();
     if (!database || !myUid) return;
-    const id10 = derive10DigitId(myUid);
+    const email = getMyEmail();
+    const id10 = getPermanent10DigitId(myUid, email);
     window.gwMy10DigitId = id10;
 
     // Show 10-digit ID in Player Profile Modal & Developer Profile Window
     const profAnchor = document.getElementById("playerAvatarUploadStatus");
-    if (profAnchor && !document.getElementById("gwMy10IdBadge")) {
-      const badge = document.createElement("div");
-      badge.id = "gwMy10IdBadge";
-      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-extrabold text-sky-300 cursor-pointer";
+    if (profAnchor) {
+      let badge = document.getElementById("gwMy10IdBadge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "gwMy10IdBadge";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-extrabold text-sky-300 cursor-pointer";
+        profAnchor.insertAdjacentElement("afterend", badge);
+      }
       badge.innerHTML = `User ID: <span class="font-mono text-white">${id10}</span> <span class="text-[10px] text-sky-400">Copy</span>`;
       badge.onclick = () => {
         try { navigator.clipboard.writeText(id10).catch(() => {}); } catch (e) {}
         toast(`Copied User ID: ${id10}`);
       };
-      profAnchor.insertAdjacentElement("afterend", badge);
     }
     const devAnchor = document.getElementById("profileWinEmail");
-    if (devAnchor && !document.getElementById("gwDev10IdBadge")) {
-      const badge = document.createElement("div");
-      badge.id = "gwDev10IdBadge";
-      badge.className = "mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[10.5px] font-extrabold text-sky-300 cursor-pointer";
+    if (devAnchor) {
+      let badge = document.getElementById("gwDev10IdBadge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "gwDev10IdBadge";
+        badge.className = "mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[10.5px] font-extrabold text-sky-300 cursor-pointer";
+        devAnchor.insertAdjacentElement("afterend", badge);
+      }
       badge.innerHTML = `ID: <span class="font-mono text-white">${id10}</span> <span class="text-[9.5px] text-sky-400">Copy</span>`;
       badge.onclick = () => {
         try { navigator.clipboard.writeText(id10).catch(() => {}); } catch (e) {}
         toast(`Copied User ID: ${id10}`);
       };
-      devAnchor.insertAdjacentElement("afterend", badge);
+    }
+    const curKey = myUid + ":" + id10;
+    if (lastSyncedKey !== curKey) {
+      lastSyncedKey = curKey;
+      my10IdSynced = false;
     }
 
     const banScr = document.getElementById("deviceBannedScreen");
@@ -1558,6 +1593,13 @@ import {
   }
 
   function boot() {
+    try {
+      if (getApps().length) {
+        onAuthStateChanged(getAuth(getApp()), () => {
+          setTimeout(syncMy10DigitIdAndModState, 150);
+        });
+      }
+    } catch (e) {}
     bindHooks();
     loadCheatCodes();
     syncMy10DigitIdAndModState();
