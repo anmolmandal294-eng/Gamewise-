@@ -531,3 +531,60 @@
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 }
+
+/* ---------- Smooth Animations, Stylish Popups & Landscape Video (v114) ---------- */
+@keyframes gwVrFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gwVrPopScale {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+.gw-vr-fullscreen-shell {
+  animation: gwVrFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gw-vr-seats,
+.gw-vr-circle {
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gw-vr-pop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: gwVrFadeIn 0.18s ease-out;
+}
+.gw-vr-pop-card {
+  width: 100%;
+  max-width: 360px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #111b33 0%, #0b1224 100%);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  padding: 18px;
+  animation: gwVrPopScale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gw-vr-watch-landscape {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 150 !important;
+  background: #000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.gw-vr-watch-landscape iframe {
+  width: 100vw !important;
+  height: 100dvh !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  aspect-ratio: auto !important;
+}
