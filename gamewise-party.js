@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v110.0.0
+ * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v113.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular hub (accessible from Corner Menu & Chat Options):
  *  - Professional Windowed Voice Room with 6 Circular '+' Seats
@@ -14,7 +14,7 @@
 
 import { getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getDatabase, ref, set, get, remove, onValue, onDisconnect, serverTimestamp
+  getDatabase, ref, set, get, remove, query, limitToLast, onValue, onDisconnect, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 (function () {
@@ -44,7 +44,7 @@ import {
   ];
 
   let db = null;
-  let activeTab = "party";
+  let activeTab = "radio";
   let partyRoomCode = null;
   let partyRoomTitle = localStorage.getItem("gw_party_room_title") || "Chill Lounge";
   let partyHostUid = null;
@@ -54,6 +54,9 @@ import {
   let roomPasswordHash = "";
   let pendingShareInvite = "";
   let shareObserverBound = false;
+  let arcadePage = "games"; // "games" | "rooms"
+  let liveRoomsCache = [];
+  let liveRoomsLoading = false;
   let inlineOverlayMode = null; // null | "set_lock" | { type: "enter_pw", code: string, err?: string }
   let partyMembers = {};
   let partyLocalStream = null;
@@ -151,7 +154,7 @@ import {
         pill.id = "gwVrReturnPill";
         pill.className = "fixed bottom-20 right-3 z-[120] px-3 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-xl border border-sky-400/50 flex items-center gap-1.5 cursor-pointer";
         pill.onclick = () => {
-          openHubModal("party");
+          openHubModal(partyRoomCode ? "party" : "radio");
           updateReturnPill();
         };
         document.body.appendChild(pill);
@@ -586,7 +589,200 @@ import {
     if (standBtn) standBtn.classList.toggle("hidden", mySeatIndex < 0);
   }
 
-  async function joinOrCreateParty(code, isCreate, providedPassword) {
+  async function syncRoomIndex(code, membersObj, lockedFlag) {
+    const database = ensureDb();
+    const myUid = getMyUid();
+    if (!database || !code || !myUid) return;
+    const list = Object.values(membersObj || {});
+    const count = list.length;
+    const idxRef = ref(database, `private_chats/party_index/${code}`);
+    if (count === 0) {
+      await remove(idxRef).catch(() => {});
+      return;
+    }
+    const hostMember = (partyHostUid && membersObj[partyHostUid]) ? membersObj[partyHostUid] : list[0];
+    if (count <= 1) {
+      onDisconnect(idxRef).remove().catch(() => {});
+    } else {
+      onDisconnect(idxRef).cancel().catch(() => {});
+    }
+    if (isHost() || (hostMember && hostMember.uid === myUid)) {
+      await set(idxRef, {
+        code,
+        title: partyRoomTitle,
+        hostName: (hostMember && hostMember.name) || getMyName(),
+        hostUid: partyHostUid || myUid,
+        count,
+        locked: Boolean(lockedFlag),
+        ts: serverTimestamp()
+      }).catch(() => {});
+    }
+  }
+
+  async function fetchLiveRooms() {
+    const database = ensureDb();
+    if (!database) return;
+    liveRoomsLoading = true;
+    renderLiveRoomsPage();
+    try {
+      const snap = await get(query(ref(database, "private_chats/party_index"), limitToLast(20)));
+      const list = [];
+      if (snap.exists()) {
+        snap.forEach((c) => {
+          const v = c.val();
+          if (v && v.code && Number(v.count || 0) > 0) list.push(v);
+        });
+      }
+      list.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+      liveRoomsCache = list;
+    } catch (e) {
+      liveRoomsCache = [];
+    }
+    liveRoomsLoading = false;
+    renderLiveRoomsPage();
+  }
+
+  function renderLiveRoomsPage() {
+    const box = document.getElementById("gwArcadePageRooms");
+    if (!box) return;
+    box.innerHTML = `
+      <div class="rounded-2xl p-4 bg-slate-900/90 border border-slate-700/80 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">${ico("meeting_room", "gw-ico-sm text-sky-400")} Live Voice Rooms</h3>
+                      </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="gwArcRefreshRoomsBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">${ico("refresh", "gw-ico-sm")} Refresh</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="gwArcNewRoomNameInp" type="text" maxlength="32" value="${esc(partyRoomTitle)}" placeholder="Room name..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <button type="button" id="gwArcCreateRoomNowBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-extrabold cursor-pointer shrink-0">Create Room</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="gwArcJoinCodeInp" type="text" maxlength="8" placeholder="Enter Room Code..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase" />
+          <button type="button" id="gwArcJoinCodeBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer shrink-0">Join</button>
+        </div>
+
+        ${liveRoomsLoading ? `
+          <div class="py-8 text-center text-xs text-slate-400">Loading live rooms...</div>
+        ` : (liveRoomsCache.length === 0 ? `
+          <div class="py-8 px-4 rounded-xl bg-slate-950/70 border border-slate-800 text-center space-y-1.5">
+            <div class="text-slate-400">${ico("voice_over_off", "gw-ico-lg text-slate-500")}</div>
+            <div class="text-xs font-bold text-slate-200">No live rooms right now</div>
+                      </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${liveRoomsCache.map((r) => `
+              <div class="p-3 rounded-xl bg-slate-950/85 border ${r.locked ? "border-rose-500/35" : "border-slate-800"} flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-white truncate">${esc(r.title || "Voice Room")}</span>
+                    ${r.locked ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[9px] font-bold flex items-center gap-0.5">${ico("lock", "gw-ico-sm")} Private</span>` : `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">Public</span>`}
+                  </div>
+                  <div class="text-[10.5px] text-slate-400 mt-0.5">Host: ${esc(r.hostName || "Player")} • #${esc(r.code)} • ${Number(r.count || 1)}/6</div>
+                </div>
+                <button type="button" data-join-code="${esc(r.code)}" class="gw-arc-join-room shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer">Join</button>
+              </div>
+            `).join("")}
+          </div>
+        `)}
+      </div>
+    `;
+
+    const refBtn = box.querySelector("#gwArcRefreshRoomsBtn");
+    if (refBtn) refBtn.onclick = fetchLiveRooms;
+    const crtNowBtn = box.querySelector("#gwArcCreateRoomNowBtn");
+    const crtNameInp = box.querySelector("#gwArcNewRoomNameInp");
+    if (crtNowBtn) crtNowBtn.onclick = () => {
+      if (crtNameInp && crtNameInp.value.trim()) {
+        partyRoomTitle = crtNameInp.value.trim().slice(0, 32);
+        localStorage.setItem("gw_party_room_title", partyRoomTitle);
+      }
+      activeTab = "party";
+      joinOrCreateParty("", true);
+    };
+    const jcBtn = box.querySelector("#gwArcJoinCodeBtn");
+    const jcInp = box.querySelector("#gwArcJoinCodeInp");
+    if (jcBtn && jcInp) jcBtn.onclick = () => {
+      const c = jcInp.value.trim();
+      if (!c) return toast("Enter a Room Code.");
+      activeTab = "party";
+      joinOrCreateParty(c, false);
+    };
+    box.querySelectorAll(".gw-arc-join-room").forEach((b) => {
+      b.onclick = () => {
+        activeTab = "party";
+        joinOrCreateParty(b.getAttribute("data-join-code"), false);
+      };
+    });
+  }
+
+  function setArcadePage(nextPage) {
+    arcadePage = nextPage === "rooms" ? "rooms" : "games";
+    const gPage = document.getElementById("gwArcadePageGames");
+    const rPage = document.getElementById("gwArcadePageRooms");
+    const gBtn = document.getElementById("gwArcTabGames");
+    const rBtn = document.getElementById("gwArcTabRooms");
+    if (gPage) gPage.classList.toggle("hidden", arcadePage !== "games");
+    if (rPage) rPage.classList.toggle("hidden", arcadePage !== "rooms");
+    if (gBtn) gBtn.classList.toggle("is-active", arcadePage === "games");
+    if (rBtn) rBtn.classList.toggle("is-active", arcadePage === "rooms");
+    if (arcadePage === "rooms") fetchLiveRooms();
+  }
+
+  function injectArcadeSwitcher() {
+    const viewArcade = document.getElementById("view-arcade");
+    if (!viewArcade || document.getElementById("gwArcadeSubNav")) return;
+
+    const existingNodes = Array.from(viewArcade.children);
+    const nav = document.createElement("div");
+    nav.id = "gwArcadeSubNav";
+    nav.innerHTML = `
+      <button type="button" id="gwArcTabGames" class="gw-arc-tab is-active">${ico("sports_esports", "gw-ico-sm")} Games</button>
+      <button type="button" id="gwArcTabRooms" class="gw-arc-tab">${ico("meeting_room", "gw-ico-sm")} Live Rooms</button>
+    `;
+
+    const gamesWrap = document.createElement("div");
+    gamesWrap.id = "gwArcadePageGames";
+    gamesWrap.className = "space-y-4";
+    existingNodes.forEach((n) => gamesWrap.appendChild(n));
+
+    const roomsWrap = document.createElement("div");
+    roomsWrap.id = "gwArcadePageRooms";
+    roomsWrap.className = "hidden space-y-4";
+
+    viewArcade.appendChild(nav);
+    viewArcade.appendChild(gamesWrap);
+    viewArcade.appendChild(roomsWrap);
+
+    nav.querySelector("#gwArcTabGames").onclick = () => setArcadePage("games");
+    nav.querySelector("#gwArcTabRooms").onclick = () => setArcadePage("rooms");
+
+    // Careful horizontal swipe (ignores horizontal filter scrollers)
+    let sx = 0, sy = 0, tracking = false;
+    viewArcade.addEventListener("touchstart", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest(".overflow-x-auto")) { tracking = false; return; }
+      const t = ev.touches && ev.touches[0];
+      if (!t) return;
+      sx = t.clientX; sy = t.clientY; tracking = true;
+    }, { passive: true });
+    viewArcade.addEventListener("touchend", (ev) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = ev.changedTouches && ev.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+        if (dx < 0 && arcadePage === "games") setArcadePage("rooms");
+        else if (dx > 0 && arcadePage === "rooms") setArcadePage("games");
+      }
+    }, { passive: true });
+  }
+
+    async function joinOrCreateParty(code, isCreate, providedPassword) {
     const database = ensureDb();
     const myUid = getMyUid();
     if (!database || !myUid) return toast("Sign in first to join a Voice Room.");
@@ -626,7 +822,7 @@ import {
     inlineOverlayMode = null;
     roomLocked = false;
     roomPasswordHash = "";
-    roomChatLog = [{ sender: "", text: `Joined Room #${cleanCode}.`, isSystem: true }];
+    roomChatLog = [];
     mySeatIndex = isCreate ? 0 : -1;
 
     try {
@@ -696,6 +892,7 @@ import {
       }
       renderSeatsGrid();
       syncPartyAudioPeers(cleanCode, partyMembers);
+      syncRoomIndex(cleanCode, partyMembers, roomLocked);
     });
     renderModal();
   }
@@ -714,7 +911,22 @@ import {
       partyLocalStream = null;
     }
     if (database && myUid && partyRoomCode) {
-      remove(ref(database, `private_chats/party_${partyRoomCode}/members/${myUid}`)).catch(() => {});
+      const code = partyRoomCode;
+      const remainingUids = Object.keys(partyMembers || {}).filter((u) => u !== myUid);
+      if (remainingUids.length === 0) {
+        remove(ref(database, `private_chats/party_${code}`)).catch(() => {});
+        remove(ref(database, `private_chats/party_index/${code}`)).catch(() => {});
+      } else {
+        remove(ref(database, `private_chats/party_${code}/members/${myUid}`)).catch(() => {});
+        if (partyHostUid === myUid) {
+          const nextHostUid = remainingUids[0];
+          const nextHost = partyMembers[nextHostUid] || {};
+          set(ref(database, `private_chats/party_${code}/hostUid`), nextHostUid).catch(() => {});
+          set(ref(database, `private_chats/party_index/${code}/hostUid`), nextHostUid).catch(() => {});
+          set(ref(database, `private_chats/party_index/${code}/hostName`), nextHost.name || "Player").catch(() => {});
+        }
+        set(ref(database, `private_chats/party_index/${code}/count`), remainingUids.length).catch(() => {});
+      }
     }
     document.querySelectorAll("audio[data-gw-party-audio]").forEach((a) => a.remove());
     partyRoomCode = null;
@@ -849,13 +1061,16 @@ import {
   window.gwOpenPartyShopHub = openHubModal;
 
   function renderModal() {
+    const isFullScreenRoom = Boolean(activeTab === "party" && partyRoomCode);
     let m = document.getElementById("gwPartyShopModal");
     if (!m) {
       m = document.createElement("div");
       m.id = "gwPartyShopModal";
-      m.className = "fixed inset-0 z-[125] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3";
       document.body.appendChild(m);
     }
+    m.className = isFullScreenRoom
+      ? "fixed inset-0 z-[125] bg-[#060912] flex flex-col overflow-hidden"
+      : "fixed inset-0 z-[125] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3";
 
     const owned = getOwnedItems();
     const curCoins = readWallet().coins;
@@ -885,7 +1100,7 @@ import {
 
     if (activeTab === "party") {
       bodyHtml = partyRoomCode ? `
-        <div class="space-y-2.5 max-h-[72dvh] overflow-y-auto pr-0.5">
+        <div class="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
           <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2">
             <div class="min-w-0 flex items-center gap-1.5">
               ${ico("meeting_room", "gw-ico-sm text-sky-300")}
@@ -906,11 +1121,11 @@ import {
             </div>
           </div>
 
-          <div class="gw-vr-stage" id="gwVrStage">
+          <div class="gw-vr-stage gw-vr-fullscreen-stage" id="gwVrStage">
             <div class="gw-vr-window-frame"></div>
             <div id="gwVrWatchCollapse" class="${watchPanelOpen ? "" : "hidden"}">${watchSectionHtml}</div>
             <div class="gw-vr-seats ${watchPanelOpen ? "is-watch-open" : ""}" id="gwVrSeatsGrid"></div>
-            <div class="gw-vr-chat-feed" id="gwVrChatFeed"></div>
+            <div class="gw-vr-chat-feed is-fs" id="gwVrChatFeed"></div>
           </div>
 
           <div class="flex items-center justify-between gap-2">
@@ -932,25 +1147,11 @@ import {
             <button type="submit" class="px-3.5 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">${ico("send")}</button>
           </form>
         </div>
-      ` : `
-        <div class="space-y-3 max-h-[68dvh] overflow-y-auto pr-0.5">
-          <p class="text-xs text-slate-300">Create a Windowed Voice Room as Host (lock seats, manage Watch Together) or join with a Room Code.</p>
-          <div class="flex gap-2">
-            <input id="gwNewRoomTitleInp" type="text" maxlength="32" value="${esc(partyRoomTitle)}" placeholder="Room name..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" id="gwCreatePartyBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-extrabold cursor-pointer shrink-0">Create Room</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="gwJoinPartyCodeInp" type="text" maxlength="8" placeholder="Enter Room Code..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase" />
-            <button type="button" id="gwJoinPartyBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Join</button>
-          </div>
-          ${watchSectionHtml}
-        </div>
-      `;
+      ` : ``;
     } else if (activeTab === "radio") {
       bodyHtml = `
         <div class="space-y-3">
-          <p class="text-xs text-slate-300">Built-in client-side background beats (0% database load).</p>
-          <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
             <button type="button" data-rad="lofi" class="gw-rad-btn py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-sky-400 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 cursor-pointer">${ico("headphones", "gw-ico-sm text-sky-300")} Lo-Fi Chill</button>
             <button type="button" data-rad="synth" class="gw-rad-btn py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-pink-400 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 cursor-pointer">${ico("graphic_eq", "gw-ico-sm text-pink-300")} Synthwave Beats</button>
           </div>
@@ -984,22 +1185,24 @@ import {
     }
 
     m.innerHTML = `
-      <div class="w-full max-w-md rounded-2xl bg-[#0b1120] border border-slate-700 p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-white">Party Room, Radio &amp; Shop</h3>
-          <button type="button" id="gwHubCloseBtn" class="text-slate-400 hover:text-white font-bold cursor-pointer">${ico("close")}</button>
+      <div class="${isFullScreenRoom ? "gw-vr-fullscreen-shell p-3 gap-2.5" : "w-full max-w-md rounded-2xl bg-[#0b1120] border border-slate-700 p-4 space-y-3 shadow-2xl"}">
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="text-sm font-extrabold text-white">${isFullScreenRoom ? "Voice Room" : (inlineOverlayMode ? "Private Room" : "Radio &amp; Coin Shop")}</h3>
+          <div class="flex items-center gap-2">
+            <button type="button" id="gwHubCloseBtn" title="${isFullScreenRoom ? "Minimize Room" : "Close"}" class="text-slate-400 hover:text-white font-bold cursor-pointer">${ico(isFullScreenRoom ? "keyboard_arrow_down" : "close")}</button>
+          </div>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" data-htab="party" class="gw-htab py-1.5 rounded-xl text-xs font-extrabold ${activeTab === "party" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"} cursor-pointer">Voice Room</button>
-          <button type="button" data-htab="radio" class="gw-htab py-1.5 rounded-xl text-xs font-extrabold ${activeTab === "radio" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"} cursor-pointer">Lo-Fi Radio</button>
-          <button type="button" data-htab="shop" class="gw-htab py-1.5 rounded-xl text-xs font-extrabold ${activeTab === "shop" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"} cursor-pointer">Coin Shop</button>
-        </div>
+        ${(isFullScreenRoom || inlineOverlayMode) ? "" : `
+          <div class="grid grid-cols-2 gap-1.5 shrink-0">
+            <button type="button" data-htab="radio" class="gw-htab py-1.5 rounded-xl text-xs font-extrabold ${activeTab === "radio" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"} cursor-pointer">Lo-Fi Radio</button>
+            <button type="button" data-htab="shop" class="gw-htab py-1.5 rounded-xl text-xs font-extrabold ${activeTab === "shop" ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-300"} cursor-pointer">Coin Shop</button>
+          </div>
+        `}
         ${bodyHtml}
         ${inlineOverlayMode === "set_lock" ? `
           <div class="p-3 rounded-xl bg-slate-900 border border-rose-500/40 space-y-2">
             <div class="text-xs font-extrabold text-white flex items-center gap-1.5">${ico("lock", "gw-ico-sm text-rose-300")} Lock as Private Room</div>
-            <p class="text-[11px] text-slate-400">Set a password. Nobody can enter without this password while locked.</p>
-            <form id="gwVrSetPwForm" class="flex gap-1.5">
+                        <form id="gwVrSetPwForm" class="flex gap-1.5">
               <input id="gwVrSetPwInp" type="password" minlength="3" maxlength="20" placeholder="Enter room password..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" required />
               <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Lock</button>
               <button type="button" id="gwVrCancelPwBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer">Cancel</button>
@@ -1008,8 +1211,7 @@ import {
         ` : (inlineOverlayMode && inlineOverlayMode.type === "enter_pw" ? `
           <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2">
             <div class="text-xs font-extrabold text-white flex items-center gap-1.5">${ico("lock", "gw-ico-sm text-amber-300")} Private Room #${esc(inlineOverlayMode.code)}</div>
-            <p class="text-[11px] text-slate-400">This room is locked by the Host. Enter the password to join.</p>
-            ${inlineOverlayMode.err ? `<div class="text-[11px] font-bold text-rose-400">${esc(inlineOverlayMode.err)}</div>` : ""}
+                        ${inlineOverlayMode.err ? `<div class="text-[11px] font-bold text-rose-400">${esc(inlineOverlayMode.err)}</div>` : ""}
             <form id="gwVrEnterPwForm" class="flex gap-1.5">
               <input id="gwVrEnterPwInp" type="password" maxlength="20" placeholder="Room password..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" required />
               <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Enter</button>
@@ -1151,17 +1353,7 @@ import {
         joinOrCreateParty(inlineOverlayMode.code, false, pw);
       };
 
-      const cBtn = m.querySelector("#gwCreatePartyBtn");
-      if (cBtn) cBtn.onclick = () => {
-        const tInp = m.querySelector("#gwNewRoomTitleInp");
-        if (tInp && tInp.value.trim()) {
-          partyRoomTitle = tInp.value.trim().slice(0, 32);
-          localStorage.setItem("gw_party_room_title", partyRoomTitle);
-        }
-        joinOrCreateParty("", true);
-      };
-      const jBtn = m.querySelector("#gwJoinPartyBtn");
-      if (jBtn) jBtn.onclick = () => joinOrCreateParty(m.querySelector("#gwJoinPartyCodeInp").value, false);
+
       const lBtn = m.querySelector("#gwPartyLeaveBtn");
       if (lBtn) lBtn.onclick = () => leaveParty(false);
       const muBtn = m.querySelector("#gwPartyMuteBtn");
@@ -1256,10 +1448,10 @@ import {
       btn.type = "button";
       btn.id = "gwMenuPartyShopBtn";
       btn.className = "w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold text-emerald-300 hover:bg-emerald-500/15 flex items-center gap-2.5 cursor-pointer";
-      btn.innerHTML = `${ico("celebration", "gw-ico-sm text-emerald-300")} <span>Party Room, Radio &amp; Shop</span>`;
+      btn.innerHTML = `${ico("celebration", "gw-ico-sm text-emerald-300")} <span>Radio &amp; Coin Shop</span>`;
       btn.onclick = () => {
         if (typeof window.closeCornerMenu === "function") window.closeCornerMenu();
-        openHubModal("party");
+        openHubModal(partyRoomCode ? "party" : "radio");
       };
       cornerMenu.appendChild(btn);
     }
@@ -1281,11 +1473,13 @@ import {
 
   function boot() {
     injectHubButtons();
+    injectArcadeSwitcher();
     applyEquippedCosmetics();
     let tries = 0;
     const iv = setInterval(() => {
       tries++;
       injectHubButtons();
+      injectArcadeSwitcher();
       applyEquippedCosmetics();
       if (tries > 20) clearInterval(iv);
     }, 600);
