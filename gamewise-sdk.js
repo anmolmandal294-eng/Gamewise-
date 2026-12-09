@@ -15,7 +15,7 @@
 (function (global) {
   "use strict";
 
-  var SDK_VERSION = "3.6.0";
+  var SDK_VERSION = "3.5.0";
 
   // Prevent double initialization if host already injected bootstrap or script included twice
   if (global.GameWiseSDK && global.GameWiseSDK.version === SDK_VERSION && global.GameWiseSDK._initialized) {
@@ -907,9 +907,6 @@
 
     sendMove: function (data) {
       lastExplicitSdkActionAt = Date.now();
-      // v3.6.0: replay ya out-of-turn move host tak mat bhejo.
-      if (sdkReplayingRemoteTap) return;
-      if (isTurnBasedMode() && !isOpponentAI() && roomContext.activeTurn !== "player") return;
       postToHost({ gwType: "GW_MOVE", payload: data, ts: Date.now() });
       if (!isOpponentAI() && isTurnBasedMode() && roomContext.activeTurn === "player") {
         var slots = Array.isArray(roomContext.turnOrder) && roomContext.turnOrder.length ? roomContext.turnOrder : ["p1", "p2"];
@@ -1118,33 +1115,6 @@
       sdkReplayingRemoteTap = false;
     }, 120);
   }
-
-  // v3.6.0: TURN INPUT LOCK — jab mera turn nahi hai to taps game tak pahunche hi na.
-  function waitingSafeControl(el) {
-    if (!el) return false;
-    var tag = String(el.tagName || "").toUpperCase();
-    if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-    try { if (el.closest && el.closest("button, [role='button'], a, input, select, textarea")) return true; } catch (e) {}
-    var meta = (String(el.id || "") + " " + String(el.className || "")).toLowerCase();
-    return /(menu|settings|help|rules|sound|mute|audio|restart|rematch|new.?round|play.?again|exit|home|back|close)/.test(meta);
-  }
-
-  function blockOutOfTurnInput(ev) {
-    if (!isTurnBasedMode() || isOpponentAI() || sdkReplayingRemoteTap) return;
-    if (roomContext.activeTurn === "player") return;
-    var tgt = ev && ev.target;
-    if (!tgt || tgt.nodeType !== 1) return;
-    var tag = String(tgt.tagName || "").toUpperCase();
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-    if (waitingSafeControl(tgt)) return;
-    if (ev.cancelable) ev.preventDefault();
-    ev.stopPropagation();
-    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    try { postToHost({ gwType: "GW_TURN_BLOCKED", ts: Date.now() }); } catch (e) {}
-  }
-  ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "click"].forEach(function (evtName) {
-    document.addEventListener(evtName, blockOutOfTurnInput, true);
-  });
 
   document.addEventListener("pointerdown", function (ev) {
     if (isOpponentAI() || sdkReplayingRemoteTap) return;
