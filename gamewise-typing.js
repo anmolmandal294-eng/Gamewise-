@@ -376,6 +376,16 @@ import {
     const t = setInterval(() => {
       tries++;
       bindUI();
+      if (typeof window.openPrivateChat === "function" && !window.openPrivateChat.__gwTypingWrapped) {
+        const origOpen = window.openPrivateChat;
+        const wrappedOpen = function (...args) {
+          const res = origOpen.apply(this, args);
+          setTimeout(syncActiveChatSubscription, 40);
+          return res;
+        };
+        wrappedOpen.__gwTypingWrapped = true;
+        window.openPrivateChat = wrappedOpen;
+      }
       syncActiveChatSubscription();
       if (tries > 20 && uiBound && ensureDb()) {
         clearInterval(t);
