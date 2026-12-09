@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Social & Chat Extras  v117.0.0
+ * GameWise Social & Chat Extras  v118.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular enhancement for 1-on-1 Chat & Admin Cheat Codes:
  *  - Swipe-to-Reply (0% extra DB load)
@@ -1440,18 +1440,30 @@ import {
     const id10 = derive10DigitId(myUid);
     window.gwMy10DigitId = id10;
 
-    // Show 10-digit ID in Profile modal or Ban screen if present
-    const profName = document.getElementById("myProfileName");
-    if (profName && !document.getElementById("gwMy10IdBadge")) {
+    // Show 10-digit ID in Player Profile Modal & Developer Profile Window
+    const profAnchor = document.getElementById("playerAvatarUploadStatus");
+    if (profAnchor && !document.getElementById("gwMy10IdBadge")) {
       const badge = document.createElement("div");
       badge.id = "gwMy10IdBadge";
-      badge.className = "mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-extrabold text-sky-300 cursor-pointer";
-      badge.innerHTML = `ID: <span class="font-mono text-white">${id10}</span> <span class="text-[10px] text-sky-400">Copy</span>`;
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-extrabold text-sky-300 cursor-pointer";
+      badge.innerHTML = `User ID: <span class="font-mono text-white">${id10}</span> <span class="text-[10px] text-sky-400">Copy</span>`;
       badge.onclick = () => {
         try { navigator.clipboard.writeText(id10).catch(() => {}); } catch (e) {}
         toast(`Copied User ID: ${id10}`);
       };
-      profName.insertAdjacentElement("afterend", badge);
+      profAnchor.insertAdjacentElement("afterend", badge);
+    }
+    const devAnchor = document.getElementById("profileWinEmail");
+    if (devAnchor && !document.getElementById("gwDev10IdBadge")) {
+      const badge = document.createElement("div");
+      badge.id = "gwDev10IdBadge";
+      badge.className = "mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[10.5px] font-extrabold text-sky-300 cursor-pointer";
+      badge.innerHTML = `ID: <span class="font-mono text-white">${id10}</span> <span class="text-[9.5px] text-sky-400">Copy</span>`;
+      badge.onclick = () => {
+        try { navigator.clipboard.writeText(id10).catch(() => {}); } catch (e) {}
+        toast(`Copied User ID: ${id10}`);
+      };
+      devAnchor.insertAdjacentElement("afterend", badge);
     }
 
     const banScr = document.getElementById("deviceBannedScreen");
