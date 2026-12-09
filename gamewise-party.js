@@ -1,5 +1,5 @@
 /* ============================================================================
- * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v114.0.0
+ * GameWise Party, Windowed Voice Room, Radio & Coin Shop  v116.0.0
  * ----------------------------------------------------------------------------
  * Standalone modular hub (accessible from Corner Menu & Chat Options):
  *  - Professional Windowed Voice Room with 6 Circular '+' Seats
@@ -420,13 +420,14 @@ import {
     if (!box) return;
     const isLand = box.classList.toggle("gw-vr-watch-landscape");
     const btn = document.getElementById("gwWatchLandscapeBtn");
-    if (btn) btn.innerHTML = ico(isLand ? "fullscreen_exit" : "fullscreen", "gw-ico-sm");
+    if (btn) {
+      btn.innerHTML = ico(isLand ? "fullscreen_exit" : "fullscreen", "gw-ico-sm");
+      btn.title = isLand ? "Normal View" : "Landscape View";
+    }
     try {
       if (isLand) {
-        if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
         if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
       } else {
-        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
         if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
       }
     } catch (e) {}
@@ -526,13 +527,7 @@ import {
     const myUid = getMyUid();
     if (!database || !myUid || !partyRoomCode) return;
 
-    if (!partyLocalStream) {
-      try {
-        partyLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      } catch (e) {
-        partyLocalStream = null;
-      }
-    }
+
     mySeatIndex = seatIdx;
     const frame = localStorage.getItem("gw_eq_frame") || "";
     const meRef = ref(database, `private_chats/party_${partyRoomCode}/members/${myUid}`);
@@ -868,12 +863,7 @@ import {
     knownMemberUids = null;
     mySeatIndex = isCreate ? 0 : -1;
 
-    try {
-      partyLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      partyLocalStream.getAudioTracks().forEach((t) => { t.enabled = false; });
-    } catch (e) {
-      partyLocalStream = null;
-    }
+    partyLocalStream = null;
 
     if (isCreate) {
       await set(ref(database, `private_chats/party_${cleanCode}/hostUid`), myUid).catch(() => {});
@@ -1486,7 +1476,21 @@ import {
       const lBtn = m.querySelector("#gwPartyLeaveBtn");
       if (lBtn) lBtn.onclick = () => leaveParty(false);
       const muBtn = m.querySelector("#gwPartyMuteBtn");
-      if (muBtn) muBtn.onclick = () => {
+      if (muBtn) muBtn.onclick = async () => {
+        if (isMuted && !partyLocalStream) {
+          try {
+            partyLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            const track = partyLocalStream.getAudioTracks()[0];
+            if (track) {
+              Object.values(partyPeers).forEach((pc) => {
+                try { pc.addTrack(track, partyLocalStream); } catch (e) {}
+              });
+            }
+          } catch (e) {
+            toast("Microphone permission denied.");
+            return;
+          }
+        }
         isMuted = !isMuted;
         if (partyLocalStream) partyLocalStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; });
         const database = ensureDb();
