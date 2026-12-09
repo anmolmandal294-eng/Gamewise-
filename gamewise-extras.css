@@ -573,13 +573,19 @@
 .gw-vr-watch-landscape {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 150 !important;
+  z-index: 2147483600 !important;
   background: #000 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   margin: 0 !important;
   padding: 0 !important;
+}
+.gw-vr-watch-landscape #gwWatchLandscapeBtn {
+  position: fixed !important;
+  top: 14px !important;
+  right: 14px !important;
+  z-index: 2147483640 !important;
 }
 .gw-vr-watch-landscape iframe {
   width: 100vw !important;
